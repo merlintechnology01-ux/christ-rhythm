@@ -106,6 +106,14 @@ export default function Header() {
             Daily Manna
           </Link>
           <Link
+            href="/ppt-builder"
+            className={`py-2 border-b-2 transition ${
+              pathname === '/ppt-builder' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
+            }`}
+          >
+            PPT Builder
+          </Link>
+          <Link
             href="/contact"
             className={`py-2 border-b-2 transition ${
               pathname === '/contact' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'

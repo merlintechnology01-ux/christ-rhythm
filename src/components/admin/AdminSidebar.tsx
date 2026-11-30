@@ -11,6 +11,7 @@ export default function AdminSidebar() {
     { label: 'Dashboard', href: '/admin' },
     { label: 'Songs', href: '/admin/songs' },
     { label: 'Upload Song', href: '/admin/songs/upload' },
+    { label: 'PPT Builder', href: '/ppt-builder' },
     { label: 'Artists', href: '/admin/artists' },
     { label: 'Categories', href: '/admin/categories' },
     { label: '1000 Praises', href: '/admin/praises' },
