@@ -13,13 +13,14 @@ export const revalidate = 60;
 export default async function HomePage() {
   let latestSongs: any[] = [];
   let artists: any[] = [];
+  let quotes: any[] = [];
   let dailyVerse = {
     verse: 'Sing to the Lord a new song...',
     reference: 'Psalm 96:1',
   };
 
   try {
-    const [songsRes, verseRes, artistsRes] = await Promise.all([
+    const [songsRes, verseRes, artistsRes, quotesRes] = await Promise.all([
       prisma.song.findMany({
         where: { status: 'PUBLISHED' },
         orderBy: { createdAt: 'desc' },
@@ -28,9 +29,11 @@ export default async function HomePage() {
       }),
       prisma.dailyVerse.findFirst({ orderBy: { verseDate: 'desc' } }),
       prisma.artist.findMany({ take: 8, orderBy: { id: 'asc' } }),
+      prisma.quote.findMany({ orderBy: { id: 'desc' } }),
     ]);
     latestSongs = songsRes;
     artists = artistsRes;
+    quotes = quotesRes;
     if (verseRes) {
       dailyVerse = { verse: verseRes.verse, reference: verseRes.reference };
     }
@@ -42,7 +45,7 @@ export default async function HomePage() {
     <div className="flex flex-col bg-slate-100">
       <HeroCarousel verse={dailyVerse.verse} reference={dailyVerse.reference} />
       <CollectionsGrid />
-      <QuoteMarquee />
+      <QuoteMarquee quotes={quotes} />
       <FeaturedArtistsGrid artists={artists} />
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 w-full">

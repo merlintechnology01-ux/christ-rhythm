@@ -198,3 +198,12 @@ model Correction {
 
   @@map("corrections")
 }
+
+model Quote {
+  id        Int      @id @default(autoincrement())
+  text      String
+  bg        String   @default("from-lime-200 via-white to-emerald-200")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("quotes")
+}

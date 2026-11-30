@@ -14,6 +14,7 @@ export default function AdminSidebar() {
     { label: 'Artists', href: '/admin/artists' },
     { label: 'Categories', href: '/admin/categories' },
     { label: 'Daily Verses', href: '/admin/verses' },
+    { label: 'Quotes Marquee', href: '/admin/quotes' },
     { label: 'Tamil Bible', href: '/admin/bible' },
     { label: 'Corrections', href: '/admin/corrections' },
     { label: 'Settings', href: '/admin/settings' },
