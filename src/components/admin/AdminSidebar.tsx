@@ -13,6 +13,7 @@ export default function AdminSidebar() {
     { label: 'Upload Song', href: '/admin/songs/upload' },
     { label: 'Artists', href: '/admin/artists' },
     { label: 'Categories', href: '/admin/categories' },
+    { label: '1000 Praises', href: '/admin/praises' },
     { label: 'Daily Verses', href: '/admin/verses' },
     { label: 'Quotes Marquee', href: '/admin/quotes' },
     { label: 'Tamil Bible', href: '/admin/bible' },
