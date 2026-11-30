@@ -1,0 +1,71 @@
+import { prisma } from '@/lib/prisma';
+import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
+import SongLyricsViewer from '@/components/songs/SongLyricsViewer';
+import FavoriteButton from '@/components/songs/FavoriteButton';
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const song = await prisma.song.findUnique({ where: { slug } });
+  if (!song) return {};
+  return {
+    title: song.seoTitle || song.title,
+    description: song.seoDescription || `${song.title} lyrics on Christ Rhythm.`,
+    keywords: song.seoKeywords || song.tags || undefined,
+  };
+}
+
+export default async function SongDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+
+  const song = await prisma.song.findUnique({
+    where: { slug },
+    include: { category: true, artist: true },
+  });
+
+  if (!song) notFound();
+
+  return (
+    <main className="max-w-4xl mx-auto px-4 py-10">
+      <div className="bg-white shadow-md rounded-2xl p-6 md:p-10 border border-slate-200">
+        <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+          <span className="text-xs font-bold text-[#06295c] bg-amber-100 px-3 py-1 rounded-full uppercase">
+            {song.category?.name || 'Worship'}
+          </span>
+          <FavoriteButton songId={song.id} />
+        </div>
+
+        <h1 className="text-3xl md:text-4xl font-extrabold text-[#06295c] mb-1">
+          {song.title}
+        </h1>
+        {song.tamilTitle && (
+          <h2 className="text-xl font-medium text-slate-600 mb-2">{song.tamilTitle}</h2>
+        )}
+        <p className="text-sm text-slate-500 mb-6">
+          {song.artist?.name || 'Christ Rhythm'} • {song.duration || '4:30'}
+        </p>
+
+        <SongLyricsViewer
+          lyrics={song.lyrics}
+          language={song.language}
+          chords={song.chords}
+          tamilLyrics={song.tamilLyrics}
+          tanglishLyrics={song.tanglishLyrics}
+          tamilTanglishLyrics={song.tamilTanglishLyrics}
+          tamilEnglishLyrics={song.tamilEnglishLyrics}
+          englishLyrics={song.englishLyrics}
+          pptUrl={song.pptUrl}
+          presenterUrl={song.presenterUrl}
+        />
+      </div>
+    </main>
+  );
+}

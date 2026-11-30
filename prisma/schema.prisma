@@ -1,0 +1,200 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  USER
+  ADMIN
+  EDITOR
+}
+
+enum Status {
+  DRAFT
+  PUBLISHED
+}
+
+model User {
+  id        Int        @id @default(autoincrement())
+  name      String
+  email     String     @unique
+  password  String?
+  image     String?
+  role      Role       @default(USER)
+  favorites Favorite[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("users")
+}
+
+model Artist {
+  id     Int     @id @default(autoincrement())
+  name   String
+  slug   String  @unique
+  bio    String?
+  image  String?
+  songs  Song[]
+  albums Album[]
+
+  @@map("artists")
+}
+
+model Album {
+  id         Int     @id @default(autoincrement())
+  name       String
+  slug       String  @unique
+  coverImage String? @map("cover_image")
+  artistId   Int?    @map("artist_id")
+  artist     Artist? @relation(fields: [artistId], references: [id], onDelete: SetNull)
+  songs      Song[]
+
+  @@map("albums")
+}
+
+model Category {
+  id          Int     @id @default(autoincrement())
+  name        String
+  slug        String  @unique
+  description String?
+  songs       Song[]
+
+  @@map("categories")
+}
+
+model Song {
+  id                  Int        @id @default(autoincrement())
+  title               String
+  tamilTitle          String?    @map("tamil_title")
+  slug                String     @unique
+  lyrics              String
+  tamilLyrics         String?    @map("tamil_lyrics")
+  tanglishLyrics      String?    @map("tanglish_lyrics")
+  tamilTanglishLyrics String?    @map("tamil_tanglish_lyrics")
+  tamilEnglishLyrics  String?    @map("tamil_english_lyrics")
+  englishLyrics       String?    @map("english_lyrics")
+  languageTypes       String?    @map("language_types")
+  chords              String?
+  description         String?
+  tags                String?
+  thumbnail           String?
+  pptUrl              String?    @map("ppt_url")
+  presenterUrl        String?    @map("presenter_url")
+  seoTitle            String?    @map("seo_title")
+  seoDescription      String?    @map("seo_description")
+  seoKeywords         String?    @map("seo_keywords")
+  duration            String?    @default("4:30")
+  language            String     @default("Tamil")
+  artistId            Int?       @map("artist_id")
+  artist              Artist?    @relation(fields: [artistId], references: [id], onDelete: SetNull)
+  albumId             Int?       @map("album_id")
+  album               Album?     @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  categoryId          Int?       @map("category_id")
+  category            Category?  @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  views               Int        @default(0)
+  status              Status     @default(PUBLISHED)
+  section             String     @default("Recent")
+  publishedAt         DateTime?  @map("published_at")
+  lastViewedAt        DateTime?  @map("last_viewed_at")
+  uploadedBy          String?    @map("uploaded_by")
+  lastModifiedBy      String?    @map("last_modified_by")
+  favorites           Favorite[]
+  viewLogs            View[]
+  createdAt           DateTime   @default(now()) @map("created_at")
+  updatedAt           DateTime   @updatedAt @map("updated_at")
+
+  @@map("songs")
+}
+
+model Favorite {
+  id     Int  @id @default(autoincrement())
+  userId Int  @map("user_id")
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  songId Int  @map("song_id")
+  song   Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, songId])
+  @@map("favorites")
+}
+
+model View {
+  id        Int      @id @default(autoincrement())
+  songId    Int      @map("song_id")
+  song      Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+  visitorIp String?  @map("visitor_ip")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("views")
+}
+
+model Praise {
+  id        Int      @id @default(autoincrement())
+  number    Int      @unique
+  title     String
+  tamilText String?  @map("tamil_text")
+  reference String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("praises")
+}
+
+model DailyVerse {
+  id         Int      @id @default(autoincrement())
+  verse      String
+  reference  String
+  devotional String?
+  verseDate  DateTime @unique @default(now()) @map("verse_date")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("daily_verses")
+}
+
+model NewsletterSubscriber {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("newsletter_subscribers")
+}
+
+model Blog {
+  id              Int      @id @default(autoincrement())
+  title           String
+  slug            String   @unique
+  content         String
+  metaTitle       String?  @map("meta_title")
+  metaDescription String?  @map("meta_description")
+  publishedAt     DateTime @default(now()) @map("published_at")
+
+  @@map("blogs")
+}
+
+model SEO {
+  id              Int     @id @default(autoincrement())
+  entityType      String  @map("entity_type")
+  entityId        Int     @map("entity_id")
+  metaTitle       String? @map("meta_title")
+  metaDescription String? @map("meta_description")
+  keywords        String?
+  canonical       String?
+
+  @@unique([entityType, entityId])
+  @@map("seo")
+}
+
+model Correction {
+  id        Int      @id @default(autoincrement())
+  songId    Int?     @map("song_id")
+  songTitle String   @map("song_title")
+  userName  String?  @map("user_name")
+  userEmail String?  @map("user_email")
+  message   String
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("corrections")
+}
