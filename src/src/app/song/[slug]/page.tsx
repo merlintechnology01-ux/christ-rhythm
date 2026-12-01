@@ -17,6 +17,12 @@ export async function generateMetadata({
     title: song.seoTitle || song.title,
     description: song.seoDescription || `${song.title} lyrics on Christ Rhythm.`,
     keywords: song.seoKeywords || song.tags || undefined,
+    alternates: { canonical: `/song/${song.slug}` },
+    openGraph: {
+      title: song.seoTitle || `${song.title} Lyrics | Christ Rhythm`,
+      description: song.seoDescription || `${song.title} lyrics, chords, and PPT on Christ Rhythm.`,
+      type: 'article',
+    },
   };
 }
 
@@ -34,8 +40,24 @@ export default async function SongDetailPage({
 
   if (!song) notFound();
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'MusicComposition',
+    name: song.title,
+    alternateName: song.tamilTitle || undefined,
+    inLanguage: song.language || 'Tamil',
+    composer: {
+      '@type': 'Person',
+      name: song.artist?.name || 'Christ Rhythm',
+    },
+  };
+
   return (
     <main className="max-w-4xl mx-auto px-4 py-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <div className="bg-white shadow-md rounded-2xl p-6 md:p-10 border border-slate-200">
         <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
           <span className="text-xs font-bold text-[#06295c] bg-amber-100 px-3 py-1 rounded-full uppercase">
