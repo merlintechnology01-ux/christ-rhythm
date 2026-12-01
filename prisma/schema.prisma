@@ -26,7 +26,8 @@ model User {
   image     String?
   role      Role       @default(USER)
   favorites Favorite[]
-  createdAt DateTime   @default(now())
+  lastLoginAt DateTime? @map("last_login_at")
+  createdAt   DateTime  @default(now())
   updatedAt DateTime   @updatedAt
 
   @@map("users")

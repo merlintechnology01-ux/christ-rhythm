@@ -23,6 +23,11 @@ const providers: NextAuthOptions['providers'] = [
       const isValid = await bcrypt.compare(credentials.password, user.password);
       if (!isValid) return null;
 
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { lastLoginAt: new Date() },
+      });
+
       return {
         id: String(user.id),
         name: user.name,
@@ -53,19 +58,17 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async signIn({ user, account }) {
       if (account?.provider === 'google' && user.email) {
-        const existing = await prisma.user.findUnique({
+        await prisma.user.upsert({
           where: { email: user.email },
+          update: { lastLoginAt: new Date() },
+          create: {
+            name: user.name || 'Worshipper',
+            email: user.email,
+            image: user.image,
+            role: 'USER',
+            lastLoginAt: new Date(),
+          },
         });
-        if (!existing) {
-          await prisma.user.create({
-            data: {
-              name: user.name || 'Worshipper',
-              email: user.email,
-              image: user.image,
-              role: 'USER',
-            },
-          });
-        }
       }
       return true;
     },
