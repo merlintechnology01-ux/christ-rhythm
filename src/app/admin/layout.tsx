@@ -6,7 +6,8 @@ import AdminTopbar from '@/components/admin/AdminTopbar';
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);
-  if (!session || (session.user as any)?.role !== 'ADMIN') {
+  const role = (session?.user as any)?.role;
+  if (!session || (role !== 'ADMIN' && role !== 'EDITOR')) {
     redirect('/auth/login?error=Unauthorized');
   }
 

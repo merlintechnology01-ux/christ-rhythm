@@ -106,14 +106,6 @@ export default function Header() {
             Daily Manna
           </Link>
           <Link
-            href="/ppt-builder"
-            className={`py-2 border-b-2 transition ${
-              pathname === '/ppt-builder' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
-            }`}
-          >
-            PPT Builder
-          </Link>
-          <Link
             href="/contact"
             className={`py-2 border-b-2 transition ${
               pathname === '/contact' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
@@ -139,7 +131,7 @@ export default function Header() {
 
           {session?.user ? (
             <div className="flex items-center gap-2">
-              {(session.user as any).role === 'ADMIN' && (
+              {((session.user as any).role === 'ADMIN' || (session.user as any).role === 'EDITOR') && (
                 <Link
                   href="/admin"
                   className="bg-[#f8c146] text-[#06295c] px-3.5 py-2 rounded-full text-xs font-bold hover:bg-amber-400 transition"
