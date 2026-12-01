@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import * as XLSX from 'xlsx';
 
 const LANG_GROUPS: { group: string; options: string[] }[] = [
   { group: 'Tamil', options: ['Tamil', 'Tanglish', 'Tamil + Tanglish', 'Tamil + English', 'English'] },
@@ -162,6 +163,59 @@ export default function SongUploadForm({
     }
   };
 
+  const handleExcelOrCsvFile = async (file: File) => {
+    setMessage('');
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet, { defval: '' });
+
+      const cleanText = (v: any) =>
+        String(v ?? '')
+          .replace(/\r\n/g, '\n')
+          .replace(/\r/g, '\n')
+          .replace(/<br\s*\/?>/gi, '\n')
+          .trim();
+
+      const pick = (row: Record<string, any>, keys: string[]) => {
+        for (const k of keys) {
+          const found = Object.keys(row).find((rk) => rk.trim().toLowerCase() === k.toLowerCase());
+          if (found && String(row[found]).trim() !== '') return row[found];
+        }
+        return '';
+      };
+
+      const mapped = rows
+        .map((r) => ({
+          title: cleanText(pick(r, ['title', 'song title', 'name'])),
+          tamilTitle: cleanText(pick(r, ['tamilTitle', 'tamil title', 'regional title'])),
+          artistName: cleanText(pick(r, ['artistName', 'artist'])) || 'Christ Rhythm',
+          category: cleanText(pick(r, ['category'])) || 'Worship',
+          language: cleanText(pick(r, ['language'])) || 'Tamil',
+          section: cleanText(pick(r, ['section', 'song status'])) || 'Recent',
+          tags: cleanText(pick(r, ['tags'])),
+          seoTitle: cleanText(pick(r, ['seoTitle', 'seo title'])),
+          seoDescription: cleanText(pick(r, ['seoDescription', 'seo description'])),
+          seoKeywords: cleanText(pick(r, ['seoKeywords', 'seo keywords'])),
+          slug: cleanText(pick(r, ['slug'])),
+          status: cleanText(pick(r, ['status'])).toUpperCase() === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
+          lyrics: cleanText(pick(r, ['lyrics', 'tamilLyrics', 'tamil lyrics'])),
+          tamilLyrics: cleanText(pick(r, ['tamilLyrics', 'tamil lyrics'])),
+          tanglishLyrics: cleanText(pick(r, ['tanglishLyrics', 'tanglish lyrics'])),
+          tamilTanglishLyrics: cleanText(pick(r, ['tamilTanglishLyrics', 'tamil + tanglish lyrics'])),
+          tamilEnglishLyrics: cleanText(pick(r, ['tamilEnglishLyrics', 'tamil + english lyrics'])),
+          englishLyrics: cleanText(pick(r, ['englishLyrics', 'english lyrics'])),
+        }))
+        .filter((s) => s.title && (s.lyrics || s.tamilLyrics || s.englishLyrics || s.tanglishLyrics));
+
+      setBulkJson(JSON.stringify(mapped, null, 2));
+      setMessage(`Loaded ${mapped.length} song(s) from "${file.name}" with line & paragraph breaks preserved! Click "Import All Songs" to publish.`);
+    } catch {
+      setMessage('Could not read Excel/CSV file. Please check the file format.');
+    }
+  };
+
   const handleBulk = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -252,12 +306,10 @@ export default function SongUploadForm({
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
                 >
-                  <option value="PUBLISHED:Songs">Songs</option>
-                  <option value="PUBLISHED:Recent">Recent</option>
-                  <option value="PUBLISHED:Christmas">Christmas</option>
-                  <option value="PUBLISHED:Good Friday Songs">Good Friday Songs</option>
-                  <option value="PUBLISHED:Promotion">Promotion</option>
-                  <option value="PUBLISHED:New Year">New Year</option>
+                  <option value="PUBLISHED:Recent">Recent (Published)</option>
+                  <option value="PUBLISHED:Songs">Songs (Published)</option>
+                  <option value="PUBLISHED:Paamalai">Paamalai (Published)</option>
+                  <option value="PUBLISHED:Keerthani">Keerthani (Published)</option>
                   <option value="DRAFT:Recent">Draft</option>
                 </select>
               </div>
@@ -366,6 +418,20 @@ export default function SongUploadForm({
         </div>
       ) : (
         <form onSubmit={handleBulk} className="space-y-4">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <label className="block text-xs font-extrabold uppercase text-[#06295c]">
+              Upload Excel (.xlsx / .xls) or CSV File (Auto-Converts with Paragraph Breaks)
+            </label>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={(e) => e.target.files?.[0] && handleExcelOrCsvFile(e.target.files[0])}
+              className="text-xs"
+            />
+            <p className="text-[11px] text-slate-500">
+              Columns supported: <code>title</code>, <code>tamilTitle</code>, <code>artist</code>, <code>category</code>, <code>language</code>, <code>lyrics</code>, <code>tamilLyrics</code>, <code>tanglishLyrics</code>, <code>englishLyrics</code>, <code>tags</code>, <code>status</code>.
+            </p>
+          </div>
           <textarea rows={12} value={bulkJson} onChange={(e) => setBulkJson(e.target.value)} className="w-full p-3.5 rounded-xl border border-slate-300 font-mono text-xs" />
           <button type="submit" disabled={loading} className="px-6 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700">
             {loading ? 'Importing...' : 'Import All Songs'}

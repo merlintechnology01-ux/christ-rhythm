@@ -3,6 +3,17 @@ import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 
+function normalizeLyrics(raw?: unknown): string | null {
+  if (raw === null || raw === undefined) return null;
+  const text = String(raw)
+    .replace(/\r\n/g, '\n')
+    .replace(/\r/g, '\n')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/\\n/g, '\n')
+    .trim();
+  return text.length > 0 ? text : null;
+}
+
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session || !['ADMIN', 'EDITOR'].includes((session.user as any)?.role)) {
@@ -15,44 +26,85 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Provide a non-empty array of songs' }, { status: 400 });
     }
 
+    const actor = session.user?.name || session.user?.email || 'Admin';
     let imported = 0;
+
     for (let i = 0; i < songs.length; i++) {
       const s = songs[i];
-      if (!s.title || !s.lyrics) continue;
+      const title = s.title ? String(s.title).trim() : '';
+      const primaryLyrics =
+        normalizeLyrics(s.lyrics) ||
+        normalizeLyrics(s.tamilLyrics) ||
+        normalizeLyrics(s.englishLyrics) ||
+        normalizeLyrics(s.tanglishLyrics) ||
+        normalizeLyrics(s.tamilTanglishLyrics) ||
+        normalizeLyrics(s.tamilEnglishLyrics);
 
-      const baseSlug = String(s.title).toLowerCase().replace(/[^\w ]+/g, '').trim().replace(/ +/g, '-');
-      const slug = `${baseSlug || 'song'}-${Date.now().toString().slice(-4)}-${i}`;
+      if (!title || !primaryLyrics) continue;
+
+      const rawSlug = s.slug ? String(s.slug).trim() : '';
+      const baseSlug = (rawSlug || title).toLowerCase().replace(/[^\w -]+/g, '').trim().replace(/ +/g, '-');
+      const slug = rawSlug ? `${baseSlug}-${i}` : `${baseSlug || 'song'}-${Date.now().toString().slice(-4)}-${i}`;
 
       let categoryId: number | null = null;
       if (s.category) {
-        const catSlug = String(s.category).toLowerCase().replace(/[^\w ]+/g, '').trim().replace(/ +/g, '-');
+        const catName = String(s.category).trim();
+        const catSlug = catName.toLowerCase().replace(/[^\w ]+/g, '').trim().replace(/ +/g, '-');
         const cat = await prisma.category.upsert({
           where: { slug: catSlug },
           update: {},
-          create: { name: String(s.category), slug: catSlug },
+          create: { name: catName, slug: catSlug },
         });
         categoryId = cat.id;
       }
 
+      let artistId: number | null = null;
+      if (s.artist || s.artistName) {
+        const artName = String(s.artist || s.artistName).trim();
+        const artSlug = artName.toLowerCase().replace(/[^\w ]+/g, '').trim().replace(/ +/g, '-');
+        const art = await prisma.artist.upsert({
+          where: { slug: artSlug },
+          update: {},
+          create: { name: artName, slug: artSlug },
+        });
+        artistId = art.id;
+      }
+
+      const status = String(s.status || 'PUBLISHED').toUpperCase() === 'DRAFT' ? 'DRAFT' : 'PUBLISHED';
+
       await prisma.song.create({
         data: {
-          title: String(s.title),
-          tamilTitle: s.tamilTitle ? String(s.tamilTitle) : null,
+          title,
+          tamilTitle: s.tamilTitle ? String(s.tamilTitle).trim() : null,
           slug,
-          lyrics: String(s.lyrics),
-          chords: s.chords ? String(s.chords) : null,
-          tags: s.tags ? String(s.tags) : null,
-          duration: s.duration ? String(s.duration) : '4:30',
-          language: s.language ? String(s.language) : 'Tamil',
+          lyrics: primaryLyrics,
+          tamilLyrics: normalizeLyrics(s.tamilLyrics),
+          tanglishLyrics: normalizeLyrics(s.tanglishLyrics),
+          tamilTanglishLyrics: normalizeLyrics(s.tamilTanglishLyrics),
+          tamilEnglishLyrics: normalizeLyrics(s.tamilEnglishLyrics),
+          englishLyrics: normalizeLyrics(s.englishLyrics),
+          chords: normalizeLyrics(s.chords),
+          tags: s.tags ? String(s.tags).trim() : null,
+          seoTitle: s.seoTitle ? String(s.seoTitle).trim() : null,
+          seoDescription: s.seoDescription ? String(s.seoDescription).trim() : null,
+          seoKeywords: s.seoKeywords ? String(s.seoKeywords).trim() : null,
+          duration: s.duration ? String(s.duration).trim() : '4:30',
+          language: s.language ? String(s.language).trim() : 'Tamil',
+          section: s.section ? String(s.section).trim() : 'Recent',
           categoryId,
-          status: s.status === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
+          artistId,
+          status,
+          publishedAt: status === 'PUBLISHED' ? new Date() : null,
+          uploadedBy: actor,
+          lastModifiedBy: actor,
         },
       });
       imported++;
     }
 
     return NextResponse.json({ imported }, { status: 201 });
-  } catch {
+  } catch (err) {
+    console.error('Bulk import error:', err);
     return NextResponse.json({ error: 'Bulk import failed' }, { status: 500 });
   }
 }

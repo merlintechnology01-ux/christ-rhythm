@@ -1,0 +1,46 @@
+[
+  {
+    "title": "Bakthare Vaarum",
+    "tamilTitle": "பக்தரே வாரும்",
+    "artist": "Traditional Tamil Pamalai",
+    "category": "Christmas",
+    "language": "Tamil",
+    "section": "Paamalai",
+    "tags": "christmas, pamalai, tamil",
+    "status": "PUBLISHED",
+    "lyrics": "பக்தரே வாரும் ஆசை ஆவலோடும் நீர் பாரும்,\nநீர் பாரும் இப்பாலனை;\nவானோரின் ராஜன் கிறிஸ்து பிறந்தாரே!\nசாஷ்டாங்கம் செய்ய வாரும், சாஷ்டாங்கம் செய்ய வாரும்,\nசாஷ்டாங்கம் செய்ய வாரும், இயேசுவை.\n\nதேவாதி தேவா, ஜோதியில் ஜோதி,\nமானிட தன்மை நீர் வெறுத்திலீர்.\nதெய்வ குமாரன், ஒப்பில்லாத மைந்தன்;\nசாஷ்டாங்கம் செய்ய வாரும், இயேசுவை.\n\nமேலோகத்தாரே, மா கெம்பீரத்தோடு\nஜென்ம நற்செய்தி பாடிப் போற்றுமேன்;\nவிண்ணில் கர்த்தா நீர் மா மகிமை ஏற்பீர்!\nசாஷ்டாங்கம் செய்ய வாரும், இயேசுவை."
+  },
+  {
+    "title": "Silent Night",
+    "tamilTitle": "அமைதி இரவு",
+    "artist": "Traditional Carol",
+    "category": "Christmas",
+    "language": "English",
+    "section": "Christmas",
+    "tags": "christmas, carol, hymn",
+    "status": "PUBLISHED",
+    "lyrics": "Silent night, holy night,\nAll is calm, all is bright\nRound yon virgin mother and child.\nHoly infant, so tender and mild,\nSleep in heavenly peace,\nSleep in heavenly peace.\n\nSilent night, holy night,\nShepherds quake at the sight;\nGlories stream from heaven afar,\nHeavenly hosts sing Alleluia!\nChrist the Savior is born,\nChrist the Savior is born."
+  },
+  {
+    "title": "Joy to the World",
+    "tamilTitle": "உலகிற்கு மகிழ்ச்சி",
+    "artist": "Isaac Watts (Traditional)",
+    "category": "Christmas",
+    "language": "English",
+    "section": "Christmas",
+    "tags": "christmas, joy, carol",
+    "status": "PUBLISHED",
+    "lyrics": "Joy to the world, the Lord is come!\nLet earth receive her King;\nLet every heart prepare Him room,\nAnd heaven and nature sing,\nAnd heaven and nature sing,\nAnd heaven, and heaven, and nature sing.\n\nJoy to the earth, the Savior reigns!\nLet men their songs employ;\nWhile fields and floods, rocks, hills, and plains\nRepeat the sounding joy,\nRepeat the sounding joy,\nRepeat, repeat, the sounding joy."
+  },
+  {
+    "title": "Hark! The Herald Angels Sing",
+    "tamilTitle": "வானதூதர் பாடும் பாடல்",
+    "artist": "Charles Wesley (Traditional)",
+    "category": "Christmas",
+    "language": "English",
+    "section": "Christmas",
+    "tags": "christmas, hymn, angels",
+    "status": "PUBLISHED",
+    "lyrics": "Hark! the herald angels sing,\n\"Glory to the newborn King!\nPeace on earth, and mercy mild,\nGod and sinners reconciled!\"\nJoyful, all ye nations, rise,\nJoin the triumph of the skies;\nWith th' angelic host proclaim,\n\"Christ is born in Bethlehem!\""
+  }
+]
