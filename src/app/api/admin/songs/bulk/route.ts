@@ -2,6 +2,12 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
+import {
+  detectLanguageFromText,
+  getTranslitLabel,
+  interleaveLyrics,
+  transliterateLyrics,
+} from '@/lib/transliterate';
 
 function normalizeLyrics(raw?: unknown): string | null {
   if (raw === null || raw === undefined) return null;
@@ -42,6 +48,37 @@ export async function POST(req: Request) {
 
       if (!title || !primaryLyrics) continue;
 
+      const detectedLang =
+        s.language && String(s.language).trim() !== ''
+          ? String(s.language).trim()
+          : detectLanguageFromText(primaryLyrics);
+      const translitLabel = getTranslitLabel(detectedLang);
+
+      const regionalLyrics = normalizeLyrics(s.tamilLyrics) || (detectedLang !== 'English' ? primaryLyrics : null);
+      const englishLyrics = normalizeLyrics(s.englishLyrics);
+
+      let tanglishLyrics = normalizeLyrics(s.tanglishLyrics);
+      if (!tanglishLyrics && regionalLyrics && detectedLang !== 'English') {
+        tanglishLyrics = transliterateLyrics(regionalLyrics, detectedLang);
+      }
+
+      let tamilTanglishLyrics = normalizeLyrics(s.tamilTanglishLyrics);
+      if (!tamilTanglishLyrics && regionalLyrics && tanglishLyrics) {
+        tamilTanglishLyrics = interleaveLyrics(regionalLyrics, tanglishLyrics);
+      }
+
+      let tamilEnglishLyrics = normalizeLyrics(s.tamilEnglishLyrics);
+      if (!tamilEnglishLyrics && regionalLyrics && englishLyrics) {
+        tamilEnglishLyrics = interleaveLyrics(regionalLyrics, englishLyrics);
+      }
+
+      const activeTypes: string[] = [];
+      if (regionalLyrics) activeTypes.push(detectedLang);
+      if (tanglishLyrics) activeTypes.push(translitLabel);
+      if (tamilTanglishLyrics) activeTypes.push(`${detectedLang} + ${translitLabel}`);
+      if (tamilEnglishLyrics) activeTypes.push(`${detectedLang} + English`);
+      if (englishLyrics) activeTypes.push('English');
+
       const rawSlug = s.slug ? String(s.slug).trim() : '';
       const baseSlug = (rawSlug || title).toLowerCase().replace(/[^\w -]+/g, '').trim().replace(/ +/g, '-');
       const slug = rawSlug ? `${baseSlug}-${i}` : `${baseSlug || 'song'}-${Date.now().toString().slice(-4)}-${i}`;
@@ -78,18 +115,19 @@ export async function POST(req: Request) {
           tamilTitle: s.tamilTitle ? String(s.tamilTitle).trim() : null,
           slug,
           lyrics: primaryLyrics,
-          tamilLyrics: normalizeLyrics(s.tamilLyrics),
-          tanglishLyrics: normalizeLyrics(s.tanglishLyrics),
-          tamilTanglishLyrics: normalizeLyrics(s.tamilTanglishLyrics),
-          tamilEnglishLyrics: normalizeLyrics(s.tamilEnglishLyrics),
-          englishLyrics: normalizeLyrics(s.englishLyrics),
+          tamilLyrics: regionalLyrics,
+          tanglishLyrics,
+          tamilTanglishLyrics,
+          tamilEnglishLyrics,
+          englishLyrics,
           chords: normalizeLyrics(s.chords),
           tags: s.tags ? String(s.tags).trim() : null,
           seoTitle: s.seoTitle ? String(s.seoTitle).trim() : null,
           seoDescription: s.seoDescription ? String(s.seoDescription).trim() : null,
           seoKeywords: s.seoKeywords ? String(s.seoKeywords).trim() : null,
           duration: s.duration ? String(s.duration).trim() : '4:30',
-          language: s.language ? String(s.language).trim() : 'Tamil',
+          language: detectedLang,
+          languageTypes: s.languageTypes ? String(s.languageTypes).trim() : activeTypes.join(','),
           section: s.section ? String(s.section).trim() : 'Recent',
           categoryId,
           artistId,
