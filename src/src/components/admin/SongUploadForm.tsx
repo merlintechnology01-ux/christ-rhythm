@@ -107,10 +107,66 @@ export default function SongUploadForm({
     setSelectedLangs(Array.from(nextSelected));
   };
 
+  const runFullApiGeneration = async (rawText: string, currentEngText: string) => {
+    if (!rawText.trim()) return;
+    const detected = detectLanguageFromText(rawText);
+    const activeLang = detected !== 'English' ? detected : primaryLang;
+    if (activeLang === 'English') return;
+    const translitLabel = getTranslitLabel(activeLang);
+
+    setGenerating(true);
+    try {
+      const res = await fetch('/api/admin/translate-lyrics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: rawText,
+          language: activeLang,
+          englishText: currentEngText.trim() || undefined,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.transliterated) setLyrics2(data.transliterated);
+        if (data.bilingualTranslit) setLyrics3(data.bilingualTranslit);
+        const next = new Set<string>([
+          activeLang,
+          translitLabel,
+          `${activeLang} + ${translitLabel}`,
+        ]);
+        if (data.english) {
+          setLyrics5(data.english);
+          next.add('English');
+        }
+        if (data.bilingualEnglish) {
+          setLyrics4(data.bilingualEnglish);
+          next.add(`${activeLang} + English`);
+        }
+        setSelectedLangs(Array.from(next));
+      }
+    } catch {
+      // instant local transliteration already applied
+    } finally {
+      setGenerating(false);
+    }
+  };
+
   const handlePrimaryLyricsChange = (val: string) => {
     setLyrics1(val);
     if (autoConvert) {
       applyInstantTransliteration(val, lyrics5);
+    }
+  };
+
+  const handlePrimaryLyricsPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (!autoConvert) return;
+    const pasted = e.clipboardData.getData('text');
+    if (pasted && pasted.trim()) {
+      setTimeout(() => {
+        const currentVal = (e.target as HTMLTextAreaElement)?.value || pasted;
+        applyInstantTransliteration(currentVal, lyrics5);
+        runFullApiGeneration(currentVal, lyrics5);
+      }, 50);
     }
   };
 
@@ -476,7 +532,7 @@ export default function SongUploadForm({
             <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
               <label className="block text-xs font-extrabold uppercase tracking-wider text-[#06295c]">Language Type</label>
               {LANG_GROUPS.map(({ group, options }) => (
-                <div key={group} className="flex flex-wrap items-center gap-4 text-sm">
+                <div key={group} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm">
                   <span className="w-24 font-bold text-[#06295c]">{group}</span>
                   {options.map((opt) => (
                     <label key={`${group}-${opt}`} className="flex items-center gap-1.5 text-slate-700 cursor-pointer">
@@ -517,10 +573,16 @@ export default function SongUploadForm({
                 </button>
               </div>
 
-              {lyricBoxes.map(([label, val, setter]) => (
+              {lyricBoxes.map(([label, val, setter], idx) => (
                 <div key={label}>
                   <label className="block text-xs font-bold text-slate-600 mb-1">{label}</label>
-                  <textarea rows={4} value={val} onChange={(e) => setter(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                  <textarea
+                    rows={4}
+                    value={val}
+                    onChange={(e) => setter(e.target.value)}
+                    onPaste={idx === 0 ? handlePrimaryLyricsPaste : undefined}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                  />
                 </div>
               ))}
             </div>

@@ -8,6 +8,52 @@ import {
   transliterateLyrics,
 } from '@/lib/transliterate';
 
+const LANG_ISO: Record<string, string> = {
+  Tamil: 'ta',
+  Malayalam: 'ml',
+  Hindi: 'hi',
+  Telugu: 'te',
+};
+
+async function translateViaFreeEndpoint(text: string, sourceLang: string): Promise<string> {
+  const sl = LANG_ISO[sourceLang] || 'auto';
+  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const nonEmptyIndices: number[] = [];
+  const linesToTranslate: string[] = [];
+
+  lines.forEach((line, idx) => {
+    if (line.trim()) {
+      nonEmptyIndices.push(idx);
+      linesToTranslate.push(line.trim());
+    }
+  });
+
+  if (linesToTranslate.length === 0) return '';
+
+  const joined = linesToTranslate.join('\n');
+  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
+    sl
+  )}&tl=en&dt=t&q=${encodeURIComponent(joined)}`;
+
+  const res = await fetch(url, {
+    headers: { 'User-Agent': 'Mozilla/5.0' },
+  });
+  if (!res.ok) return '';
+
+  const data = await res.json();
+  if (!Array.isArray(data?.[0])) return '';
+
+  const translatedJoined = data[0].map((seg: any) => seg?.[0] || '').join('');
+  const translatedLines = translatedJoined.split('\n');
+
+  const resultLines = [...lines];
+  nonEmptyIndices.forEach((origIdx, i) => {
+    resultLines[origIdx] = (translatedLines[i] || '').trim();
+  });
+
+  return resultLines.join('\n').trim();
+}
+
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session || !['ADMIN', 'EDITOR'].includes((session.user as any)?.role)) {
@@ -66,14 +112,18 @@ ${primaryText}`;
           if (candidateText && typeof candidateText === 'string') {
             finalEnglish = candidateText.trim();
           }
-        } else {
-          englishNote = 'Auto-English translation API returned an error; transliteration succeeded.';
         }
       } catch {
-        englishNote = 'Auto-English translation request failed; transliteration succeeded.';
+        // fall through to free endpoint
       }
-    } else if (!finalEnglish && detectedLang !== 'English' && !apiKey) {
-      englishNote = 'Add GEMINI_API_KEY in .env / Vercel for automatic English translation (or paste English in Box 5 and click Sync).';
+    }
+
+    if (!finalEnglish && detectedLang !== 'English') {
+      try {
+        finalEnglish = await translateViaFreeEndpoint(primaryText, detectedLang);
+      } catch {
+        englishNote = 'Auto-English translation unavailable; transliteration succeeded.';
+      }
     }
 
     const bilingualEnglish = finalEnglish ? interleaveLyrics(primaryText, finalEnglish) : '';
