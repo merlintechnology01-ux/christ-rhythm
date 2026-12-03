@@ -285,7 +285,7 @@ function transliterateGenericIndicWord(
 }
 
 function capitalizeSentenceStart(line: string): string {
-  return line.replace(/(^|[.!?]\s+)([a-z])/, (_, prefix, ch) => prefix + ch.toUpperCase());
+  return line.replace(/(^|\s)([a-z])/g, (_, prefix, ch) => prefix + ch.toUpperCase());
 }
 
 export function transliterateLyrics(text: string, language?: string): string {
@@ -353,22 +353,36 @@ export function interleaveLyrics(primaryText: string, secondaryText: string): st
   if (!primaryText.trim()) return secondaryText.trim();
   if (!secondaryText.trim()) return primaryText.trim();
 
-  const pLines = primaryText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-  const sLines = secondaryText.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
-  const maxLen = Math.max(pLines.length, sLines.length);
+  const splitStanzas = (txt: string) => {
+    const normalized = txt.replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    if (/\n\s*\n/.test(normalized)) {
+      return normalized
+        .split(/\n\s*\n+/)
+        .map((s) => s.split('\n').map((l) => l.trim()).filter(Boolean).join('\n'))
+        .filter(Boolean);
+    }
+    const lines = normalized.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (lines.length <= 3) return [lines.join('\n')];
+    const grouped: string[] = [];
+    for (let i = 0; i < lines.length; i += 2) {
+      grouped.push(lines.slice(i, i + 2).join('\n'));
+    }
+    return grouped;
+  };
+
+  const pStanzas = splitStanzas(primaryText);
+  const sStanzas = splitStanzas(secondaryText);
+  const maxLen = Math.max(pStanzas.length, sStanzas.length);
   const out: string[] = [];
 
   for (let i = 0; i < maxLen; i++) {
-    const p = (pLines[i] ?? '').trim();
-    const s = (sLines[i] ?? '').trim();
-    if (!p && !s) {
-      out.push('');
-    } else if (p && s) {
-      out.push(p);
-      out.push(s);
-    } else {
+    const p = pStanzas[i] ?? '';
+    const s = sStanzas[i] ?? '';
+    if (p && s) {
+      out.push(`${p}\n${s}`);
+    } else if (p || s) {
       out.push(p || s);
     }
   }
-  return out.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return out.join('\n\n').trim();
 }

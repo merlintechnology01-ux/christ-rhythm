@@ -1,0 +1,619 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import * as XLSX from 'xlsx';
+import {
+  detectLanguageFromText,
+  getTranslitLabel,
+  interleaveLyrics,
+  transliterateLyrics,
+} from '@/lib/transliterate';
+
+const LANG_GROUPS: { group: string; options: string[] }[] = [
+  { group: 'Tamil', options: ['Tamil', 'Tanglish', 'Tamil + Tanglish', 'Tamil + English', 'English'] },
+  { group: 'Malayalam', options: ['Malayalam', 'Manglish', 'Malayalam + Manglish', 'Malayalam + English', 'English'] },
+  { group: 'Hindi', options: ['Hindi', 'Hindish', 'Hindi + Hindish', 'Hindi + English', 'English'] },
+  { group: 'Telugu', options: ['Telugu', 'Telugish', 'Telugu + Telugish', 'Telugu + English', 'English'] },
+];
+
+export default function SongUploadForm({
+  categories,
+  initialSong,
+}: {
+  categories: { id: number; name: string }[];
+  initialSong?: any;
+}) {
+  const router = useRouter();
+  const isEdit = Boolean(initialSong?.id);
+  const [mode, setMode] = useState<'single' | 'bulk'>('single');
+
+  const [title, setTitle] = useState(initialSong?.title || '');
+  const [tamilTitle, setTamilTitle] = useState(initialSong?.tamilTitle || '');
+  const [artistName, setArtistName] = useState(initialSong?.artist?.name || 'Christ Rhythm');
+  const [category, setCategory] = useState(initialSong?.category?.name || categories[0]?.name || 'Worship');
+  const [primaryLang, setPrimaryLang] = useState(initialSong?.language || 'Tamil');
+  const [status, setStatus] = useState<'PUBLISHED' | 'DRAFT'>(initialSong?.status || 'PUBLISHED');
+  const [section, setSection] = useState<string>(initialSong?.section || 'Recent');
+  const [tags, setTags] = useState(initialSong?.tags || 'worship, praise');
+
+  const [selectedLangs, setSelectedLangs] = useState<string[]>(
+    initialSong?.languageTypes ? initialSong.languageTypes.split(',') : ['Tamil']
+  );
+
+  const [lyrics1, setLyrics1] = useState(initialSong?.tamilLyrics || initialSong?.lyrics || '');
+  const [lyrics2, setLyrics2] = useState(initialSong?.tanglishLyrics || '');
+  const [lyrics3, setLyrics3] = useState(initialSong?.tamilTanglishLyrics || '');
+  const [lyrics4, setLyrics4] = useState(initialSong?.tamilEnglishLyrics || '');
+  const [lyrics5, setLyrics5] = useState(initialSong?.englishLyrics || '');
+  const [autoConvert, setAutoConvert] = useState(true);
+
+  const [thumbnail, setThumbnail] = useState(initialSong?.thumbnail || '');
+  const [pptUrl, setPptUrl] = useState(initialSong?.pptUrl || '');
+  const [presenterUrl, setPresenterUrl] = useState(initialSong?.presenterUrl || '');
+
+  const [seoTitle, setSeoTitle] = useState(initialSong?.seoTitle || '');
+  const [seoDescription, setSeoDescription] = useState(initialSong?.seoDescription || '');
+  const [seoKeywords, setSeoKeywords] = useState(initialSong?.seoKeywords || '');
+  const [slug, setSlug] = useState(initialSong?.slug || '');
+
+  const [bulkJson, setBulkJson] = useState('[{"title":"Amazing Grace","category":"Worship","lyrics":"Amazing grace..."}]');
+  const [message, setMessage] = useState('');
+  const [showHistory, setShowHistory] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [generating, setGenerating] = useState(false);
+
+  const toggleLang = (group: string, option: string) => {
+    setPrimaryLang(group);
+    setSelectedLangs((prev) =>
+      prev.includes(option) ? prev.filter((l) => l !== option) : [...prev, option]
+    );
+  };
+
+  const applyInstantTransliteration = (rawText: string, currentEngText: string) => {
+    if (!rawText.trim()) {
+      setLyrics2('');
+      setLyrics3('');
+      setLyrics4('');
+      return;
+    }
+
+    const detected = detectLanguageFromText(rawText);
+    const activeLang = detected !== 'English' ? detected : primaryLang;
+    if (activeLang !== primaryLang) {
+      setPrimaryLang(activeLang);
+    }
+
+    if (activeLang === 'English') return;
+
+    const translitLabel = getTranslitLabel(activeLang);
+    const localTranslit = transliterateLyrics(rawText, activeLang);
+    const localBilingualTranslit = interleaveLyrics(rawText, localTranslit);
+
+    setLyrics2(localTranslit);
+    setLyrics3(localBilingualTranslit);
+
+    const nextSelected = new Set<string>(selectedLangs);
+    nextSelected.add(activeLang);
+    nextSelected.add(translitLabel);
+    nextSelected.add(`${activeLang} + ${translitLabel}`);
+
+    if (currentEngText.trim()) {
+      setLyrics4(interleaveLyrics(rawText, currentEngText));
+      nextSelected.add(`${activeLang} + English`);
+      nextSelected.add('English');
+    }
+
+    setSelectedLangs(Array.from(nextSelected));
+  };
+
+  const handlePrimaryLyricsChange = (val: string) => {
+    setLyrics1(val);
+    if (autoConvert) {
+      applyInstantTransliteration(val, lyrics5);
+    }
+  };
+
+  const handleEnglishLyricsChange = (val: string) => {
+    setLyrics5(val);
+    if (autoConvert && lyrics1.trim()) {
+      if (val.trim()) {
+        setLyrics4(interleaveLyrics(lyrics1, val));
+        setSelectedLangs((prev) =>
+          Array.from(new Set([...prev, `${primaryLang} + English`, 'English']))
+        );
+      } else {
+        setLyrics4('');
+      }
+    }
+  };
+
+  const handleAutoGenerateVariants = async () => {
+    if (!lyrics1.trim()) {
+      setMessage('Please paste the original lyrics in Box 1 first.');
+      return;
+    }
+
+    setGenerating(true);
+    setMessage('');
+
+    const detected = detectLanguageFromText(lyrics1);
+    const activeLang = detected !== 'English' ? detected : primaryLang;
+    if (activeLang !== primaryLang) {
+      setPrimaryLang(activeLang);
+    }
+
+    const translitLabel = getTranslitLabel(activeLang);
+    applyInstantTransliteration(lyrics1, lyrics5);
+
+    const nextSelected = new Set<string>(selectedLangs);
+    nextSelected.add(activeLang);
+    nextSelected.add(translitLabel);
+    nextSelected.add(`${activeLang} + ${translitLabel}`);
+
+    try {
+      const res = await fetch('/api/admin/translate-lyrics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: lyrics1,
+          language: activeLang,
+          englishText: lyrics5.trim() || undefined,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.transliterated) setLyrics2(data.transliterated);
+        if (data.bilingualTranslit) setLyrics3(data.bilingualTranslit);
+        if (data.english) {
+          setLyrics5(data.english);
+          nextSelected.add('English');
+        }
+        if (data.bilingualEnglish) {
+          setLyrics4(data.bilingualEnglish);
+          nextSelected.add(`${activeLang} + English`);
+        }
+        setSelectedLangs(Array.from(nextSelected));
+        setMessage(
+          data.englishNote
+            ? `Generated ${translitLabel} & ${activeLang} + ${translitLabel}! (${data.englishNote})`
+            : `All ${activeLang} variants (${translitLabel}, ${activeLang} + ${translitLabel}${data.english ? `, ${activeLang} + English, English` : ''}) generated!`
+        );
+      } else {
+        setSelectedLangs(Array.from(nextSelected));
+        setMessage(`Generated ${translitLabel} & ${activeLang} + ${translitLabel}!`);
+      }
+    } catch {
+      setSelectedLangs(Array.from(nextSelected));
+      setMessage(`Generated ${translitLabel} & ${activeLang} + ${translitLabel}!`);
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const resetForm = () => {
+    setTitle('');
+    setTamilTitle('');
+    setTags('worship, praise');
+    setLyrics1('');
+    setLyrics2('');
+    setLyrics3('');
+    setLyrics4('');
+    setLyrics5('');
+    setThumbnail('');
+    setPptUrl('');
+    setPresenterUrl('');
+    setSeoTitle('');
+    setSeoDescription('');
+    setSeoKeywords('');
+    setSlug('');
+  };
+
+  const handleFileUpload = async (file: File, setter: (url: string) => void) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    const res = await fetch('/api/upload', { method: 'POST', body: fd });
+    if (res.ok) {
+      const data = await res.json();
+      setter(data.url);
+    } else {
+      setMessage('File upload failed');
+    }
+  };
+
+  const submitSong = async (action: 'save' | 'add_another' | 'continue') => {
+    setLoading(true);
+    setMessage('');
+    try {
+      const url = isEdit ? `/api/songs/${initialSong.id}` : '/api/songs';
+      const method = isEdit ? 'PATCH' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          tamilTitle,
+          artistName,
+          category,
+          status,
+          section,
+          tags,
+          language: primaryLang,
+          languageTypes: selectedLangs.join(','),
+          lyrics: lyrics1 || lyrics5 || lyrics2 || lyrics3 || lyrics4,
+          tamilLyrics: lyrics1,
+          tanglishLyrics: lyrics2,
+          tamilTanglishLyrics: lyrics3,
+          tamilEnglishLyrics: lyrics4,
+          englishLyrics: lyrics5,
+          thumbnail,
+          pptUrl,
+          presenterUrl,
+          seoTitle,
+          seoDescription,
+          seoKeywords,
+          slug: slug || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setMessage(data.error || 'Failed to save song');
+      } else if (action === 'add_another') {
+        resetForm();
+        setMessage(`Saved "${data.title}"! Ready to add another song.`);
+        if (isEdit) router.push('/admin/songs/upload');
+      } else if (action === 'continue') {
+        setMessage(`Saved "${data.title}"!`);
+        if (!isEdit) router.push(`/admin/songs/${data.id}/edit`);
+      } else {
+        router.push('/admin/songs');
+        router.refresh();
+      }
+    } catch {
+      setMessage('Unexpected error saving song');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!isEdit || !confirm('Delete this song permanently?')) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/songs/${initialSong.id}`, { method: 'DELETE' });
+      if (res.ok) {
+        router.push('/admin/songs');
+        router.refresh();
+      } else {
+        setMessage('Failed to delete song');
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExcelOrCsvFile = async (file: File) => {
+    setMessage('');
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet, { defval: '' });
+
+      const cleanText = (v: any) =>
+        String(v ?? '')
+          .replace(/\r\n/g, '\n')
+          .replace(/\r/g, '\n')
+          .replace(/<br\s*\/?>/gi, '\n')
+          .trim();
+
+      const pick = (row: Record<string, any>, keys: string[]) => {
+        for (const k of keys) {
+          const found = Object.keys(row).find((rk) => rk.trim().toLowerCase() === k.toLowerCase());
+          if (found && String(row[found]).trim() !== '') return row[found];
+        }
+        return '';
+      };
+
+      const mapped = rows
+        .map((r) => {
+          const rawLyrics = cleanText(pick(r, ['lyrics', 'tamilLyrics', 'tamil lyrics']));
+          const rawRegional = cleanText(pick(r, ['tamilLyrics', 'tamil lyrics'])) || rawLyrics;
+          const lang =
+            cleanText(pick(r, ['language'])) ||
+            (rawRegional ? detectLanguageFromText(rawRegional) : 'Tamil');
+          const rawEng = cleanText(pick(r, ['englishLyrics', 'english lyrics']));
+          const autoTranslit =
+            cleanText(pick(r, ['tanglishLyrics', 'tanglish lyrics'])) ||
+            (rawRegional && lang !== 'English' ? transliterateLyrics(rawRegional, lang) : '');
+          const autoPairTranslit =
+            cleanText(pick(r, ['tamilTanglishLyrics', 'tamil + tanglish lyrics'])) ||
+            (rawRegional && autoTranslit ? interleaveLyrics(rawRegional, autoTranslit) : '');
+          const autoPairEng =
+            cleanText(pick(r, ['tamilEnglishLyrics', 'tamil + english lyrics'])) ||
+            (rawRegional && rawEng ? interleaveLyrics(rawRegional, rawEng) : '');
+
+          return {
+            title: cleanText(pick(r, ['title', 'song title', 'name'])),
+            tamilTitle: cleanText(pick(r, ['tamilTitle', 'tamil title', 'regional title'])),
+            artistName: cleanText(pick(r, ['artistName', 'artist'])) || 'Christ Rhythm',
+            category: cleanText(pick(r, ['category'])) || 'Worship',
+            language: lang,
+            section: cleanText(pick(r, ['section', 'song status'])) || 'Recent',
+            tags: cleanText(pick(r, ['tags'])),
+            seoTitle: cleanText(pick(r, ['seoTitle', 'seo title'])),
+            seoDescription: cleanText(pick(r, ['seoDescription', 'seo description'])),
+            seoKeywords: cleanText(pick(r, ['seoKeywords', 'seo keywords'])),
+            slug: cleanText(pick(r, ['slug'])),
+            status: cleanText(pick(r, ['status'])).toUpperCase() === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
+            lyrics: rawLyrics,
+            tamilLyrics: rawRegional,
+            tanglishLyrics: autoTranslit,
+            tamilTanglishLyrics: autoPairTranslit,
+            tamilEnglishLyrics: autoPairEng,
+            englishLyrics: rawEng,
+          };
+        })
+        .filter((s) => s.title && (s.lyrics || s.tamilLyrics || s.englishLyrics || s.tanglishLyrics));
+
+      setBulkJson(JSON.stringify(mapped, null, 2));
+      setMessage(
+        `Loaded ${mapped.length} song(s) from "${file.name}" with auto-generated transliteration & paragraph breaks! Click "Import All Songs" to publish.`
+      );
+    } catch {
+      setMessage('Could not read Excel/CSV file. Please check the file format.');
+    }
+  };
+
+  const handleBulk = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setMessage('');
+    try {
+      const songs = JSON.parse(bulkJson);
+      const res = await fetch('/api/admin/songs/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ songs }),
+      });
+      const data = await res.json();
+      setMessage(res.ok ? `Imported ${data.imported} songs!` : data.error || 'Bulk import failed');
+    } catch {
+      setMessage('Invalid JSON array');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const activeGroup = LANG_GROUPS.find((g) => g.group === primaryLang) || LANG_GROUPS[0];
+  const lyricBoxes: [string, string, (v: string) => void][] = [
+    [`${activeGroup.options[0]} Lyrics`, lyrics1, handlePrimaryLyricsChange],
+    [`${activeGroup.options[1]} Lyrics`, lyrics2, setLyrics2],
+    [`${activeGroup.options[2]} Lyrics`, lyrics3, setLyrics3],
+    [`${activeGroup.options[3]} Lyrics`, lyrics4, setLyrics4],
+    [`${activeGroup.options[4]} Lyrics`, lyrics5, handleEnglishLyricsChange],
+  ];
+
+  return (
+    <div className="bg-white rounded-2xl p-6 md:p-8 border border-slate-200 shadow-sm space-y-6">
+      {!isEdit && (
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setMode('single')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold ${mode === 'single' ? 'bg-[#06295c] text-white' : 'bg-slate-100 text-slate-700'}`}
+          >
+            Add / Edit Song
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('bulk')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold ${mode === 'bulk' ? 'bg-[#06295c] text-white' : 'bg-slate-100 text-slate-700'}`}
+          >
+            Bulk Import (100+ Songs JSON / Excel)
+          </button>
+        </div>
+      )}
+
+      {message && (
+        <div className="p-3 bg-blue-50 border border-blue-200 text-[#06295c] rounded-xl text-sm font-medium">
+          {message}
+        </div>
+      )}
+
+      {mode === 'single' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-9 space-y-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Song Title *</label>
+                <input value={title} onChange={(e) => setTitle(e.target.value)} required className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Regional Title ({primaryLang})</label>
+                <input value={tamilTitle} onChange={(e) => setTamilTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Artist *</label>
+                <input value={artistName} onChange={(e) => setArtistName(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Category *</label>
+                <input value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Song Status *</label>
+                <select
+                  value={`${status}:${section}`}
+                  onChange={(e) => {
+                    const [st, sec] = e.target.value.split(':');
+                    setStatus(st as any);
+                    setSection(sec);
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                >
+                  <option value="PUBLISHED:Recent">Recent (Published)</option>
+                  <option value="PUBLISHED:Songs">Songs (Published)</option>
+                  <option value="PUBLISHED:Paamalai">Paamalai (Published)</option>
+                  <option value="PUBLISHED:Keerthani">Keerthani (Published)</option>
+                  <option value="PUBLISHED:Christmas">Christmas (Published)</option>
+                  <option value="PUBLISHED:Good Friday Songs">Good Friday Songs (Published)</option>
+                  <option value="PUBLISHED:New Year">New Year (Published)</option>
+                  <option value="PUBLISHED:Promotion">Promotion (Published)</option>
+                  <option value="DRAFT:Recent">Draft</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-600 mb-1">Tags</label>
+              <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="worship, praise" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+            </div>
+
+            <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
+              <label className="block text-xs font-extrabold uppercase tracking-wider text-[#06295c]">Language Type</label>
+              {LANG_GROUPS.map(({ group, options }) => (
+                <div key={group} className="flex flex-wrap items-center gap-4 text-sm">
+                  <span className="w-24 font-bold text-[#06295c]">{group}</span>
+                  {options.map((opt) => (
+                    <label key={`${group}-${opt}`} className="flex items-center gap-1.5 text-slate-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={selectedLangs.includes(opt)}
+                        onChange={() => toggleLang(group, opt)}
+                      />
+                      <span>{opt}</span>
+                    </label>
+                  ))}
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-slate-200 pt-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#06295c]">
+                    All Lyrics in One Page ({primaryLang})
+                  </h3>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 mt-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoConvert}
+                      onChange={(e) => setAutoConvert(e.target.checked)}
+                    />
+                    <span>Auto-generate {activeGroup.options[1]} &amp; {activeGroup.options[2]} automatically as you paste/type</span>
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  disabled={generating}
+                  onClick={handleAutoGenerateVariants}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#06295c] hover:bg-[#0a3d88] text-white text-xs font-bold transition disabled:opacity-60"
+                >
+                  {generating ? 'Generating...' : 'Generate English + All Variants'}
+                </button>
+              </div>
+
+              {lyricBoxes.map(([label, val, setter]) => (
+                <div key={label}>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">{label}</label>
+                  <textarea rows={4} value={val} onChange={(e) => setter(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                </div>
+              ))}
+            </div>
+
+            <div className="border-t border-slate-200 pt-5 space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#06295c]">Files</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Thumbnail Upload</label>
+                  <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0], setThumbnail)} />
+                  {thumbnail && <p className="text-emerald-700 mt-1 truncate">{thumbnail}</p>}
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">PPT Upload</label>
+                  <input type="file" accept=".ppt,.pptx,.pdf" onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0], setPptUrl)} />
+                  {pptUrl && <p className="text-emerald-700 mt-1 truncate">{pptUrl}</p>}
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-600 mb-1">Presenter File Upload</label>
+                  <input type="file" onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0], setPresenterUrl)} />
+                  {presenterUrl && <p className="text-emerald-700 mt-1 truncate">{presenterUrl}</p>}
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-slate-200 pt-5 space-y-3">
+              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#06295c]">SEO</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder="SEO Title" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="Slug (auto if blank)" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <input value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} placeholder="SEO Description" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <input value={seoKeywords} onChange={(e) => setSeoKeywords(e.target.value)} placeholder="SEO Keywords" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-3 space-y-3">
+            <button type="button" disabled={loading} onClick={() => submitSong('save')} className="w-full py-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
+              {loading ? 'Saving...' : 'Save'}
+            </button>
+            {isEdit && (
+              <button type="button" disabled={loading} onClick={handleDelete} className="w-full py-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">
+                Delete
+              </button>
+            )}
+            <button type="button" disabled={loading} onClick={() => submitSong('add_another')} className="w-full py-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-sm transition">
+              Save and add another
+            </button>
+            <button type="button" disabled={loading} onClick={() => submitSong('continue')} className="w-full py-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-sm transition">
+              Save and continue editing
+            </button>
+            <button type="button" onClick={() => setShowHistory((v) => !v)} className="w-full py-3 rounded-lg bg-slate-500 hover:bg-slate-600 text-white font-bold text-sm transition">
+              History
+            </button>
+            {isEdit && initialSong?.slug && (
+              <a href={`/song/${initialSong.slug}`} target="_blank" rel="noreferrer" className="block text-center w-full py-3 rounded-lg bg-slate-500 hover:bg-slate-600 text-white font-bold text-sm transition">
+                View on site
+              </a>
+            )}
+
+            {showHistory && (
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-xs text-slate-600 space-y-1.5">
+                <div><strong>Published:</strong> {initialSong?.publishedAt ? new Date(initialSong.publishedAt).toLocaleDateString() : 'Auto'}</div>
+                <div><strong>Last Viewed:</strong> {initialSong?.lastViewedAt ? new Date(initialSong.lastViewedAt).toLocaleDateString() : 'Auto'}</div>
+                <div><strong>Total Views:</strong> {initialSong?.views ?? 0}</div>
+                <div><strong>Uploaded By:</strong> {initialSong?.uploadedBy || 'Auto'}</div>
+                <div><strong>Modified By:</strong> {initialSong?.lastModifiedBy || 'Auto'}</div>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={handleBulk} className="space-y-4">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <label className="block text-xs font-extrabold uppercase text-[#06295c]">
+              Upload Excel (.xlsx / .xls) or CSV File (Auto-Converts with Transliteration &amp; Paragraph Breaks)
+            </label>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={(e) => e.target.files?.[0] && handleExcelOrCsvFile(e.target.files[0])}
+              className="text-xs"
+            />
+            <p className="text-[11px] text-slate-500">
+              Columns supported: <code>title</code>, <code>tamilTitle</code>, <code>artist</code>, <code>category</code>, <code>language</code>, <code>lyrics</code>, <code>tamilLyrics</code>, <code>tanglishLyrics</code>, <code>englishLyrics</code>, <code>tags</code>, <code>status</code>.
+            </p>
+          </div>
+          <textarea rows={12} value={bulkJson} onChange={(e) => setBulkJson(e.target.value)} className="w-full p-3.5 rounded-xl border border-slate-300 font-mono text-xs" />
+          <button type="submit" disabled={loading} className="px-6 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700">
+            {loading ? 'Importing...' : 'Import All Songs'}
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
