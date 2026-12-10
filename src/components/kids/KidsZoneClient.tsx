@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import { getStoryScene } from '@/lib/kidsStoryArt';
 import StoryColourCanvas from './StoryColourCanvas';
 import KidsPuzzleGames, { DbKidsItem } from './KidsPuzzleGames';
@@ -14,13 +15,104 @@ const KIDS_LANGS = [
   { key: 'Hindi', label: 'हिन्दी (Hindi)' },
 ] as const;
 
+const UI_TEXT: Record<
+  string,
+  {
+    welcome: string;
+    subtitle: string;
+    stories: string;
+    songs: string;
+    verses: string;
+    quiz: string;
+    puzzles: string;
+    colour: string;
+    readFull: string;
+    listen: string;
+    close: string;
+    scoreLabel: string;
+  }
+> = {
+  English: {
+    welcome: 'Welcome to Christ Kids!',
+    subtitle: 'Bible Stories, Kids Songs, Memory Verses, Bible Quiz, Puzzle Games & Colouring Pages.',
+    stories: '📖 Bible Stories',
+    songs: '🎵 Kids Songs',
+    verses: '⭐ Memory Verses',
+    quiz: '🎮 Bible Quiz',
+    puzzles: '🧩 Puzzle Games',
+    colour: '🎨 Colouring Pages',
+    readFull: '📖 Read Full Story →',
+    listen: '🔊 Listen to Story',
+    close: '✕ Close',
+    scoreLabel: 'Bible Quiz Score',
+  },
+  Tamil: {
+    welcome: 'கிறிஸ்து குட்டீஸ் உலகிற்கு வரவேற்கிறோம்!',
+    subtitle: '50 பைபிள் கதைகள், பாடல்கள், மனப்பாட வசனங்கள், வினாடி-வினா, புதிர்கள் மற்றும் கலரிங் படங்கள்.',
+    stories: '📖 பைபிள் கதைகள்',
+    songs: '🎵 சிறுவர் பாடல்கள்',
+    verses: '⭐ மனப்பாட வசனங்கள்',
+    quiz: '🎮 பைபிள் வினாடி-வினா',
+    puzzles: '🧩 புதிர் விளையாட்டுகள்',
+    colour: '🎨 கலரிங் படங்கள்',
+    readFull: '📖 முழு கதையைப் படிக்கவும் →',
+    listen: '🔊 கதையைக் கேட்கவும்',
+    close: '✕ மூடு',
+    scoreLabel: 'பைபிள் வினாடி-வினா மதிப்பெண்',
+  },
+  Malayalam: {
+    welcome: 'ക്രൈസ്റ്റ് കിഡ്‌സ് സോണിലേക്ക് സ്വാഗതം!',
+    subtitle: '50 ബൈബിൾ കഥകൾ, കുട്ടികളുടെ പാട്ടുകൾ, മനഃപാഠ വാക്യങ്ങൾ, ക്വിസ്, പസിലുകൾ, കളറിംഗ് പേജുകൾ.',
+    stories: '📖 ബൈബിൾ കഥകൾ',
+    songs: '🎵 കുട്ടികളുടെ പാട്ടുകൾ',
+    verses: '⭐ മനഃപാഠ വാക്യങ്ങൾ',
+    quiz: '🎮 ബൈബിൾ ക്വിസ്',
+    puzzles: '🧩 പസിൽ ഗെയിമുകൾ',
+    colour: '🎨 കളറിംഗ് പേജുകൾ',
+    readFull: '📖 മുഴുവൻ കഥ വായിക്കുക →',
+    listen: '🔊 കഥ കേൾക്കുക',
+    close: '✕ അടയ്ക്കുക',
+    scoreLabel: 'ബൈബിൾ ക്വിസ് സ്കോർ',
+  },
+  Telugu: {
+    welcome: 'క్రైస్ట్ కిడ్స్ జోన్‌కు స్వాగతం!',
+    subtitle: '50 బైబిల్ కథలు, పిల్లల పాటలు, కంఠస్థ వాక్యాలు, క్విజ్, పజిల్స్ మరియు కలరింగ్ పేజీలు.',
+    stories: '📖 బైబిల్ కథలు',
+    songs: '🎵 పిల్లల పాటలు',
+    verses: '⭐ కంఠస్థ వాక్యాలు',
+    quiz: '🎮 బైబిల్ క్విజ్',
+    puzzles: '🧩 పజిల్ గేమ్స్',
+    colour: '🎨 కలరింగ్ పేజీలు',
+    readFull: '📖 పూర్తి కథ చదవండి →',
+    listen: '🔊 కథ వినండి',
+    close: '✕ మూసివేయండి',
+    scoreLabel: 'బైబిల్ క్విజ్ స్కోరు',
+  },
+  Hindi: {
+    welcome: 'क्राइस्ट किड्स ज़ोन में आपका स्वागत है!',
+    subtitle: '50 बाइबिल कहानियाँ, बच्चों के गीत, याद करने वाले वचन, क्विज़, पहेलियाँ और कलरिंग पेज।',
+    stories: '📖 बाइबिल कहानियाँ',
+    songs: '🎵 बच्चों के गीत',
+    verses: '⭐ याद करने वाले वचन',
+    quiz: '🎮 बाइबिल क्विज़',
+    puzzles: '🧩 पहेली खेल',
+    colour: '🎨 कलरिंग पेज',
+    readFull: '📖 पूरी कहानी पढ़ें →',
+    listen: '🔊 कहानी सुनें',
+    close: '✕ बंद करें',
+    scoreLabel: 'बाइबिल क्विज़ स्कोर',
+  },
+};
+
 type TabKey = 'stories' | 'songs' | 'verses' | 'quiz' | 'puzzles' | 'colour';
+const PAGE_SIZE = 10;
 
 export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?: string }) {
   const validTabs: TabKey[] = ['stories', 'songs', 'verses', 'quiz', 'puzzles', 'colour'];
   const [tab, setTab] = useState<TabKey>(
     validTabs.includes(initialTab as TabKey) ? (initialTab as TabKey) : 'stories'
   );
+  const [page, setPage] = useState(1);
   const [language, setLanguage] = useState<string>('English');
   const [dbItems, setDbItems] = useState<DbKidsItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +123,12 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
   const [translatedCache, setTranslatedCache] = useState<Record<string, Record<string, string>>>({});
   const [translating, setTranslating] = useState(false);
   const cacheRef = useRef<Record<string, Record<string, string>>>({});
+
+  // Participant info for Quiz & Login Tracking
+  const [sessionUser, setSessionUser] = useState<{ name?: string; email?: string } | null>(null);
+  const [guestName, setGuestName] = useState('');
+  const [guestEmail, setGuestEmail] = useState('');
+  const [participantSaved, setParticipantSaved] = useState(false);
 
   useEffect(() => {
     try {
@@ -44,14 +142,33 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
         cacheRef.current = parsed;
         setTranslatedCache(parsed);
       }
+      const savedGuest = localStorage.getItem('christ_kids_participant');
+      if (savedGuest) {
+        const g = JSON.parse(savedGuest);
+        if (g.name) {
+          setGuestName(g.name);
+          setGuestEmail(g.email || '');
+          setParticipantSaved(true);
+        }
+      }
     } catch {
       // ignore
     }
+
+    fetch('/api/auth/session')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => {
+        if (s?.user?.name || s?.user?.email) {
+          setSessionUser(s.user);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
     if (validTabs.includes(initialTab as TabKey)) {
       setTab(initialTab as TabKey);
+      setPage(1);
     }
   }, [initialTab]);
 
@@ -87,8 +204,8 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
       }
 
       if (missing.length > 0) {
-        for (let i = 0; i < missing.length; i += 40) {
-          const chunk = missing.slice(i, i + 40);
+        for (let i = 0; i < missing.length; i += 16) {
+          const chunk = missing.slice(i, i + 16);
           try {
             const res = await fetch('/api/kids/translate', {
               method: 'POST',
@@ -98,7 +215,9 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
             const data = await res.json();
             if (Array.isArray(data?.translations)) {
               for (let j = 0; j < chunk.length; j++) {
-                langBucket[chunk[j]] = data.translations[j] || chunk[j];
+                if (data.translations[j]) {
+                  langBucket[chunk[j]] = data.translations[j];
+                }
               }
             }
           } catch {
@@ -136,20 +255,58 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
   const puzzles = useMemo(() => byLangMatch('PUZZLE'), [byLangMatch]);
   const colours = useMemo(() => byLangMatch('COLOUR'), [byLangMatch]);
 
-  useEffect(() => {
-    if (language === 'English' || tab === 'puzzles' || tab === 'colour') return;
+  const tr = useCallback(
+    (text: string | null | undefined, itemLang?: string) => {
+      if (!text) return '';
+      if (language === 'English' || itemLang === language) return text;
+      return translatedCache[language]?.[text] || text;
+    },
+    [language, translatedCache]
+  );
 
-    const list =
+  const filterSearch = useCallback(
+    (list: DbKidsItem[]) => {
+      const q = search.trim().toLowerCase();
+      if (!q) return list;
+      return list.filter(
+        (i) =>
+          i.title.toLowerCase().includes(q) ||
+          (i.subtitle || '').toLowerCase().includes(q) ||
+          i.content.toLowerCase().includes(q) ||
+          tr(i.title, i.language).toLowerCase().includes(q)
+      );
+    },
+    [search, tr]
+  );
+
+  const activeList = useMemo(() => {
+    const raw =
       tab === 'stories'
         ? stories
         : tab === 'songs'
         ? songs
         : tab === 'verses'
         ? verses
-        : quizzes;
+        : tab === 'quiz'
+        ? quizzes
+        : [];
+    return filterSearch(raw);
+  }, [tab, stories, songs, verses, quizzes, filterSearch]);
+
+  const totalPages = Math.max(1, Math.ceil(activeList.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedList = useMemo(
+    () => activeList.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [activeList, currentPage]
+  );
+
+  // Translate ONLY the currently visible 10 items on the page -> instant (< 1s)!
+  useEffect(() => {
+    if (language === 'English' || tab === 'puzzles' || tab === 'colour') return;
+    if (pagedList.length === 0) return;
 
     const toTranslate: string[] = [];
-    for (const item of list) {
+    for (const item of pagedList) {
       if (item.language !== language) {
         toTranslate.push(item.title);
         if (item.subtitle) toTranslate.push(item.subtitle);
@@ -176,28 +333,24 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
     return () => {
       cancelled = true;
     };
-  }, [language, tab, stories, songs, verses, quizzes, translateTexts]);
-
-  const tr = (text: string | null | undefined, itemLang?: string) => {
-    if (!text) return '';
-    if (language === 'English' || itemLang === language) return text;
-    return translatedCache[language]?.[text] || text;
-  };
-
-  const filterSearch = (list: DbKidsItem[]) => {
-    const q = search.trim().toLowerCase();
-    if (!q) return list;
-    return list.filter(
-      (i) =>
-        i.title.toLowerCase().includes(q) ||
-        (i.subtitle || '').toLowerCase().includes(q) ||
-        i.content.toLowerCase().includes(q) ||
-        tr(i.title, i.language).toLowerCase().includes(q)
-    );
-  };
+  }, [language, tab, currentPage, pagedList, translateTexts]);
 
   const toggleStar = (id: number) => {
     setStars((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  };
+
+  const saveParticipant = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!guestName.trim()) return;
+    setParticipantSaved(true);
+    try {
+      localStorage.setItem(
+        'christ_kids_participant',
+        JSON.stringify({ name: guestName.trim(), email: guestEmail.trim() })
+      );
+    } catch {
+      // ignore
+    }
   };
 
   const recordQuizAttempt = (q: DbKidsItem, idx: number, selectedText: string) => {
@@ -206,6 +359,8 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        userName: sessionUser?.name || guestName.trim() || 'Guest Child',
+        userEmail: sessionUser?.email || guestEmail.trim() || null,
         quizId: q.id,
         quizTitle: q.title,
         category: 'QUIZ',
@@ -251,30 +406,33 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
     return { scene: getStoryScene(sceneId), imageUrl };
   };
 
+  const ui = UI_TEXT[language] || UI_TEXT.English;
+
   return (
     <div className="space-y-6">
       <div className="bg-gradient-to-r from-[#06295c] via-blue-800 to-indigo-800 rounded-3xl p-7 md:p-8 text-white shadow-md">
         <span className="inline-block px-3 py-1 rounded-full bg-amber-400 text-[#06295c] text-xs font-extrabold uppercase mb-3">
-          Christ Kids Zone • 5 Languages
+          Christ Kids Zone • {language}
         </span>
-        <h1 className="text-3xl font-extrabold">Welcome to Christ Kids!</h1>
-        <p className="text-sm text-blue-100 mt-1">
-          Bible Stories, Kids Songs, Memory Verses, Bible Quiz, Puzzle Games &amp; Colouring Pages in Tamil, English, Malayalam, Telugu &amp; Hindi.
-        </p>
+        <h1 className="text-3xl font-extrabold">{ui.welcome}</h1>
+        <p className="text-sm text-blue-100 mt-1">{ui.subtitle}</p>
 
         <div className="flex flex-wrap gap-2 mt-5">
           {[
-            ['stories', `📖 Bible Stories (${stories.length})`],
-            ['songs', `🎵 Kids Songs (${songs.length})`],
-            ['verses', `⭐ Memory Verses (${verses.length})`],
-            ['quiz', `🎮 Bible Quiz (${quizzes.length})`],
-            ['puzzles', `🧩 Puzzle Games (${puzzles.length})`],
-            ['colour', `🎨 Colouring Pages (${colours.length})`],
+            ['stories', `${ui.stories} (${stories.length})`],
+            ['songs', `${ui.songs} (${songs.length})`],
+            ['verses', `${ui.verses} (${verses.length})`],
+            ['quiz', `${ui.quiz} (${quizzes.length})`],
+            ['puzzles', `${ui.puzzles} (${puzzles.length})`],
+            ['colour', `${ui.colour} (${colours.length})`],
           ].map(([key, label]) => (
             <button
               key={key}
               type="button"
-              onClick={() => setTab(key as TabKey)}
+              onClick={() => {
+                setTab(key as TabKey);
+                setPage(1);
+              }}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
                 tab === key ? 'bg-amber-400 text-[#06295c]' : 'bg-white/15 text-white hover:bg-white/25'
               }`}
@@ -311,7 +469,10 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
             <input
               type="text"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               placeholder="Search title, verse, keyword..."
               className="px-3.5 py-1.5 rounded-xl bg-white/15 text-white placeholder:text-blue-200 border border-white/20 text-xs focus:outline-none focus:ring-2 focus:ring-amber-400"
             />
@@ -320,26 +481,49 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
       </div>
 
       {loading ? (
-        <div className="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 border border-slate-200">
+        <div className="bg-slate-900 text-slate-200 rounded-2xl p-10 text-center text-sm border border-slate-700">
           Loading Christ Kids content...
         </div>
       ) : (
         <>
+          {/* Pagination Bar for Stories / Songs / Verses / Quiz */}
+          {tab !== 'puzzles' && tab !== 'colour' && totalPages > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-slate-700 rounded-2xl px-4 py-3 text-white">
+              <span className="text-xs font-bold text-slate-300">
+                Page {currentPage} of {totalPages} ({activeList.length} items)
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPage(p)}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                      currentPage === p
+                        ? 'bg-amber-400 text-[#06295c]'
+                        : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {tab === 'stories' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {filterSearch(stories).map((s, idx) => {
-                const { scene, imageUrl } = getStoryMeta(s, idx);
+              {pagedList.map((s, idx) => {
+                const absIdx = (currentPage - 1) * PAGE_SIZE + idx;
+                const { scene, imageUrl } = getStoryMeta(s, absIdx);
                 const fullText = tr(s.content, s.language);
                 const titleText = tr(s.title, s.language);
                 return (
                   <div
                     key={s.id}
-                    className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3 hover:shadow-md transition"
+                    className="bg-slate-900 text-white rounded-2xl p-5 border border-slate-700 shadow-sm space-y-3 hover:border-amber-400/60 transition"
                   >
-                    <div
-                      onClick={() => setOpenStory(s)}
-                      className="cursor-pointer"
-                    >
+                    <div onClick={() => setOpenStory(s)} className="cursor-pointer">
                       <StoryColourCanvas
                         scene={{ ...scene, title: titleText }}
                         imageUrl={imageUrl}
@@ -349,18 +533,18 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                     <div className="flex items-start justify-between gap-2 pt-1">
                       <div>
                         <div className="flex flex-wrap items-center gap-2 mb-1">
-                          <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
-                            #{idx + 1} • {language}
+                          <span className="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 text-[11px] font-bold">
+                            #{absIdx + 1} • {language}
                           </span>
                           {s.subtitle && (
-                            <span className="text-xs font-bold text-amber-600">
+                            <span className="text-xs font-bold text-amber-400">
                               {tr(s.subtitle, s.language)}
                             </span>
                           )}
                         </div>
                         <h3
                           onClick={() => setOpenStory(s)}
-                          className="text-lg font-extrabold text-[#06295c] cursor-pointer hover:underline"
+                          className="text-lg font-extrabold text-white cursor-pointer hover:text-amber-300"
                         >
                           {titleText}
                         </h3>
@@ -371,21 +555,21 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                         className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 ${
                           stars.includes(s.id)
                             ? 'bg-amber-400 text-[#06295c]'
-                            : 'bg-slate-100 text-slate-600'
+                            : 'bg-slate-800 text-slate-300'
                         }`}
                       >
                         {stars.includes(s.id) ? '★ Starred' : '☆ Star'}
                       </button>
                     </div>
-                    <p className="text-sm text-slate-700 leading-relaxed line-clamp-3 whitespace-pre-line">
+                    <p className="text-sm text-slate-300 leading-relaxed line-clamp-3 whitespace-pre-line">
                       {fullText}
                     </p>
                     <button
                       type="button"
                       onClick={() => setOpenStory(s)}
-                      className="px-4 py-2 rounded-xl bg-[#06295c] text-white text-xs font-bold hover:bg-blue-900 transition"
+                      className="px-4 py-2 rounded-xl bg-amber-400 text-[#06295c] text-xs font-extrabold hover:bg-amber-300 transition"
                     >
-                      📖 Read Full Story &rarr;
+                      {ui.readFull}
                     </button>
                   </div>
                 );
@@ -395,83 +579,136 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
 
           {tab === 'songs' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {filterSearch(songs).map((song, idx) => (
-                <div
-                  key={song.id}
-                  className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="inline-block px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[11px] font-bold mb-1">
-                        #{idx + 1} • {language}
-                      </span>
-                      <h3 className="text-lg font-extrabold text-[#06295c]">
-                        {tr(song.title, song.language)}
-                      </h3>
-                      {song.subtitle && (
-                        <p className="text-xs text-slate-500">{tr(song.subtitle, song.language)}</p>
-                      )}
+              {pagedList.map((song, idx) => {
+                const absIdx = (currentPage - 1) * PAGE_SIZE + idx;
+                return (
+                  <div
+                    key={song.id}
+                    className="bg-slate-900 text-white rounded-2xl p-6 border border-slate-700 shadow-sm space-y-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="inline-block px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[11px] font-bold mb-1">
+                          #{absIdx + 1} • {language}
+                        </span>
+                        <h3 className="text-lg font-extrabold text-white">
+                          {tr(song.title, song.language)}
+                        </h3>
+                        {song.subtitle && (
+                          <p className="text-xs text-slate-400">{tr(song.subtitle, song.language)}</p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => toggleStar(song.id)}
+                        className={`px-3 py-1 rounded-full text-xs font-bold ${
+                          stars.includes(song.id)
+                            ? 'bg-amber-400 text-[#06295c]'
+                            : 'bg-slate-800 text-slate-300'
+                        }`}
+                      >
+                        {stars.includes(song.id) ? '★ Favorite' : '☆ Save'}
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => toggleStar(song.id)}
-                      className={`px-3 py-1 rounded-full text-xs font-bold ${
-                        stars.includes(song.id)
-                          ? 'bg-amber-400 text-[#06295c]'
-                          : 'bg-slate-100 text-slate-600'
-                      }`}
-                    >
-                      {stars.includes(song.id) ? '★ Favorite' : '☆ Save'}
-                    </button>
+                    <pre className="text-sm text-slate-200 whitespace-pre-wrap font-sans leading-relaxed bg-slate-800/70 p-4 rounded-xl">
+                      {tr(song.content, song.language)}
+                    </pre>
                   </div>
-                  <pre className="text-sm text-slate-700 whitespace-pre-wrap font-sans leading-relaxed bg-slate-50 p-4 rounded-xl">
-                    {tr(song.content, song.language)}
-                  </pre>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
           {tab === 'verses' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {filterSearch(verses).map((v, idx) => (
-                <div
-                  key={v.id}
-                  className="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl p-6 text-white shadow-sm space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-100">
-                      #{idx + 1} • {language} • {tr(v.subtitle || 'Memory Verse', v.language)}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => toggleStar(v.id)}
-                      className="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 hover:bg-white/30"
-                    >
-                      {stars.includes(v.id) ? '★ Memorized' : '☆ Mark'}
-                    </button>
+              {pagedList.map((v, idx) => {
+                const absIdx = (currentPage - 1) * PAGE_SIZE + idx;
+                return (
+                  <div
+                    key={v.id}
+                    className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-6 text-white shadow-sm space-y-2"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-100">
+                        #{absIdx + 1} • {language} • {tr(v.subtitle || 'Memory Verse', v.language)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => toggleStar(v.id)}
+                        className="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 hover:bg-white/30"
+                      >
+                        {stars.includes(v.id) ? '★ Memorized' : '☆ Mark'}
+                      </button>
+                    </div>
+                    <p className="text-lg font-bold leading-snug">
+                      &ldquo;{tr(v.content, v.language)}&rdquo;
+                    </p>
+                    <div className="text-sm font-extrabold text-amber-200">
+                      — {tr(v.title, v.language)}
+                    </div>
                   </div>
-                  <p className="text-lg font-bold leading-snug">
-                    &ldquo;{tr(v.content, v.language)}&rdquo;
-                  </p>
-                  <div className="text-sm font-extrabold text-amber-200">
-                    — {tr(v.title, v.language)}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
 
           {tab === 'quiz' && (
             <div className="space-y-4">
-              <div className="bg-white rounded-2xl p-5 border border-slate-200 flex items-center justify-between">
-                <span className="font-bold text-[#06295c]">Bible Quiz Score ({language})</span>
-                <span className="px-4 py-1.5 rounded-full bg-purple-100 text-purple-800 font-extrabold text-sm">
-                  {score} / {quizzes.length} Correct
-                </span>
+              {/* Participant Login / Registration Box */}
+              <div className="bg-slate-900 text-white rounded-2xl p-5 border border-slate-700 space-y-3">
+                {sessionUser ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-sm font-bold text-emerald-300">
+                      ✓ Logged in: {sessionUser.name} ({sessionUser.email})
+                    </span>
+                    <span className="px-4 py-1.5 rounded-full bg-purple-500/20 text-purple-200 font-extrabold text-sm">
+                      {ui.scoreLabel}: {score} / {quizzes.length}
+                    </span>
+                  </div>
+                ) : (
+                  <form onSubmit={saveParticipant} className="flex flex-wrap items-center gap-3">
+                    <input
+                      type="text"
+                      required
+                      value={guestName}
+                      onChange={(e) => {
+                        setGuestName(e.target.value);
+                        setParticipantSaved(false);
+                      }}
+                      placeholder="Your Name (Required for Quiz)"
+                      className="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-white flex-1 min-w-[180px]"
+                    />
+                    <input
+                      type="email"
+                      value={guestEmail}
+                      onChange={(e) => {
+                        setGuestEmail(e.target.value);
+                        setParticipantSaved(false);
+                      }}
+                      placeholder="Email / Parent Email"
+                      className="px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-white flex-1 min-w-[180px]"
+                    />
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-amber-400 text-[#06295c] text-xs font-extrabold hover:bg-amber-300"
+                    >
+                      {participantSaved ? '✓ Ready' : 'Start Quiz'}
+                    </button>
+                    <Link
+                      href="/login"
+                      className="px-3 py-2 rounded-xl bg-blue-600 text-white text-xs font-bold hover:bg-blue-500"
+                    >
+                      Login &rarr;
+                    </Link>
+                    <span className="px-4 py-1.5 rounded-full bg-purple-500/20 text-purple-200 font-extrabold text-sm">
+                      {score} / {quizzes.length}
+                    </span>
+                  </form>
+                )}
               </div>
 
-              {filterSearch(quizzes).map((q, qIdx) => {
+              {pagedList.map((q, qIdx) => {
+                const absIdx = (currentPage - 1) * PAGE_SIZE + qIdx;
                 let options: string[] = [];
                 try {
                   options = JSON.parse(q.content || '[]');
@@ -482,11 +719,11 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                 return (
                   <div
                     key={q.id}
-                    className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3"
+                    className="bg-slate-900 text-white rounded-2xl p-6 border border-slate-700 shadow-sm space-y-3"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 text-[11px] font-bold">
-                        Q{qIdx + 1} • {language}
+                      <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[11px] font-bold">
+                        Q{absIdx + 1} • {language}
                       </span>
                       {q.subtitle && (
                         <span className="text-xs font-bold text-slate-400">
@@ -494,17 +731,17 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                         </span>
                       )}
                     </div>
-                    <h3 className="font-extrabold text-[#06295c]">
+                    <h3 className="font-extrabold text-white text-base">
                       {tr(q.title, q.language)}
                     </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {options.map((opt, idx) => {
                         const isPicked = picked === idx;
                         const isCorrect = q.answerIndex === idx;
-                        let cls = 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-blue-50';
+                        let cls = 'bg-slate-800 border-slate-600 text-slate-100 hover:bg-slate-700';
                         if (picked !== undefined) {
-                          if (isCorrect) cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold';
-                          else if (isPicked) cls = 'bg-rose-50 border-rose-500 text-rose-900';
+                          if (isCorrect) cls = 'bg-emerald-600 border-emerald-400 text-white font-bold';
+                          else if (isPicked) cls = 'bg-rose-600 border-rose-400 text-white';
                         }
                         return (
                           <button
@@ -545,28 +782,28 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
       {/* Full Story Reader Modal */}
       {openStory && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4"
           onClick={() => setOpenStory(null)}
         >
           <div
-            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 space-y-4 shadow-2xl"
+            className="bg-slate-900 text-white border border-slate-700 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-4">
               <div>
-                <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                <span className="px-2.5 py-1 rounded-full bg-amber-400/20 text-amber-300 text-xs font-bold">
                   {language} • {tr(openStory.subtitle || 'Bible Story', openStory.language)}
                 </span>
-                <h2 className="text-2xl font-extrabold text-[#06295c] mt-2">
+                <h2 className="text-2xl font-extrabold text-white mt-2">
                   {tr(openStory.title, openStory.language)}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={() => setOpenStory(null)}
-                className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200"
+                className="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs hover:bg-slate-700"
               >
-                ✕ Close
+                {ui.close}
               </button>
             </div>
 
@@ -588,13 +825,13 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                     `${tr(openStory.title, openStory.language)}. ${tr(openStory.content, openStory.language)}`
                   )
                 }
-                className="px-4 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-500 text-xs font-bold"
               >
-                🔊 Listen to Story
+                {ui.listen}
               </button>
             </div>
 
-            <div className="text-base text-slate-800 leading-relaxed whitespace-pre-line bg-slate-50 p-5 rounded-2xl border border-slate-200">
+            <div className="text-base text-slate-200 leading-relaxed whitespace-pre-line bg-slate-800/70 p-5 rounded-2xl border border-slate-700">
               {tr(openStory.content, openStory.language)}
             </div>
           </div>

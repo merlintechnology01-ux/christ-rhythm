@@ -108,23 +108,15 @@ export async function ensureKidsTableAndSeed() {
   await prisma.$executeRawUnsafe(`
     ALTER TABLE kids_items ADD COLUMN IF NOT EXISTS extra TEXT;
   `);
-  await prisma.$executeRawUnsafe(`
-    CREATE TABLE IF NOT EXISTS kids_meta (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL
-    );
-  `);
 
-  const seeded = await prisma.$queryRawUnsafe<Array<{ key: string }>>(
-    `SELECT key FROM kids_meta WHERE key = 'seeded_50_v1' LIMIT 1;`
+  const countRows = await prisma.$queryRawUnsafe<Array<{ cnt: number }>>(
+    `SELECT COUNT(*)::int AS cnt FROM kids_items;`
   );
+  const count = countRows?.[0]?.cnt ?? 0;
 
-  if (!seeded || seeded.length === 0) {
+  if (count === 0) {
     const rows = buildSeedRows();
     await prisma.kidsItem.createMany({ data: rows });
-    await prisma.$executeRawUnsafe(
-      `INSERT INTO kids_meta (key, value) VALUES ('seeded_50_v1', 'true') ON CONFLICT (key) DO NOTHING;`
-    );
   }
 }
 
@@ -137,7 +129,7 @@ export async function GET() {
     return NextResponse.json({ items });
   } catch (err) {
     console.error('GET /api/kids error:', err);
-    return NextResponse.json({ items: [] });
+    return NextResponse.json({ items: [], error: 'Failed to load kids items' }, { status: 500 });
   }
 }
 
