@@ -1,10 +1,19 @@
-export default function AdminTamilBiblePage() {
+import Link from 'next/link';
+import BibleStudyPlansClient from '@/components/bible/BibleStudyPlansClient';
+
+export default function AdminBiblePage() {
   return (
-    <div className="bg-white rounded-2xl p-8 border border-slate-200 shadow-sm">
-      <h1 className="text-2xl font-extrabold text-[#06295c] mb-2">Tamil Bible (Stage 2)</h1>
-      <p className="text-sm text-slate-500">
-        Backend Tamil Bible books, chapters, and verses will be managed here before public launch.
-      </p>
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <Link
+          href="/bible-plan"
+          target="_blank"
+          className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition"
+        >
+          View Public Bible Plan Page &rarr;
+        </Link>
+      </div>
+      <BibleStudyPlansClient isAdmin />
     </div>
   );
 }
