@@ -6,6 +6,7 @@ import { useSession, signOut } from 'next-auth/react';
 import { useState } from 'react';
 
 const LANGUAGES = ['Tamil', 'English', 'Hindi', 'Telugu', 'Malayalam'];
+const BIBLE_LANGUAGES = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'];
 
 export default function Header() {
   const pathname = usePathname();
@@ -13,6 +14,7 @@ export default function Header() {
   const { data: session } = useSession();
   const [query, setQuery] = useState('');
   const [songsOpen, setSongsOpen] = useState(false);
+  const [bibleOpen, setBibleOpen] = useState(false);
 
   if (pathname?.startsWith('/admin')) return null;
 
@@ -89,6 +91,53 @@ export default function Header() {
             )}
           </div>
 
+          <div
+            className="relative"
+            onMouseEnter={() => setBibleOpen(true)}
+            onMouseLeave={() => setBibleOpen(false)}
+          >
+            <Link
+              href="/bible"
+              className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
+                pathname?.startsWith('/bible')
+                  ? 'border-[#06295c] text-[#06295c]'
+                  : 'border-transparent hover:text-[#06295c]'
+              }`}
+            >
+              <span>Bible</span>
+              <span className="text-[10px]">▼</span>
+            </Link>
+            {bibleOpen && (
+              <div className="absolute left-0 top-full w-52 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
+                <Link
+                  href="/bible"
+                  onClick={() => setBibleOpen(false)}
+                  className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
+                >
+                  All Bibles
+                </Link>
+                {BIBLE_LANGUAGES.map((lang) => (
+                  <Link
+                    key={lang}
+                    href={`/bible?lang=${encodeURIComponent(lang)}`}
+                    onClick={() => setBibleOpen(false)}
+                    className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                  >
+                    {lang} Bible
+                  </Link>
+                ))}
+                <div className="my-1 border-t border-slate-700" />
+                <Link
+                  href="/bible-plan"
+                  onClick={() => setBibleOpen(false)}
+                  className="block px-4 py-2 text-xs font-bold text-amber-300 hover:bg-slate-800 transition"
+                >
+                  365 &amp; 90-Day Study Plans
+                </Link>
+              </div>
+            )}
+          </div>
+
           <Link
             href="/praises"
             className={`py-2 border-b-2 transition ${
@@ -131,7 +180,7 @@ export default function Header() {
 
           {session?.user ? (
             <div className="flex items-center gap-2">
-              {(session.user as any).role === 'ADMIN' && (
+              {['ADMIN', 'EDITOR'].includes((session.user as any).role) && (
                 <Link
                   href="/admin"
                   className="bg-[#f8c146] text-[#06295c] px-3.5 py-2 rounded-full text-xs font-bold hover:bg-amber-400 transition"
