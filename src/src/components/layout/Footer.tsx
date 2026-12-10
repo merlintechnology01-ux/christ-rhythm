@@ -24,110 +24,94 @@ export default function Footer() {
       });
       if (res.ok) {
         setEmail('');
-        setStatusMsg('Subscribed! God bless you.');
+        setStatusMsg('Subscribed!');
       } else {
-        setStatusMsg('Already subscribed or invalid email.');
+        setStatusMsg('Already subscribed.');
       }
     } catch {
-      setStatusMsg('Could not subscribe right now.');
+      setStatusMsg('Error subscribing.');
     }
   };
 
   return (
-    <footer className="bg-[#06295c] text-white pt-6 pb-4 border-t border-blue-900">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-        {/* Top Row: Brand & Quick Links */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
-          <div>
-            <h3 className="text-base font-extrabold text-[#f8c146]">✝ Christ Rhythm</h3>
-            <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-              Worship • Praise • Be Blessed. Tamil, Malayalam, Hindi, Telugu &amp; English Christian songs, Bible study plans, 1000 praises, and Christ Kids.
-            </p>
-          </div>
-
-          <div className="md:text-right">
-            <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-200 mb-2">
-              Quick Links
-            </h4>
-            <div className="flex flex-wrap md:justify-end gap-x-4 gap-y-1.5 text-xs text-slate-300">
-              <Link href="/" className="hover:text-[#f8c146] transition">Home</Link>
-              <Link href="/songs" className="hover:text-[#f8c146] transition">Songs</Link>
-              <Link href="/bible" className="hover:text-[#f8c146] transition">Bible</Link>
-              <Link href="/kids" className="hover:text-[#f8c146] transition">Christ Kids</Link>
-              <Link href="/praises" className="hover:text-[#f8c146] transition">1000 Praises</Link>
-              <Link href="/daily-manna" className="hover:text-[#f8c146] transition">Daily Manna</Link>
-              <Link href="/contact" className="hover:text-[#f8c146] transition">Contact Us</Link>
-            </div>
-          </div>
+    <footer className="bg-black text-white py-5 border-t border-slate-800">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-5">
+        {/* Left: Brand & Tagline */}
+        <div className="text-center md:text-left">
+          <h3 className="text-lg font-extrabold tracking-tight text-white">Christ Rhythm</h3>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Tamil, Malayalam, Hindi, Telugu &amp; English Songs | Bible | Christ Kids
+          </p>
         </div>
 
-        {/* Wide Horizontal Stay Connected Bar */}
-        <div className="bg-slate-950/90 border border-slate-800 rounded-2xl px-5 py-3.5 flex flex-col lg:flex-row items-center justify-between gap-4">
-          <div className="text-center lg:text-left shrink-0">
-            <h4 className="text-sm font-extrabold text-white">Stay Connected</h4>
-            <p className="text-[11px] text-slate-400">Follow us for more blessings!</p>
-          </div>
-
-          <div className="flex flex-wrap items-center justify-center gap-2.5">
-            <a
-              href={SOCIAL_LINKS.youtube}
-              target="_blank"
-              rel="noreferrer"
-              className="px-3.5 py-1.5 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold transition shadow-sm"
-            >
-              YT • YouTube
-            </a>
+        {/* Center: Circular Outlined Social Icons + Compact Email */}
+        <div className="flex flex-col items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <a
               href={SOCIAL_LINKS.facebook}
               target="_blank"
               rel="noreferrer"
-              className="px-3.5 py-1.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold transition shadow-sm"
+              aria-label="Facebook"
+              className="w-9 h-9 rounded-full border border-slate-700 hover:border-blue-500 hover:text-blue-400 flex items-center justify-center text-white transition"
             >
-              FB • Facebook
+              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M13.5 9H16V6h-2.5C11.6 6 10 7.6 10 9.5V11H8v3h2v7h3v-7h2.3l.7-3H13v-1.5c0-.3.2-.5.5-.5z"/></svg>
+            </a>
+            <a
+              href={SOCIAL_LINKS.youtube}
+              target="_blank"
+              rel="noreferrer"
+              aria-label="YouTube"
+              className="w-9 h-9 rounded-full border border-slate-700 hover:border-red-500 hover:text-red-400 flex items-center justify-center text-white transition"
+            >
+              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5a2.7 2.7 0 0 0-1.9 1.9C2 8.9 2 12 2 12s0 3.1.4 4.8a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.8.4-4.8s0-3.1-.4-4.8zM10 15.2V8.8l5.2 3.2-5.2 3.2z"/></svg>
             </a>
             <a
               href={SOCIAL_LINKS.instagram}
               target="_blank"
               rel="noreferrer"
-              className="px-3.5 py-1.5 rounded-full bg-pink-600 hover:bg-pink-700 text-white text-xs font-extrabold transition shadow-sm"
+              aria-label="Instagram"
+              className="w-9 h-9 rounded-full border border-slate-700 hover:border-pink-500 hover:text-pink-400 flex items-center justify-center text-white transition"
             >
-              IG • Instagram
+              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5zm5 5a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zm5.5-.9a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2z"/></svg>
             </a>
             <a
               href={SOCIAL_LINKS.whatsapp}
               target="_blank"
               rel="noreferrer"
-              className="px-3.5 py-1.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold transition shadow-sm"
+              aria-label="WhatsApp"
+              className="w-9 h-9 rounded-full border border-slate-700 hover:border-emerald-500 hover:text-emerald-400 flex items-center justify-center text-white transition"
             >
-              WA • WhatsApp
+              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.1c-.2.6-1.3 1.1-1.8 1.2-.5.1-1.1.1-1.8-.1-.4-.1-1-.3-1.7-.7-3-1.3-5-4.4-5.1-4.6-.1-.2-1.2-1.6-1.2-3 0-1.4.7-2.1 1-2.4.3-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5.2.6.8 2 .9 2.1.1.2.1.3 0 .5-.1.2-.2.3-.3.5l-.4.5c-.2.2-.3.4-.1.7.2.3.8 1.4 1.8 2.2 1.2 1.1 2.2 1.4 2.5 1.6.3.1.5.1.7-.1.2-.2.8-.9 1-1.2.2-.3.4-.3.7-.2.3.1 1.8.8 2.1 1 .3.2.5.2.6.4.1.2.1.9-.1 1.5z"/></svg>
             </a>
           </div>
 
-          <form onSubmit={handleSubscribe} className="w-full lg:w-auto flex flex-col sm:flex-row items-center gap-2">
+          <form onSubmit={handleSubscribe} className="flex items-center gap-1.5">
             <input
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email address"
-              className="w-full sm:w-56 px-3.5 py-2 rounded-xl bg-slate-800 border border-slate-600 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-[#f8c146]"
+              placeholder="Subscribe email..."
+              className="w-36 sm:w-44 px-2.5 py-1 rounded-full bg-slate-900 border border-slate-700 text-[11px] text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
             />
             <button
               type="submit"
-              className="w-full sm:w-auto px-4 py-2 rounded-xl bg-[#06295c] hover:bg-blue-900 border border-blue-700 text-white text-xs font-extrabold transition shrink-0"
+              className="px-3 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-black text-[11px] font-extrabold transition"
             >
               Subscribe
             </button>
+            {statusMsg && <span className="text-[10px] text-amber-300">{statusMsg}</span>}
           </form>
         </div>
 
-        {statusMsg && (
-          <p className="text-center text-xs font-bold text-amber-300">{statusMsg}</p>
-        )}
-
-        {/* Copyright */}
-        <div className="pt-3 border-t border-blue-900 text-center text-[11px] text-slate-400">
-          &copy; {new Date().getFullYear()} Christ Rhythm — Worship • Praise • Be Blessed.
+        {/* Right: Clean Uppercase Links */}
+        <div className="flex flex-wrap justify-center md:justify-end gap-x-4 gap-y-1.5 text-[11px] font-bold uppercase tracking-wider">
+          <Link href="/" className="text-amber-400 hover:text-amber-300">Home</Link>
+          <Link href="/songs" className="text-slate-300 hover:text-white">Songs</Link>
+          <Link href="/bible" className="text-slate-300 hover:text-white">Bible</Link>
+          <Link href="/kids" className="text-slate-300 hover:text-white">Christ Kids</Link>
+          <Link href="/praises" className="text-slate-300 hover:text-white">1000 Praises</Link>
+          <Link href="/contact" className="text-slate-300 hover:text-white">Contact Us</Link>
         </div>
       </div>
     </footer>
