@@ -17,7 +17,9 @@ export default function AdminSidebar() {
     { label: '1000 Praises', href: '/admin/praises' },
     { label: 'Daily Verses', href: '/admin/verses' },
     { label: 'Quotes Marquee', href: '/admin/quotes' },
-    { label: 'Tamil Bible', href: '/admin/bible' },
+    { label: 'Bible & Plans', href: '/admin/bible' },
+    { label: 'Christ Kids', href: '/admin/kids' },
+    { label: 'Users', href: '/admin/users' },
     { label: 'Corrections', href: '/admin/corrections' },
     { label: 'Settings', href: '/admin/settings' },
   ];
