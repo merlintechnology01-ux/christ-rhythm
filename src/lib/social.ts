@@ -1,4 +1,4 @@
-﻿export const SOCIAL_LINKS = {
+export const SOCIAL_LINKS = {
   youtube: 'https://www.youtube.com/@christrhythm',
   facebook: 'https://www.facebook.com/christrhythm',
   instagram: 'https://www.instagram.com/christrhythm',
