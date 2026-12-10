@@ -1,29 +1,69 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { BUILTIN_PUZZLES, ChristianPuzzle, PuzzleCategory } from '@/lib/kidsPuzzles';
+
+export interface DbKidsItem {
+  id: number;
+  type: string;
+  language: string;
+  title: string;
+  subtitle?: string | null;
+  content: string;
+  answerIndex?: number | null;
+  extra?: string | null;
+}
 
 interface Props {
   language: string;
   translateTexts: (texts: string[]) => Promise<string[]>;
+  dbPuzzles?: DbKidsItem[];
 }
 
 const CAT_LABELS: Array<[string, string]> = [
-  ['ALL', 'All 50 Puzzles'],
-  ['SCRAMBLE', '🔤 Word Scramble (15)'],
-  ['RIDDLE', '🕵️ Bible Riddles (15)'],
-  ['VERSE_FILL', '📖 Verse Fill (10)'],
-  ['EMOJI_STORY', '🎨 Emoji Stories (10)'],
+  ['ALL', 'All Puzzles'],
+  ['SCRAMBLE', '🔤 Word Scramble'],
+  ['RIDDLE', '🕵️ Bible Riddles'],
+  ['VERSE_FILL', '📖 Verse Fill'],
+  ['EMOJI_STORY', '🎨 Emoji Stories'],
 ];
 
-export default function KidsPuzzleGames({ language, translateTexts }: Props) {
+export default function KidsPuzzleGames({ language, translateTexts, dbPuzzles = [] }: Props) {
   const [cat, setCat] = useState<'ALL' | PuzzleCategory>('ALL');
   const [solvedIds, setSolvedIds] = useState<number[]>([]);
   const [inputs, setInputs] = useState<Record<number, string>>({});
   const [wrongIds, setWrongIds] = useState<Record<number, boolean>>({});
   const [hintsOpen, setHintsOpen] = useState<Record<number, boolean>>({});
-  const [translatedMap, setTranslatedMap] = useState<Record<number, { title: string; prompt: string; hint: string; options?: string[] }>>({});
+  const [translatedMap, setTranslatedMap] = useState<
+    Record<number, { title: string; prompt: string; hint: string; options?: string[] }>
+  >({});
   const [translating, setTranslating] = useState(false);
+
+  const puzzles = useMemo<Array<ChristianPuzzle & { itemLang: string }>>(() => {
+    if (dbPuzzles.length === 0) {
+      return BUILTIN_PUZZLES.map((p) => ({ ...p, itemLang: 'English' }));
+    }
+    return dbPuzzles.map((d) => {
+      let parsed: any = {};
+      try {
+        if (d.extra) parsed = JSON.parse(d.extra);
+      } catch {
+        parsed = {};
+      }
+      return {
+        id: d.id,
+        category: (parsed.category || 'RIDDLE') as PuzzleCategory,
+        title: d.title,
+        prompt: d.content,
+        scrambled: parsed.scrambled || undefined,
+        options: Array.isArray(parsed.options) ? parsed.options : undefined,
+        answer: parsed.answer || '',
+        hint: parsed.hint || '',
+        reference: d.subtitle || '',
+        itemLang: d.language || 'English',
+      };
+    });
+  }, [dbPuzzles]);
 
   useEffect(() => {
     try {
@@ -47,7 +87,7 @@ export default function KidsPuzzleGames({ language, translateTexts }: Props) {
     });
   };
 
-  const filtered = BUILTIN_PUZZLES.filter((p) => cat === 'ALL' || p.category === cat);
+  const filtered = puzzles.filter((p) => cat === 'ALL' || p.category === cat);
 
   useEffect(() => {
     if (language === 'English' || language === 'All') {
@@ -57,14 +97,18 @@ export default function KidsPuzzleGames({ language, translateTexts }: Props) {
     let cancelled = false;
     const run = async () => {
       setTranslating(true);
-      const list = filtered;
       const flat: string[] = [];
       const meta: Array<{ id: number; optCount: number }> = [];
-      for (const p of list) {
+      for (const p of filtered) {
+        if (p.itemLang === language) continue;
         flat.push(p.title, p.prompt, p.hint);
         const opts = p.options || [];
         for (const o of opts) flat.push(o);
         meta.push({ id: p.id, optCount: opts.length });
+      }
+      if (flat.length === 0) {
+        setTranslating(false);
+        return;
       }
       const out = await translateTexts(flat);
       if (cancelled) return;
@@ -85,7 +129,7 @@ export default function KidsPuzzleGames({ language, translateTexts }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [language, cat]);
+  }, [language, cat, puzzles.length]);
 
   const checkScramble = (p: ChristianPuzzle) => {
     const val = (inputs[p.id] || '').trim().toUpperCase();
@@ -99,13 +143,15 @@ export default function KidsPuzzleGames({ language, translateTexts }: Props) {
 
   const checkOption = (p: ChristianPuzzle, idx: number) => {
     const origOpt = p.options?.[idx] || '';
-    if (origOpt === p.answer) {
+    if (origOpt.toLowerCase() === p.answer.toLowerCase()) {
       setWrongIds((prev) => ({ ...prev, [p.id]: false }));
       markSolved(p.id);
     } else {
       setWrongIds((prev) => ({ ...prev, [p.id]: true }));
     }
   };
+
+  const totalCount = Math.max(1, puzzles.length);
 
   return (
     <div className="space-y-6">
@@ -116,7 +162,7 @@ export default function KidsPuzzleGames({ language, translateTexts }: Props) {
               Christian Puzzle Games
             </span>
             <h2 className="text-xl font-extrabold text-[#06295c]">
-              50 Fun Bible Puzzles ({solvedIds.length} / 50 Solved)
+              {puzzles.length} Fun Bible Puzzles ({solvedIds.length} / {puzzles.length} Solved)
             </h2>
           </div>
           {translating && (
@@ -129,7 +175,7 @@ export default function KidsPuzzleGames({ language, translateTexts }: Props) {
         <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
           <div
             className="bg-gradient-to-r from-emerald-500 to-teal-500 h-3 transition-all"
-            style={{ width: `${Math.round((solvedIds.length / 50) * 100)}%` }}
+            style={{ width: `${Math.min(100, Math.round((solvedIds.length / totalCount) * 100))}%` }}
           />
         </div>
 
@@ -152,9 +198,9 @@ export default function KidsPuzzleGames({ language, translateTexts }: Props) {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        {filtered.map((p) => {
+        {filtered.map((p, idx) => {
           const isSolved = solvedIds.includes(p.id);
-          const tr = translatedMap[p.id];
+          const tr = p.itemLang === language ? undefined : translatedMap[p.id];
           const title = tr?.title || p.title;
           const prompt = tr?.prompt || p.prompt;
           const hint = tr?.hint || p.hint;
@@ -169,7 +215,7 @@ export default function KidsPuzzleGames({ language, translateTexts }: Props) {
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">
-                  Puzzle #{p.id} • {p.reference}
+                  Puzzle #{idx + 1} {p.reference ? `• ${p.reference}` : ''}
                 </span>
                 {isSolved && (
                   <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white">
@@ -207,13 +253,13 @@ export default function KidsPuzzleGames({ language, translateTexts }: Props) {
 
               {options && (
                 <div className="grid grid-cols-2 gap-2">
-                  {options.map((opt, idx) => (
+                  {options.map((opt, optIdx) => (
                     <button
-                      key={idx}
+                      key={optIdx}
                       type="button"
-                      onClick={() => checkOption(p, idx)}
+                      onClick={() => checkOption(p, optIdx)}
                       className={`px-3 py-2 rounded-xl border text-left text-xs font-bold transition ${
-                        isSolved && p.options?.[idx] === p.answer
+                        isSolved && p.options?.[optIdx]?.toLowerCase() === p.answer.toLowerCase()
                           ? 'bg-emerald-600 text-white border-emerald-600'
                           : 'bg-slate-50 border-slate-200 text-slate-800 hover:bg-blue-50'
                       }`}

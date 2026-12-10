@@ -1,8 +1,9 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { STORY_SCENES, StoryArtScene } from '@/lib/kidsStoryArt';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { STORY_SCENES, StoryArtScene, StoryMotif } from '@/lib/kidsStoryArt';
 import StoryColourCanvas from './StoryColourCanvas';
+import type { DbKidsItem } from './KidsPuzzleGames';
 
 const CRAYONS = [
   { name: 'Amber', hex: '#f59e0b' },
@@ -17,102 +18,202 @@ const CRAYONS = [
   { name: 'White', hex: '#ffffff' },
 ];
 
-export default function KidsStoryColourGallery() {
-  const [selected, setSelected] = useState<StoryArtScene>(STORY_SCENES[0]);
-  const [coloringMode, setColoringMode] = useState(false);
+interface SceneWithImage extends StoryArtScene {
+  imageUrl?: string | null;
+}
+
+interface Props {
+  dbColours?: DbKidsItem[];
+  language?: string;
+  translateTexts?: (texts: string[]) => Promise<string[]>;
+}
+
+export default function KidsStoryColourGallery({
+  dbColours = [],
+  language = 'English',
+  translateTexts,
+}: Props) {
+  const scenes = useMemo<SceneWithImage[]>(() => {
+    if (dbColours.length === 0) return STORY_SCENES;
+    return dbColours.map((d, idx) => {
+      let extra: any = {};
+      try {
+        if (d.extra) extra = JSON.parse(d.extra);
+      } catch {
+        extra = {};
+      }
+      return {
+        id: d.answerIndex || idx + 1,
+        title: d.title,
+        motif: (extra.motif || d.content || 'creation') as StoryMotif,
+        sky: extra.sky || '#38bdf8',
+        sun: extra.sun || '#fde047',
+        hills: extra.hills || '#22c55e',
+        subject: extra.subject || '#f97316',
+        accent: extra.accent || '#ec4899',
+        imageUrl: extra.imageUrl || null,
+      };
+    });
+  }, [dbColours]);
+
+  const [selectedIdx, setSelectedIdx] = useState(0);
   const [brush, setBrush] = useState('#f59e0b');
+  const [resetTick, setResetTick] = useState(0);
   const [search, setSearch] = useState('');
+  const [translatedTitles, setTranslatedTitles] = useState<Record<string, string>>({});
   const svgRef = useRef<SVGSVGElement | null>(null);
 
-  const filtered = STORY_SCENES.filter(
-    (s) =>
-      !search.trim() ||
-      s.title.toLowerCase().includes(search.toLowerCase()) ||
-      String(s.id) === search.trim()
-  );
+  useEffect(() => {
+    if (!translateTexts || language === 'English') {
+      setTranslatedTitles({});
+      return;
+    }
+    let cancelled = false;
+    const titles = scenes.map((s) => s.title);
+    translateTexts(titles).then((out) => {
+      if (cancelled) return;
+      const map: Record<string, string> = {};
+      titles.forEach((t, i) => {
+        map[t] = out[i] || t;
+      });
+      setTranslatedTitles(map);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [language, scenes, translateTexts]);
+
+  const selected = scenes[selectedIdx] || scenes[0];
+
+  const filtered = scenes
+    .map((scene, idx) => ({ scene, idx }))
+    .filter(({ scene }) => {
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      const trTitle = translatedTitles[scene.title] || scene.title;
+      return (
+        scene.title.toLowerCase().includes(q) ||
+        trTitle.toLowerCase().includes(q) ||
+        String(scene.id) === search.trim()
+      );
+    });
 
   const handleDownloadSvg = () => {
-    if (!svgRef.current) return;
+    if (!svgRef.current || !selected) return;
     const serializer = new XMLSerializer();
     const source = serializer.serializeToString(svgRef.current);
     const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `christ-kids-story-${selected.id}.svg`;
+    a.download = `christ-kids-colouring-${selected.id}.svg`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
+  if (!selected) {
+    return (
+      <div className="bg-white rounded-3xl p-8 text-center text-sm text-slate-500 border border-slate-200">
+        No story colour images found. Add or restore them in Admin Dashboard.
+      </div>
+    );
+  }
+
+  const displaySelectedTitle = translatedTitles[selected.title] || selected.title;
+
   return (
     <div className="space-y-6">
-      {/* Featured Studio Card */}
-      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+      {/* Main White Paper Coloring Studio + Bottom Reference Guide */}
+      <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <span className="text-xs font-extrabold uppercase tracking-wider text-pink-600">
-              50 Story Colour Images
+              White Paper Colouring Sheet ({language})
             </span>
             <h2 className="text-xl font-extrabold text-[#06295c]">
-              #{selected.id}. {selected.title}
+              #{selected.id}. {displaySelectedTitle}
             </h2>
           </div>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => setColoringMode((v) => !v)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-                coloringMode
-                  ? 'bg-pink-600 text-white'
-                  : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
+              onClick={() => setResetTick((t) => t + 1)}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
             >
-              {coloringMode ? '🎨 Coloring Mode: ON' : '🖌️ Tap-to-Colour Mode'}
+              ↺ Clear White Paper
             </button>
             <button
               type="button"
               onClick={handleDownloadSvg}
               className="px-4 py-2 rounded-xl text-xs font-bold bg-[#06295c] text-white hover:bg-blue-900 transition"
             >
-              ⬇️ Download Picture
+              ⬇️ Download My Painting
             </button>
           </div>
         </div>
 
-        {coloringMode && (
-          <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
-            <span className="text-xs font-bold text-slate-600 mr-1">Pick Crayon &amp; Tap Picture:</span>
-            {CRAYONS.map((c) => (
-              <button
-                key={c.hex}
-                type="button"
-                title={c.name}
-                onClick={() => setBrush(c.hex)}
-                style={{ backgroundColor: c.hex }}
-                className={`w-7 h-7 rounded-full border-2 transition ${
-                  brush === c.hex ? 'border-[#06295c] scale-110 ring-2 ring-amber-400' : 'border-slate-300'
-                }`}
-              />
-            ))}
-          </div>
-        )}
+        {/* Crayon Palette */}
+        <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200">
+          <span className="text-xs font-bold text-slate-700 mr-1">
+            1. Pick a Crayon &amp; Tap the White Paper:
+          </span>
+          {CRAYONS.map((c) => (
+            <button
+              key={c.hex}
+              type="button"
+              title={c.name}
+              onClick={() => setBrush(c.hex)}
+              style={{ backgroundColor: c.hex }}
+              className={`w-7 h-7 rounded-full border-2 transition ${
+                brush === c.hex ? 'border-[#06295c] scale-110 ring-2 ring-amber-400' : 'border-slate-300'
+              }`}
+            />
+          ))}
+        </div>
 
+        {/* Empty White Paper Canvas */}
         <div className="max-w-2xl mx-auto">
           <StoryColourCanvas
-            key={`${selected.id}-${coloringMode}`}
-            scene={selected}
-            coloringMode={coloringMode}
+            key={`${selected.id}-${resetTick}`}
+            scene={{ ...selected, title: displaySelectedTitle }}
+            coloringMode={true}
             activeBrush={brush}
             svgRef={svgRef}
           />
         </div>
+
+        {/* Bottom Reference Color Guide */}
+        <div className="max-w-md mx-auto bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-extrabold uppercase tracking-wider text-amber-800">
+              🎨 Colour Reference Guide (Color like this!)
+            </span>
+            <div className="flex items-center gap-1">
+              {[selected.sky, selected.sun, selected.hills, selected.subject, selected.accent].map(
+                (hex, i) => (
+                  <span
+                    key={i}
+                    style={{ backgroundColor: hex }}
+                    className="w-4 h-4 rounded-full border border-white shadow-sm"
+                  />
+                )
+              )}
+            </div>
+          </div>
+          <StoryColourCanvas
+            scene={{ ...selected, title: displaySelectedTitle }}
+            imageUrl={selected.imageUrl}
+            coloringMode={false}
+            compact
+          />
+        </div>
       </div>
 
-      {/* 50-Scene Gallery Grid */}
+      {/* 50-Scene Gallery */}
       <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-lg font-extrabold text-[#06295c]">
-            All 50 Christian Story Colour Pictures ({filtered.length})
+            Choose from {filtered.length} Christian Story Colouring Pages
           </h3>
           <input
             type="text"
@@ -124,26 +225,34 @@ export default function KidsStoryColourGallery() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {filtered.map((scene) => (
-            <button
-              key={scene.id}
-              type="button"
-              onClick={() => {
-                setSelected(scene);
-                window.scrollTo({ top: 180, behavior: 'smooth' });
-              }}
-              className={`text-left rounded-2xl p-2 border transition hover:shadow-md ${
-                selected.id === scene.id
-                  ? 'border-amber-500 ring-2 ring-amber-300 bg-amber-50/40'
-                  : 'border-slate-200 bg-slate-50'
-              }`}
-            >
-              <StoryColourCanvas scene={scene} compact />
-              <div className="px-1.5 pt-2 pb-1 text-xs font-bold text-[#06295c] truncate">
-                #{scene.id} {scene.title}
-              </div>
-            </button>
-          ))}
+          {filtered.map(({ scene, idx }) => {
+            const trTitle = translatedTitles[scene.title] || scene.title;
+            return (
+              <button
+                key={`${scene.id}-${idx}`}
+                type="button"
+                onClick={() => {
+                  setSelectedIdx(idx);
+                  setResetTick((t) => t + 1);
+                  window.scrollTo({ top: 180, behavior: 'smooth' });
+                }}
+                className={`text-left rounded-2xl p-2 border transition hover:shadow-md ${
+                  selectedIdx === idx
+                    ? 'border-amber-500 ring-2 ring-amber-300 bg-amber-50/40'
+                    : 'border-slate-200 bg-slate-50'
+                }`}
+              >
+                <StoryColourCanvas
+                  scene={{ ...scene, title: trTitle }}
+                  imageUrl={scene.imageUrl}
+                  compact
+                />
+                <div className="px-1.5 pt-2 pb-1 text-xs font-bold text-[#06295c] truncate">
+                  #{scene.id} {trTitle}
+                </div>
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>

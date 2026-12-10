@@ -217,7 +217,23 @@ model KidsItem {
   subtitle    String?
   content     String
   answerIndex Int?     @map("answer_index")
+  extra       String?
   createdAt   DateTime @default(now()) @map("created_at")
 
   @@map("kids_items")
+}
+
+model KidsQuizAttempt {
+  id             Int      @id @default(autoincrement())
+  userName       String   @map("user_name")
+  userEmail      String?  @map("user_email")
+  quizId         Int      @map("quiz_id")
+  quizTitle      String   @map("quiz_title")
+  category       String   @default("QUIZ")
+  language       String   @default("English")
+  selectedAnswer String   @map("selected_answer")
+  isCorrect      Boolean  @map("is_correct")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@map("kids_quiz_attempts")
 }

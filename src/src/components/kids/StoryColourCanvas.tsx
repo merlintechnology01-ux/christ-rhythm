@@ -5,14 +5,17 @@ import type { StoryArtScene } from '@/lib/kidsStoryArt';
 
 interface Props {
   scene: StoryArtScene;
+  imageUrl?: string | null;
   coloringMode?: boolean;
   activeBrush?: string;
   compact?: boolean;
   svgRef?: React.RefObject<SVGSVGElement | null>;
+  resetSignal?: number;
 }
 
 export default function StoryColourCanvas({
   scene,
+  imageUrl,
   coloringMode = false,
   activeBrush = '#f59e0b',
   compact = false,
@@ -20,8 +23,24 @@ export default function StoryColourCanvas({
 }: Props) {
   const [customColors, setCustomColors] = useState<Record<string, string>>({});
 
+  if (imageUrl && !coloringMode) {
+    return (
+      <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100">
+        <img
+          src={imageUrl}
+          alt={scene.title}
+          className={`w-full object-cover ${compact ? 'h-44' : 'h-72'}`}
+        />
+        <div className="absolute bottom-2 left-2 right-2 bg-slate-900/75 text-white text-xs font-bold px-3 py-1.5 rounded-xl truncate">
+          #{scene.id} {scene.title}
+        </div>
+      </div>
+    );
+  }
+
+  // In coloringMode (Empty White Paper), every region starts pure white (#ffffff) until tapped!
   const pick = (part: string, defaultColor: string) =>
-    customColors[part] ?? (coloringMode ? '#f8fafc' : defaultColor);
+    customColors[part] ?? (coloringMode ? '#ffffff' : defaultColor);
 
   const paint = (part: string) => {
     if (!coloringMode) return;
@@ -33,9 +52,10 @@ export default function StoryColourCanvas({
   const hillsColor = pick('hills', scene.hills);
   const subjectColor = pick('subject', scene.subject);
   const accentColor = pick('accent', scene.accent);
+  const cloudColor = pick('clouds', '#ffffff');
 
-  const stroke = coloringMode ? '#334155' : 'rgba(255,255,255,0.28)';
-  const strokeW = coloringMode ? 2.5 : 1.2;
+  const stroke = coloringMode ? '#1e293b' : 'rgba(255,255,255,0.28)';
+  const strokeW = coloringMode ? 2.4 : 1.2;
 
   return (
     <svg
@@ -43,10 +63,10 @@ export default function StoryColourCanvas({
       viewBox="0 0 400 240"
       className={`w-full h-auto rounded-2xl select-none ${
         compact ? 'max-h-44' : 'max-h-80'
-      } ${coloringMode ? 'cursor-crosshair border-2 border-slate-300' : ''}`}
+      } ${coloringMode ? 'cursor-crosshair border-2 border-slate-800 bg-white shadow-inner' : ''}`}
       xmlns="http://www.w3.org/2000/svg"
     >
-      {/* Sky */}
+      {/* Sky / Paper Background */}
       <rect
         x="0"
         y="0"
@@ -56,11 +76,11 @@ export default function StoryColourCanvas({
         onClick={() => paint('sky')}
       />
 
-      {/* Decorative Clouds */}
-      <g opacity={coloringMode ? 0.9 : 0.75}>
-        <ellipse cx="78" cy="52" rx="34" ry="15" fill="#ffffff" stroke={stroke} strokeWidth={strokeW} />
-        <ellipse cx="96" cy="46" rx="22" ry="14" fill="#ffffff" stroke={stroke} strokeWidth={strokeW} />
-        <ellipse cx="315" cy="64" rx="30" ry="13" fill="#ffffff" stroke={stroke} strokeWidth={strokeW} />
+      {/* Clouds */}
+      <g onClick={() => paint('clouds')} opacity={coloringMode ? 1 : 0.85}>
+        <ellipse cx="78" cy="52" rx="34" ry="15" fill={cloudColor} stroke={stroke} strokeWidth={strokeW} />
+        <ellipse cx="96" cy="46" rx="22" ry="14" fill={cloudColor} stroke={stroke} strokeWidth={strokeW} />
+        <ellipse cx="315" cy="64" rx="30" ry="13" fill={cloudColor} stroke={stroke} strokeWidth={strokeW} />
       </g>
 
       {/* Sun / Star Glow */}
@@ -74,16 +94,16 @@ export default function StoryColourCanvas({
         onClick={() => paint('sun')}
       />
 
-      {/* Rainbow arc for ark / creation / dove */}
+      {/* Rainbow arc */}
       {(scene.motif === 'ark' || scene.motif === 'creation' || scene.motif === 'dove') && (
-        <g fill="none" strokeWidth="6" opacity={coloringMode ? 0.55 : 0.85}>
-          <path d="M 45 170 A 155 135 0 0 1 355 170" stroke={accentColor} onClick={() => paint('accent')} />
-          <path d="M 55 170 A 145 125 0 0 1 345 170" stroke={sunColor} onClick={() => paint('sun')} />
-          <path d="M 65 170 A 135 115 0 0 1 335 170" stroke={hillsColor} onClick={() => paint('hills')} />
+        <g fill="none" strokeWidth="6" opacity={coloringMode ? 0.9 : 0.85}>
+          <path d="M 45 170 A 155 135 0 0 1 355 170" stroke={coloringMode ? (customColors['accent'] || '#1e293b') : accentColor} onClick={() => paint('accent')} />
+          <path d="M 55 170 A 145 125 0 0 1 345 170" stroke={coloringMode ? (customColors['sun'] || '#475569') : sunColor} onClick={() => paint('sun')} />
+          <path d="M 65 170 A 135 115 0 0 1 335 170" stroke={coloringMode ? (customColors['hills'] || '#64748b') : hillsColor} onClick={() => paint('hills')} />
         </g>
       )}
 
-      {/* Rolling Hills or Sea Waves */}
+      {/* Hills or Sea */}
       {scene.motif === 'sea' || scene.motif === 'ark' ? (
         <path
           d="M0 165 Q 50 145 100 165 T 200 165 T 300 165 T 400 165 L 400 240 L 0 240 Z"
@@ -104,7 +124,7 @@ export default function StoryColourCanvas({
           <path
             d="M150 185 Q 270 138 400 180 L 400 240 L 150 240 Z"
             fill={accentColor}
-            opacity={0.45}
+            opacity={coloringMode ? 1 : 0.45}
             stroke={stroke}
             strokeWidth={strokeW}
             onClick={() => paint('accent')}
@@ -158,7 +178,7 @@ export default function StoryColourCanvas({
           <ellipse cx="200" cy="135" rx="44" ry="26" fill={subjectColor} stroke={stroke} strokeWidth={strokeW} />
           <path d="M180 120 Q 145 72 118 104 Q 145 130 180 132 Z" fill={accentColor} stroke={stroke} strokeWidth={strokeW} />
           <circle cx="238" cy="122" r="16" fill={subjectColor} stroke={stroke} strokeWidth={strokeW} />
-          <polygon points="252,120 266,125 252,130" fill={sunColor} />
+          <polygon points="252,120 266,125 252,130" fill={sunColor} stroke={stroke} strokeWidth={strokeW} />
         </g>
       )}
 
@@ -172,7 +192,7 @@ export default function StoryColourCanvas({
 
       {/* Story Number Pill */}
       <g>
-        <rect x="14" y="14" width="54" height="26" rx="13" fill="rgba(15,23,42,0.75)" />
+        <rect x="14" y="14" width="54" height="26" rx="13" fill="rgba(15,23,42,0.8)" />
         <text x="41" y="31" textAnchor="middle" fill="#fde047" fontSize="12" fontWeight="bold" fontFamily="sans-serif">
           #{scene.id}
         </text>
@@ -180,7 +200,7 @@ export default function StoryColourCanvas({
 
       {/* Title Banner */}
       <g>
-        <rect x="16" y="198" width="368" height="30" rx="10" fill="rgba(15,23,42,0.78)" />
+        <rect x="16" y="198" width="368" height="30" rx="10" fill="rgba(15,23,42,0.82)" />
         <text x="200" y="218" textAnchor="middle" fill="#ffffff" fontSize="13" fontWeight="bold" fontFamily="sans-serif">
           {scene.title}
         </text>

@@ -1,15 +1,9 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  BUILTIN_QUIZZES,
-  BUILTIN_SONGS,
-  BUILTIN_STORIES,
-  BUILTIN_VERSES,
-} from '@/lib/kidsLibrary';
 import { getStoryScene } from '@/lib/kidsStoryArt';
 import StoryColourCanvas from './StoryColourCanvas';
-import KidsPuzzleGames from './KidsPuzzleGames';
+import KidsPuzzleGames, { DbKidsItem } from './KidsPuzzleGames';
 import KidsStoryColourGallery from './KidsStoryColourGallery';
 
 const KIDS_LANGS = [
@@ -20,18 +14,6 @@ const KIDS_LANGS = [
   { key: 'Hindi', label: 'हिन्दी (Hindi)' },
 ] as const;
 
-interface KidsItem {
-  id: number;
-  type: 'STORY' | 'SONG' | 'VERSE' | 'QUIZ';
-  language: string;
-  sceneId?: number;
-  title: string;
-  subtitle?: string | null;
-  content: string;
-  answerIndex?: number | null;
-  isBuiltin?: boolean;
-}
-
 type TabKey = 'stories' | 'songs' | 'verses' | 'quiz' | 'puzzles' | 'colour';
 
 export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?: string }) {
@@ -40,14 +22,32 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
     validTabs.includes(initialTab as TabKey) ? (initialTab as TabKey) : 'stories'
   );
   const [language, setLanguage] = useState<string>('English');
-  const [dbItems, setDbItems] = useState<KidsItem[]>([]);
+  const [dbItems, setDbItems] = useState<DbKidsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [stars, setStars] = useState<number[]>([]);
   const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [openStory, setOpenStory] = useState<DbKidsItem | null>(null);
   const [translatedCache, setTranslatedCache] = useState<Record<string, Record<string, string>>>({});
   const [translating, setTranslating] = useState(false);
   const cacheRef = useRef<Record<string, Record<string, string>>>({});
+
+  useEffect(() => {
+    try {
+      const savedLang = localStorage.getItem('christ_kids_lang');
+      if (savedLang && KIDS_LANGS.some((l) => l.key === savedLang)) {
+        setLanguage(savedLang);
+      }
+      const savedCache = localStorage.getItem('christ_kids_tr_cache');
+      if (savedCache) {
+        const parsed = JSON.parse(savedCache);
+        cacheRef.current = parsed;
+        setTranslatedCache(parsed);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
 
   useEffect(() => {
     if (validTabs.includes(initialTab as TabKey)) {
@@ -65,6 +65,15 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
       .finally(() => setLoading(false));
   }, []);
 
+  const changeLanguage = (nextLang: string) => {
+    setLanguage(nextLang);
+    try {
+      localStorage.setItem('christ_kids_lang', nextLang);
+    } catch {
+      // ignore
+    }
+  };
+
   const translateTexts = useCallback(
     async (texts: string[]): Promise<string[]> => {
       if (language === 'English' || texts.length === 0) return texts;
@@ -78,7 +87,6 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
       }
 
       if (missing.length > 0) {
-        // Translate in chunks of 40 so requests stay fast
         for (let i = 0; i < missing.length; i += 40) {
           const chunk = missing.slice(i, i + 40);
           try {
@@ -94,11 +102,16 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
               }
             }
           } catch {
-            // fallback to original text
+            // fallback
           }
         }
         cacheRef.current[language] = langBucket;
         setTranslatedCache({ ...cacheRef.current });
+        try {
+          localStorage.setItem('christ_kids_tr_cache', JSON.stringify(cacheRef.current));
+        } catch {
+          // ignore
+        }
       }
 
       return texts.map((t) => langBucket[t] || t);
@@ -106,31 +119,23 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
     [language]
   );
 
-  const stories = useMemo<KidsItem[]>(() => {
-    const custom = dbItems.filter((i) => i.type === 'STORY' && (language === 'English' || i.language === language || i.language === 'English'));
-    const builtin = BUILTIN_STORIES.map((b) => ({ ...b, language: 'English', isBuiltin: true }));
-    return [...custom, ...builtin];
-  }, [dbItems, language]);
+  const byLangMatch = useCallback(
+    (type: string) =>
+      dbItems.filter(
+        (i) =>
+          i.type === type &&
+          (language === 'English' || i.language === language || i.language === 'English')
+      ),
+    [dbItems, language]
+  );
 
-  const songs = useMemo<KidsItem[]>(() => {
-    const custom = dbItems.filter((i) => i.type === 'SONG' && (language === 'English' || i.language === language || i.language === 'English'));
-    const builtin = BUILTIN_SONGS.map((b) => ({ ...b, language: 'English', isBuiltin: true }));
-    return [...custom, ...builtin];
-  }, [dbItems, language]);
+  const stories = useMemo(() => byLangMatch('STORY'), [byLangMatch]);
+  const songs = useMemo(() => byLangMatch('SONG'), [byLangMatch]);
+  const verses = useMemo(() => byLangMatch('VERSE'), [byLangMatch]);
+  const quizzes = useMemo(() => byLangMatch('QUIZ'), [byLangMatch]);
+  const puzzles = useMemo(() => byLangMatch('PUZZLE'), [byLangMatch]);
+  const colours = useMemo(() => byLangMatch('COLOUR'), [byLangMatch]);
 
-  const verses = useMemo<KidsItem[]>(() => {
-    const custom = dbItems.filter((i) => i.type === 'VERSE' && (language === 'English' || i.language === language || i.language === 'English'));
-    const builtin = BUILTIN_VERSES.map((b) => ({ ...b, language: 'English', isBuiltin: true }));
-    return [...custom, ...builtin];
-  }, [dbItems, language]);
-
-  const quizzes = useMemo<KidsItem[]>(() => {
-    const custom = dbItems.filter((i) => i.type === 'QUIZ' && (language === 'English' || i.language === language || i.language === 'English'));
-    const builtin = BUILTIN_QUIZZES.map((b) => ({ ...b, language: 'English', isBuiltin: true }));
-    return [...custom, ...builtin];
-  }, [dbItems, language]);
-
-  // Translate active tab items when language changes
   useEffect(() => {
     if (language === 'English' || tab === 'puzzles' || tab === 'colour') return;
 
@@ -179,7 +184,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
     return translatedCache[language]?.[text] || text;
   };
 
-  const filterSearch = (list: KidsItem[]) => {
+  const filterSearch = (list: DbKidsItem[]) => {
     const q = search.trim().toLowerCase();
     if (!q) return list;
     return list.filter(
@@ -195,10 +200,56 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
     setStars((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
+  const recordQuizAttempt = (q: DbKidsItem, idx: number, selectedText: string) => {
+    setAnswers((prev) => ({ ...prev, [q.id]: idx }));
+    fetch('/api/kids/attempts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        quizId: q.id,
+        quizTitle: q.title,
+        category: 'QUIZ',
+        language,
+        selectedAnswer: selectedText,
+        isCorrect: q.answerIndex === idx,
+      }),
+    }).catch(() => {});
+  };
+
+  const speakText = (text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const codeMap: Record<string, string> = {
+      Tamil: 'ta-IN',
+      Malayalam: 'ml-IN',
+      Telugu: 'te-IN',
+      Hindi: 'hi-IN',
+      English: 'en-US',
+    };
+    u.lang = codeMap[language] || 'en-US';
+    window.speechSynthesis.speak(u);
+  };
+
   const score = quizzes.reduce(
     (acc, q) => (answers[q.id] === q.answerIndex ? acc + 1 : acc),
     0
   );
+
+  const getStoryMeta = (s: DbKidsItem, fallbackIdx: number) => {
+    let sceneId = (fallbackIdx % 50) + 1;
+    let imageUrl: string | null = null;
+    try {
+      if (s.extra) {
+        const parsed = JSON.parse(s.extra);
+        if (parsed.sceneId) sceneId = Number(parsed.sceneId);
+        if (parsed.imageUrl) imageUrl = String(parsed.imageUrl);
+      }
+    } catch {
+      // ignore
+    }
+    return { scene: getStoryScene(sceneId), imageUrl };
+  };
 
   return (
     <div className="space-y-6">
@@ -208,18 +259,17 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
         </span>
         <h1 className="text-3xl font-extrabold">Welcome to Christ Kids!</h1>
         <p className="text-sm text-blue-100 mt-1">
-          50 Bible Stories, 50 Kids Songs, 50 Memory Verses, 50 Bible Quiz, 50 Puzzle Games &amp; 50 Story Colour Images in Tamil, English, Malayalam, Telugu &amp; Hindi.
+          Bible Stories, Kids Songs, Memory Verses, Bible Quiz, Puzzle Games &amp; Colouring Pages in Tamil, English, Malayalam, Telugu &amp; Hindi.
         </p>
 
-        {/* 6 Main Tabs */}
         <div className="flex flex-wrap gap-2 mt-5">
           {[
             ['stories', `📖 Bible Stories (${stories.length})`],
             ['songs', `🎵 Kids Songs (${songs.length})`],
             ['verses', `⭐ Memory Verses (${verses.length})`],
             ['quiz', `🎮 Bible Quiz (${quizzes.length})`],
-            ['puzzles', '🧩 50 Puzzle Games'],
-            ['colour', '🎨 50 Story Colour Images'],
+            ['puzzles', `🧩 Puzzle Games (${puzzles.length})`],
+            ['colour', `🎨 Colouring Pages (${colours.length})`],
           ].map(([key, label]) => (
             <button
               key={key}
@@ -234,14 +284,13 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
           ))}
         </div>
 
-        {/* 5 Language Selector + Search */}
         <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-4 border-t border-white/15">
           <div className="flex flex-wrap items-center gap-2">
             {KIDS_LANGS.map((l) => (
               <button
                 key={l.key}
                 type="button"
-                onClick={() => setLanguage(l.key)}
+                onClick={() => changeLanguage(l.key)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
                   language === l.key
                     ? 'bg-white text-[#06295c] shadow'
@@ -279,18 +328,29 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
           {tab === 'stories' && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {filterSearch(stories).map((s, idx) => {
-                const scene = getStoryScene(s.sceneId || ((idx % 50) + 1));
+                const { scene, imageUrl } = getStoryMeta(s, idx);
+                const fullText = tr(s.content, s.language);
+                const titleText = tr(s.title, s.language);
                 return (
                   <div
                     key={s.id}
-                    className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3"
+                    className="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3 hover:shadow-md transition"
                   >
-                    <StoryColourCanvas scene={scene} compact />
+                    <div
+                      onClick={() => setOpenStory(s)}
+                      className="cursor-pointer"
+                    >
+                      <StoryColourCanvas
+                        scene={{ ...scene, title: titleText }}
+                        imageUrl={imageUrl}
+                        compact
+                      />
+                    </div>
                     <div className="flex items-start justify-between gap-2 pt-1">
                       <div>
                         <div className="flex flex-wrap items-center gap-2 mb-1">
                           <span className="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
-                            {language}
+                            #{idx + 1} • {language}
                           </span>
                           {s.subtitle && (
                             <span className="text-xs font-bold text-amber-600">
@@ -298,8 +358,11 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                             </span>
                           )}
                         </div>
-                        <h3 className="text-lg font-extrabold text-[#06295c]">
-                          {tr(s.title, s.language)}
+                        <h3
+                          onClick={() => setOpenStory(s)}
+                          className="text-lg font-extrabold text-[#06295c] cursor-pointer hover:underline"
+                        >
+                          {titleText}
                         </h3>
                       </div>
                       <button
@@ -314,9 +377,16 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                         {stars.includes(s.id) ? '★ Starred' : '☆ Star'}
                       </button>
                     </div>
-                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-                      {tr(s.content, s.language)}
+                    <p className="text-sm text-slate-700 leading-relaxed line-clamp-3 whitespace-pre-line">
+                      {fullText}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => setOpenStory(s)}
+                      className="px-4 py-2 rounded-xl bg-[#06295c] text-white text-xs font-bold hover:bg-blue-900 transition"
+                    >
+                      📖 Read Full Story &rarr;
+                    </button>
                   </div>
                 );
               })}
@@ -440,7 +510,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                           <button
                             key={idx}
                             type="button"
-                            onClick={() => setAnswers((prev) => ({ ...prev, [q.id]: idx }))}
+                            onClick={() => recordQuizAttempt(q, idx, opt)}
                             className={`text-left px-4 py-2.5 rounded-xl border text-sm transition ${cls}`}
                           >
                             {tr(opt, q.language)}
@@ -455,11 +525,80 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
           )}
 
           {tab === 'puzzles' && (
-            <KidsPuzzleGames language={language} translateTexts={translateTexts} />
+            <KidsPuzzleGames
+              language={language}
+              translateTexts={translateTexts}
+              dbPuzzles={puzzles}
+            />
           )}
 
-          {tab === 'colour' && <KidsStoryColourGallery />}
+          {tab === 'colour' && (
+            <KidsStoryColourGallery
+              dbColours={colours}
+              language={language}
+              translateTexts={translateTexts}
+            />
+          )}
         </>
+      )}
+
+      {/* Full Story Reader Modal */}
+      {openStory && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/75 flex items-center justify-center p-4"
+          onClick={() => setOpenStory(null)}
+        >
+          <div
+            className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 space-y-4 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <span className="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">
+                  {language} • {tr(openStory.subtitle || 'Bible Story', openStory.language)}
+                </span>
+                <h2 className="text-2xl font-extrabold text-[#06295c] mt-2">
+                  {tr(openStory.title, openStory.language)}
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpenStory(null)}
+                className="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs hover:bg-slate-200"
+              >
+                ✕ Close
+              </button>
+            </div>
+
+            {(() => {
+              const { scene, imageUrl } = getStoryMeta(openStory, 0);
+              return (
+                <StoryColourCanvas
+                  scene={{ ...scene, title: tr(openStory.title, openStory.language) }}
+                  imageUrl={imageUrl}
+                />
+              );
+            })()}
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  speakText(
+                    `${tr(openStory.title, openStory.language)}. ${tr(openStory.content, openStory.language)}`
+                  )
+                }
+                className="px-4 py-2 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold"
+              >
+                🔊 Listen to Story
+              </button>
+            </div>
+
+            <div className="text-base text-slate-800 leading-relaxed whitespace-pre-line bg-slate-50 p-5 rounded-2xl border border-slate-200">
+              {tr(openStory.content, openStory.language)}
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
