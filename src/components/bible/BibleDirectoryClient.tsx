@@ -42,7 +42,9 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
   useEffect(() => {
     let active = true;
     setLoadingChapter(true);
-    fetch(`https://bible-api.com/${encodeURIComponent(selectedBook.en)}+${chapter}?translation=kjv`)
+    fetch(
+      `/api/bible?book=${encodeURIComponent(selectedBook.en)}&chapter=${chapter}&lang=${encodeURIComponent(lang)}`
+    )
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (!active) return;
@@ -57,7 +59,7 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
     return () => {
       active = false;
     };
-  }, [selectedBook, chapter]);
+  }, [selectedBook, chapter, lang]);
 
   const getLocalizedName = (b: BibleBook) => {
     if (lang === 'Tamil') return b.ta;
