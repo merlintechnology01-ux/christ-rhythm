@@ -8,12 +8,16 @@ export async function ensureKidsTable() {
     CREATE TABLE IF NOT EXISTS kids_items (
       id SERIAL PRIMARY KEY,
       type TEXT NOT NULL,
+      language TEXT NOT NULL DEFAULT 'English',
       title TEXT NOT NULL,
       subtitle TEXT,
       content TEXT NOT NULL,
       answer_index INTEGER,
       created_at TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
     );
+  `);
+  await prisma.$executeRawUnsafe(`
+    ALTER TABLE kids_items ADD COLUMN IF NOT EXISTS language TEXT NOT NULL DEFAULT 'English';
   `);
 }
 
@@ -40,6 +44,7 @@ export async function POST(req: Request) {
     await ensureKidsTable();
     const body = await req.json();
     const type = String(body.type || '').toUpperCase();
+    const language = String(body.language || 'English').trim();
     const title = String(body.title || '').trim();
     const subtitle = body.subtitle ? String(body.subtitle).trim() : null;
     const content = String(body.content || '').trim();
@@ -56,7 +61,7 @@ export async function POST(req: Request) {
     }
 
     const item = await prisma.kidsItem.create({
-      data: { type, title, subtitle, content, answerIndex },
+      data: { type, language, title, subtitle, content, answerIndex },
     });
     return NextResponse.json({ item }, { status: 201 });
   } catch (err) {

@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from 'react';
 
+const KIDS_LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'] as const;
+
 interface KidsItem {
   id: number;
   type: 'STORY' | 'SONG' | 'VERSE' | 'QUIZ';
+  language: string;
   title: string;
   subtitle?: string | null;
   content: string;
@@ -13,11 +16,12 @@ interface KidsItem {
 
 export default function AdminKidsManager() {
   const [tab, setTab] = useState<'STORY' | 'SONG' | 'VERSE' | 'QUIZ'>('STORY');
+  const [language, setLanguage] = useState<string>('Tamil');
+  const [filterLang, setFilterLang] = useState<string>('All');
   const [items, setItems] = useState<KidsItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
 
-  // Form states
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [content, setContent] = useState('');
@@ -68,6 +72,7 @@ export default function AdminKidsManager() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           type: tab,
+          language,
           title: title.trim(),
           subtitle: subtitle.trim() || null,
           content: payloadContent,
@@ -79,7 +84,7 @@ export default function AdminKidsManager() {
         setMessage(data.error || 'Failed to save');
       } else {
         resetForm();
-        setMessage('Saved successfully!');
+        setMessage(`Saved ${language} ${tab.toLowerCase()} successfully!`);
         await loadItems();
       }
     } catch {
@@ -97,7 +102,9 @@ export default function AdminKidsManager() {
     }
   };
 
-  const filtered = items.filter((i) => i.type === tab);
+  const filtered = items.filter(
+    (i) => i.type === tab && (filterLang === 'All' || i.language === filterLang)
+  );
 
   return (
     <div className="space-y-6">
@@ -126,6 +133,22 @@ export default function AdminKidsManager() {
           ))}
         </div>
 
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold text-slate-600 mr-1">Language:</span>
+          {KIDS_LANGS.map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setLanguage(l)}
+              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition ${
+                language === l ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+
         {message && (
           <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-[#06295c] text-xs font-bold">
             {message}
@@ -140,13 +163,13 @@ export default function AdminKidsManager() {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Story Title (e.g. David & Goliath)"
+                  placeholder={`Story Title (${language})`}
                   className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
                 />
                 <input
                   value={subtitle}
                   onChange={(e) => setSubtitle(e.target.value)}
-                  placeholder="Bible Reference / Lesson (e.g. 1 Samuel 17)"
+                  placeholder="Bible Reference / Lesson"
                   className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
                 />
               </div>
@@ -155,7 +178,7 @@ export default function AdminKidsManager() {
                 rows={4}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="Write the full Bible story for kids..."
+                placeholder={`Write the Bible story in ${language}...`}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
               />
             </>
@@ -167,7 +190,7 @@ export default function AdminKidsManager() {
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Kids Song Title"
+                placeholder={`Kids Song Title (${language})`}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
               />
               <textarea
@@ -175,7 +198,7 @@ export default function AdminKidsManager() {
                 rows={5}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="Paste Kids Song Lyrics..."
+                placeholder={`Paste Kids Song Lyrics in ${language}...`}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
               />
             </>
@@ -187,7 +210,7 @@ export default function AdminKidsManager() {
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Bible Reference (e.g. John 3:16)"
+                placeholder={`Bible Reference (${language})`}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
               />
               <textarea
@@ -195,7 +218,7 @@ export default function AdminKidsManager() {
                 rows={3}
                 value={content}
                 onChange={(e) => setContent(e.target.value)}
-                placeholder="Memory Verse Text..."
+                placeholder={`Memory Verse Text in ${language}...`}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
               />
             </>
@@ -207,7 +230,7 @@ export default function AdminKidsManager() {
                 required
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Quiz Question (e.g. Who built the ark?)"
+                placeholder={`Quiz Question in ${language}`}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
               />
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -237,16 +260,28 @@ export default function AdminKidsManager() {
             disabled={loading}
             className="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
           >
-            {loading ? 'Saving...' : `Add ${tab.toLowerCase()}`}
+            {loading ? 'Saving...' : `Add ${language} ${tab.toLowerCase()}`}
           </button>
         </form>
       </div>
 
-      {/* Existing entries */}
-      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
-        <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#06295c]">
-          Saved {tab} Entries ({filtered.length})
-        </h2>
+      <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#06295c]">
+            Saved {tab} Entries ({filtered.length})
+          </h2>
+          <select
+            value={filterLang}
+            onChange={(e) => setFilterLang(e.target.value)}
+            className="px-3 py-1.5 rounded-xl border border-slate-300 text-xs bg-white"
+          >
+            <option value="All">All Languages</option>
+            {KIDS_LANGS.map((l) => (
+              <option key={l} value={l}>{l}</option>
+            ))}
+          </select>
+        </div>
+
         {filtered.length === 0 ? (
           <p className="text-sm text-slate-500">No entries yet. Use the form above to add your own!</p>
         ) : (
@@ -254,8 +289,13 @@ export default function AdminKidsManager() {
             {filtered.map((item) => (
               <div key={item.id} className="py-3 flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <div className="font-bold text-sm text-[#06295c]">{item.title}</div>
-                  {item.subtitle && <div className="text-xs text-amber-600 font-semibold">{item.subtitle}</div>}
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                      {item.language || 'English'}
+                    </span>
+                    <span className="font-bold text-sm text-[#06295c]">{item.title}</span>
+                  </div>
+                  {item.subtitle && <div className="text-xs text-slate-500 font-semibold mt-0.5">{item.subtitle}</div>}
                   <p className="text-xs text-slate-600 mt-1 whitespace-pre-wrap">{item.content}</p>
                 </div>
                 <button

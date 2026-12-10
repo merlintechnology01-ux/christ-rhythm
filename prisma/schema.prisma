@@ -212,6 +212,7 @@ model Quote {
 model KidsItem {
   id          Int      @id @default(autoincrement())
   type        String
+  language    String   @default("English")
   title       String
   subtitle    String?
   content     String
