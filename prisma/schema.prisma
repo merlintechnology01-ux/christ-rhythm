@@ -208,3 +208,15 @@ model Quote {
 
   @@map("quotes")
 }
+
+model KidsItem {
+  id          Int      @id @default(autoincrement())
+  type        String
+  title       String
+  subtitle    String?
+  content     String
+  answerIndex Int?     @map("answer_index")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("kids_items")
+}

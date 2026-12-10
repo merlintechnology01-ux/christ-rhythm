@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import KidsZoneClient from '@/components/kids/KidsZoneClient';
+import AdminKidsManager from '@/components/kids/AdminKidsManager';
 
 export default function AdminKidsPage() {
   return (
@@ -8,7 +8,7 @@ export default function AdminKidsPage() {
         <div>
           <h1 className="text-2xl font-extrabold text-[#06295c]">Christ Kids Manager</h1>
           <p className="text-xs text-slate-500">
-            Preview and test Bible Stories, Kids Songs, Memory Verses, and Bible Quiz inside your Admin Dashboard.
+            Add and manage your own Bible Stories, Kids Songs, Memory Verses, and Bible Quiz questions.
           </p>
         </div>
         <Link
@@ -19,7 +19,7 @@ export default function AdminKidsPage() {
           View Public Christ Kids Page &rarr;
         </Link>
       </div>
-      <KidsZoneClient />
+      <AdminKidsManager />
     </div>
   );
 }

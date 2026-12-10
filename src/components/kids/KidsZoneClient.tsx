@@ -2,90 +2,22 @@
 
 import { useEffect, useState } from 'react';
 
-const STORIES = [
-  {
-    title: "Noah's Big Ark",
-    ref: 'Genesis 6–9',
-    summary:
-      'God asked Noah to build a big boat and kept Noah, his family, and the animals safe through the flood, then put a rainbow in the sky as His promise.',
-    lesson: 'Always trust and obey God, even when it looks hard!',
-  },
-  {
-    title: 'David & Goliath',
-    ref: '1 Samuel 17',
-    summary:
-      'Young shepherd David trusted God and defeated the giant Goliath with just one smooth stone and a sling.',
-    lesson: 'With God on your side, you are never too small!',
-  },
-  {
-    title: "Daniel in the Lions' Den",
-    ref: 'Daniel 6',
-    summary:
-      'Daniel prayed to God three times every day. God sent an angel to shut the mouths of the lions and keep Daniel completely safe.',
-    lesson: 'Never be afraid to pray to Jesus every day!',
-  },
-  {
-    title: 'Jesus Feeds 5,000',
-    ref: 'John 6:1–14',
-    summary:
-      'A little boy shared his 5 loaves of bread and 2 small fish with Jesus, and Jesus multiplied them to feed over 5,000 people!',
-    lesson: 'When we share what we have with Jesus, He can do miracles!',
-  },
-];
-
-const KIDS_SONGS = [
-  {
-    title: 'Jesus Loves Me',
-    lyrics:
-      'Jesus loves me! this I know,\nFor the Bible tells me so;\nLittle ones to Him belong,\nThey are weak, but He is strong.\n\nYes, Jesus loves me!\nYes, Jesus loves me!\nYes, Jesus loves me!\nThe Bible tells me so.',
-  },
-  {
-    title: 'This Little Light of Mine',
-    lyrics:
-      "This little light of mine, I'm gonna let it shine,\nThis little light of mine, I'm gonna let it shine,\nThis little light of mine, I'm gonna let it shine,\nLet it shine, let it shine, let it shine!",
-  },
-  {
-    title: "He's Got the Whole World in His Hands",
-    lyrics:
-      "He's got the whole world in His hands,\nHe's got the whole wide world in His hands,\nHe's got the whole world in His hands,\nHe's got the whole world in His hands.",
-  },
-];
-
-const MEMORY_VERSES = [
-  { ref: 'John 3:16', text: 'For God so loved the world that He gave His only begotten Son.' },
-  { ref: 'Psalm 23:1', text: 'The Lord is my shepherd; I shall not want.' },
-  { ref: 'Philippians 4:13', text: 'I can do all things through Christ who strengthens me.' },
-  { ref: 'Proverbs 3:5', text: 'Trust in the Lord with all your heart.' },
-];
-
-const QUIZ = [
-  {
-    q: 'Who built the big ark to save his family and the animals?',
-    options: ['Moses', 'Noah', 'David', 'Peter'],
-    answer: 1,
-  },
-  {
-    q: 'What did David use to defeat Goliath?',
-    options: ['A sword', 'A spear', 'A sling and a stone', 'A trumpet'],
-    answer: 2,
-  },
-  {
-    q: 'How many loaves of bread did the little boy share with Jesus?',
-    options: ['5 loaves', '12 loaves', '2 loaves', '10 loaves'],
-    answer: 0,
-  },
-  {
-    q: 'Who shut the mouths of the lions to protect Daniel?',
-    options: ['King Darius', 'An angel from God', 'Elijah', 'Jonah'],
-    answer: 1,
-  },
-];
+interface KidsItem {
+  id: number;
+  type: 'STORY' | 'SONG' | 'VERSE' | 'QUIZ';
+  title: string;
+  subtitle?: string | null;
+  content: string;
+  answerIndex?: number | null;
+}
 
 export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?: string }) {
   const [tab, setTab] = useState<'stories' | 'songs' | 'verses' | 'quiz'>(
     (['stories', 'songs', 'verses', 'quiz'].includes(initialTab) ? initialTab : 'stories') as any
   );
-  const [stars, setStars] = useState<string[]>([]);
+  const [items, setItems] = useState<KidsItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [stars, setStars] = useState<number[]>([]);
   const [answers, setAnswers] = useState<Record<number, number>>({});
 
   useEffect(() => {
@@ -94,11 +26,29 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
     }
   }, [initialTab]);
 
-  const toggleStar = (ref: string) => {
-    setStars((prev) => (prev.includes(ref) ? prev.filter((r) => r !== ref) : [...prev, ref]));
+  useEffect(() => {
+    fetch('/api/kids', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { items: [] }))
+      .then((data) => {
+        if (Array.isArray(data?.items)) setItems(data.items);
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const stories = items.filter((i) => i.type === 'STORY');
+  const songs = items.filter((i) => i.type === 'SONG');
+  const verses = items.filter((i) => i.type === 'VERSE');
+  const quizzes = items.filter((i) => i.type === 'QUIZ');
+
+  const toggleStar = (id: number) => {
+    setStars((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const score = QUIZ.reduce((acc, q, idx) => (answers[idx] === q.answer ? acc + 1 : acc), 0);
+  const score = quizzes.reduce(
+    (acc, q) => (answers[q.id] === q.answerIndex ? acc + 1 : acc),
+    0
+  );
 
   return (
     <div className="space-y-6">
@@ -132,102 +82,137 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
         </div>
       </div>
 
-      {tab === 'stories' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {STORIES.map((s) => (
-            <div key={s.title} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-[#06295c]">{s.title}</h2>
-                <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">
-                  {s.ref}
-                </span>
-              </div>
-              <p className="text-sm text-slate-700 leading-relaxed">{s.summary}</p>
-              <div className="p-3 rounded-xl bg-blue-50 text-xs font-bold text-[#06295c]">
-                Lesson: {s.lesson}
-              </div>
-            </div>
-          ))}
+      {loading ? (
+        <div className="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 border border-slate-200">
+          Loading Christ Kids content...
         </div>
-      )}
-
-      {tab === 'songs' && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {KIDS_SONGS.map((song) => (
-            <div key={song.title} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
-              <h2 className="text-lg font-extrabold text-[#06295c]">🎵 {song.title}</h2>
-              <pre className="whitespace-pre-wrap font-sans text-sm text-slate-700 leading-relaxed">
-                {song.lyrics}
-              </pre>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {tab === 'verses' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {MEMORY_VERSES.map((v) => {
-            const gotStar = stars.includes(v.ref);
-            return (
-              <div key={v.ref} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
-                <div>
-                  <div className="text-xs font-extrabold text-amber-600 uppercase">{v.ref}</div>
-                  <p className="text-base font-bold text-[#06295c] mt-1">&ldquo;{v.text}&rdquo;</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => toggleStar(v.ref)}
-                  className={`self-start px-4 py-2 rounded-xl text-xs font-bold transition ${
-                    gotStar ? 'bg-amber-400 text-[#06295c]' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                  }`}
-                >
-                  {gotStar ? '⭐ Memorized!' : 'Mark as Memorized'}
-                </button>
+      ) : (
+        <>
+          {tab === 'stories' && (
+            stories.length === 0 ? (
+              <div className="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 border border-slate-200">
+                No Bible stories added yet. Add stories from Admin Dashboard &rarr; Christ Kids!
               </div>
-            );
-          })}
-        </div>
-      )}
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {stories.map((s) => (
+                  <div key={s.id} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-lg font-extrabold text-[#06295c]">{s.title}</h2>
+                      {s.subtitle && (
+                        <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-xs font-bold">
+                          {s.subtitle}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-wrap">{s.content}</p>
+                  </div>
+                ))}
+              </div>
+            )
+          )}
 
-      {tab === 'quiz' && (
-        <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-extrabold text-[#06295c]">Kids Bible Quiz</h2>
-            <span className="px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
-              Score: {score} / {QUIZ.length}
-            </span>
-          </div>
-          <div className="space-y-5">
-            {QUIZ.map((item, qIdx) => (
-              <div key={item.q} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                <div className="font-bold text-sm text-[#06295c]">
-                  {qIdx + 1}. {item.q}
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {item.options.map((opt, oIdx) => {
-                    const picked = answers[qIdx] === oIdx;
-                    const isCorrect = item.answer === oIdx;
-                    let cls = 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100';
-                    if (answers[qIdx] !== undefined) {
-                      if (isCorrect) cls = 'bg-emerald-100 border-emerald-400 text-emerald-900 font-bold';
-                      else if (picked) cls = 'bg-rose-100 border-rose-400 text-rose-900';
-                    }
-                    return (
+          {tab === 'songs' && (
+            songs.length === 0 ? (
+              <div className="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 border border-slate-200">
+                No kids songs added yet. Add songs from Admin Dashboard &rarr; Christ Kids!
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                {songs.map((song) => (
+                  <div key={song.id} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-3">
+                    <h2 className="text-lg font-extrabold text-[#06295c]">🎵 {song.title}</h2>
+                    <pre className="whitespace-pre-wrap font-sans text-sm text-slate-700 leading-relaxed">
+                      {song.content}
+                    </pre>
+                  </div>
+                ))}
+              </div>
+            )
+          )}
+
+          {tab === 'verses' && (
+            verses.length === 0 ? (
+              <div className="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 border border-slate-200">
+                No memory verses added yet. Add verses from Admin Dashboard &rarr; Christ Kids!
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {verses.map((v) => {
+                  const gotStar = stars.includes(v.id);
+                  return (
+                    <div key={v.id} className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+                      <div>
+                        <div className="text-xs font-extrabold text-amber-600 uppercase">{v.title}</div>
+                        <p className="text-base font-bold text-[#06295c] mt-1">&ldquo;{v.content}&rdquo;</p>
+                      </div>
                       <button
-                        key={opt}
                         type="button"
-                        onClick={() => setAnswers((prev) => ({ ...prev, [qIdx]: oIdx }))}
-                        className={`text-left px-3.5 py-2 rounded-lg border text-xs transition ${cls}`}
+                        onClick={() => toggleStar(v.id)}
+                        className={`self-start px-4 py-2 rounded-xl text-xs font-bold transition ${
+                          gotStar ? 'bg-amber-400 text-[#06295c]' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                        }`}
                       >
-                        {opt}
+                        {gotStar ? '⭐ Memorized!' : 'Mark as Memorized'}
                       </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )
+          )}
+
+          {tab === 'quiz' && (
+            quizzes.length === 0 ? (
+              <div className="bg-white rounded-2xl p-10 text-center text-sm text-slate-500 border border-slate-200">
+                No quiz questions added yet. Add questions from Admin Dashboard &rarr; Christ Kids!
+              </div>
+            ) : (
+              <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-extrabold text-[#06295c]">Kids Bible Quiz</h2>
+                  <span className="px-3.5 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">
+                    Score: {score} / {quizzes.length}
+                  </span>
+                </div>
+                <div className="space-y-5">
+                  {quizzes.map((item, qIdx) => {
+                    let options: string[] = [];
+                    try { options = JSON.parse(item.content); } catch {}
+                    return (
+                      <div key={item.id} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                        <div className="font-bold text-sm text-[#06295c]">
+                          {qIdx + 1}. {item.title}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {options.map((opt, oIdx) => {
+                            const picked = answers[item.id] === oIdx;
+                            const isCorrect = item.answerIndex === oIdx;
+                            let cls = 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100';
+                            if (answers[item.id] !== undefined) {
+                              if (isCorrect) cls = 'bg-emerald-100 border-emerald-400 text-emerald-900 font-bold';
+                              else if (picked) cls = 'bg-rose-100 border-rose-400 text-rose-900';
+                            }
+                            return (
+                              <button
+                                key={`${item.id}-${oIdx}`}
+                                type="button"
+                                onClick={() => setAnswers((prev) => ({ ...prev, [item.id]: oIdx }))}
+                                className={`text-left px-3.5 py-2 rounded-lg border text-xs transition ${cls}`}
+                              >
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
                     );
                   })}
                 </div>
               </div>
-            ))}
-          </div>
-        </div>
+            )
+          )}
+        </>
       )}
     </div>
   );
