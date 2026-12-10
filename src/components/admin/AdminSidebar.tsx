@@ -18,7 +18,6 @@ export default function AdminSidebar() {
     { label: 'Daily Verses', href: '/admin/verses' },
     { label: 'Quotes Marquee', href: '/admin/quotes' },
     { label: 'Tamil Bible', href: '/admin/bible' },
-    { label: 'Users', href: '/admin/users' },
     { label: 'Corrections', href: '/admin/corrections' },
     { label: 'Settings', href: '/admin/settings' },
   ];

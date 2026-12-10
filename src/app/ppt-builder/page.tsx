@@ -1,9 +1,5 @@
-import PptBuilderClient from '@/components/ppt/PptBuilderClient';
+import { redirect } from 'next/navigation';
 
-export default function PptBuilderPage() {
-  return (
-    <div className="bg-slate-100 min-h-screen">
-      <PptBuilderClient />
-    </div>
-  );
+export default function PublicPptRedirect() {
+  redirect('/admin/ppt-builder');
 }

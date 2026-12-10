@@ -131,7 +131,7 @@ export default function Header() {
 
           {session?.user ? (
             <div className="flex items-center gap-2">
-              {((session.user as any).role === 'ADMIN' || (session.user as any).role === 'EDITOR') && (
+              {(session.user as any).role === 'ADMIN' && (
                 <Link
                   href="/admin"
                   className="bg-[#f8c146] text-[#06295c] px-3.5 py-2 rounded-full text-xs font-bold hover:bg-amber-400 transition"
