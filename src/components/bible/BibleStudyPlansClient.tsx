@@ -5,13 +5,18 @@ import {
   BIBLE_BOOKS,
   generate365DayPlan,
   generate90DayPlan,
+  type BibleBook,
   type StudyDay,
 } from '@/lib/biblePlans';
 
+const PLAN_LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'] as const;
+type PlanLang = (typeof PLAN_LANGS)[number];
+
 export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: boolean }) {
   const [tab, setTab] = useState<'365' | '90' | 'books'>('365');
+  const [lang, setLang] = useState<PlanLang>('Tamil');
   const [search, setSearch] = useState('');
-  const [monthFilter, setMonthFilter] = useState<number>(0); // 0 = All
+  const [monthFilter, setMonthFilter] = useState<number>(0);
   const [completed365, setCompleted365] = useState<number[]>([]);
   const [completed90, setCompleted90] = useState<number[]>([]);
 
@@ -45,6 +50,30 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
     }
   };
 
+  const getReading = (d: StudyDay, targetLang: PlanLang) => {
+    switch (targetLang) {
+      case 'Tamil': return d.readingTa;
+      case 'Malayalam': return d.readingMl;
+      case 'Telugu': return d.readingTe;
+      case 'Hindi': return d.readingHi;
+      case 'English':
+      default:
+        return d.readingEn;
+    }
+  };
+
+  const getBookName = (b: BibleBook, targetLang: PlanLang) => {
+    switch (targetLang) {
+      case 'Tamil': return b.ta;
+      case 'Malayalam': return b.ml;
+      case 'Telugu': return b.te;
+      case 'Hindi': return b.hi;
+      case 'English':
+      default:
+        return b.en;
+    }
+  };
+
   const activePlan: StudyDay[] = tab === '365' ? plan365 : plan90;
   const activeCompleted = tab === '365' ? completed365 : completed90;
 
@@ -60,7 +89,10 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
         return (
           `day ${d.day}`.includes(q) ||
           d.readingEn.toLowerCase().includes(q) ||
-          d.readingTa.toLowerCase().includes(q)
+          d.readingTa.toLowerCase().includes(q) ||
+          d.readingMl.toLowerCase().includes(q) ||
+          d.readingTe.toLowerCase().includes(q) ||
+          d.readingHi.toLowerCase().includes(q)
         );
       }
       return true;
@@ -69,11 +101,11 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
 
   const exportCsv = () => {
     const rows = [
-      ['Day', 'English Reading', 'Tamil Reading', 'Chapters'],
+      ['Day', `${lang} Reading`, 'English Reading', 'Chapters'],
       ...activePlan.map((d) => [
         `Day ${d.day}`,
+        `"${getReading(d, lang)}"`,
         `"${d.readingEn}"`,
-        `"${d.readingTa}"`,
         String(d.chapterCount),
       ]),
     ];
@@ -82,7 +114,7 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `christ-rhythm-${tab}-day-bible-study-plan.csv`;
+    a.download = `christ-rhythm-${tab}-day-${lang.toLowerCase()}-bible-plan.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -94,15 +126,14 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
 
   return (
     <div className="space-y-6">
-      {/* Header & Tabs */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-extrabold text-[#06295c]">
-              {isAdmin ? 'Tamil Bible & Study Plans' : 'Bible Study Plans (365 Days & 90 Days)'}
+              {isAdmin ? `Bible & 365/90-Day Study Plans (${lang})` : `Bible Study Plans — ${lang} (365 & 90 Days)`}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
-              Complete 66-book Tamil &amp; English Bible reading plans covering all 1,189 chapters.
+              Choose your language (Tamil, English, Malayalam, Telugu, Hindi) to follow the 365-day or 90-day reading plan.
             </p>
           </div>
           {tab !== 'books' && (
@@ -111,11 +142,28 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
               onClick={exportCsv}
               className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
             >
-              Download {tab}-Day CSV
+              Download {tab}-Day ({lang}) CSV
             </button>
           )}
         </div>
 
+        {/* Language Selector */}
+        <div className="flex flex-wrap gap-2">
+          {PLAN_LANGS.map((l) => (
+            <button
+              key={l}
+              type="button"
+              onClick={() => setLang(l)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+                lang === l ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+
+        {/* Plan Tabs */}
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -142,7 +190,7 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
               tab === 'books' ? 'bg-[#06295c] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
-            66 Tamil &amp; English Bible Books
+            66 Bible Books ({lang})
           </button>
         </div>
 
@@ -165,7 +213,7 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search day or book (e.g., Psalms, சங்கீதம், Day 12)..."
+                placeholder="Search day or book..."
                 className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
               />
               {tab === '365' && (
@@ -187,7 +235,6 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
         )}
       </div>
 
-      {/* Content */}
       {tab === 'books' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {BIBLE_BOOKS.map((b, idx) => (
@@ -199,8 +246,8 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
                 <div className="text-xs font-bold text-amber-600">
                   #{idx + 1} • {b.testament === 'OT' ? 'Old Testament' : 'New Testament'}
                 </div>
-                <div className="font-bold text-[#06295c]">{b.en}</div>
-                <div className="text-sm text-slate-600">{b.ta}</div>
+                <div className="font-bold text-[#06295c]">{getBookName(b, lang)}</div>
+                {lang !== 'English' && <div className="text-xs text-slate-500">{b.en}</div>}
               </div>
               <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
                 {b.chapters} ch
@@ -235,12 +282,14 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
                         {item.chapterCount} chapters
                       </span>
                     </div>
-                    <div className={`font-bold text-slate-900 mt-1 ${done ? 'line-through opacity-60' : ''}`}>
-                      {item.readingEn}
+                    <div className={`font-bold text-[#06295c] mt-1 ${done ? 'line-through opacity-60' : ''}`}>
+                      {getReading(item, lang)}
                     </div>
-                    <div className={`text-sm text-[#06295c] mt-0.5 ${done ? 'line-through opacity-60' : ''}`}>
-                      {item.readingTa}
-                    </div>
+                    {lang !== 'English' && (
+                      <div className={`text-xs text-slate-500 mt-0.5 ${done ? 'line-through opacity-60' : ''}`}>
+                        {item.readingEn}
+                      </div>
+                    )}
                   </div>
                 </label>
               );

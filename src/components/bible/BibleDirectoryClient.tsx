@@ -7,24 +7,6 @@ import { BIBLE_BOOKS, type BibleBook } from '@/lib/biblePlans';
 const LANG_OPTIONS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'] as const;
 type BibleLang = (typeof LANG_OPTIONS)[number];
 
-const BOOK_NAMES_EXTRA: Record<string, { ml: string; te: string; hi: string }> = {
-  Genesis: { ml: 'ഉല്പത്തി', te: 'ఆదికాండము', hi: 'उत्पत्ति' },
-  Exodus: { ml: 'പുറപ്പാട്', te: 'నిర్గమకాండము', hi: 'निर्गमन' },
-  Leviticus: { ml: 'ലേവ്യപുസ്തകം', te: 'లేవీయకాండము', hi: 'लैव्यव्यवस्था' },
-  Numbers: { ml: 'സംഖ്യാപുസ്തകം', te: 'సంఖ్యాకాండము', hi: 'गिनती' },
-  Deuteronomy: { ml: 'ആവർത്തനം', te: 'ద్వితీయోపదేశకాండము', hi: 'व्यवस्थाविवरण' },
-  Psalms: { ml: 'സങ്കീർത്തനങ്ങൾ', te: 'కీర్తనల గ్రంథము', hi: 'भजन संहिता' },
-  Proverbs: { ml: 'സദൃശവാക്യങ്ങൾ', te: 'సామెతలు', hi: 'नीतिवचन' },
-  Isaiah: { ml: 'യെശയ്യാ', te: 'యెషయా', hi: 'यशायाह' },
-  Matthew: { ml: 'മത്തായി', te: 'మత్తయి', hi: 'मत्ती' },
-  Mark: { ml: 'മർക്കോസ്', te: 'మార్కు', hi: 'मरकुस' },
-  Luke: { ml: 'ലൂക്കോസ്', te: 'లూకా', hi: 'लूका' },
-  John: { ml: 'യോഹന്നാൻ', te: 'యోహాను', hi: 'यूहन्ना' },
-  Acts: { ml: 'അപ്പൊസ്തലന്മാരുടെ പ്രവൃത്തികൾ', te: 'అపొస్తలుల కార్యములు', hi: 'प्रेरितों के काम' },
-  Romans: { ml: 'റോമർ', te: 'రోమీయులకు', hi: 'रोमियों' },
-  Revelation: { ml: 'വെളിപ്പാട്', te: 'ప్రకటన గ్రంథము', hi: 'प्रकाशितवाक्य' },
-};
-
 export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initialLang?: string }) {
   const normalizedInit = (LANG_OPTIONS.find((l) => l.toLowerCase() === initialLang.toLowerCase()) || 'Tamil') as BibleLang;
   const [lang, setLang] = useState<BibleLang>(normalizedInit);
@@ -43,7 +25,8 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
     let active = true;
     setLoadingChapter(true);
     fetch(
-      `/api/bible?book=${encodeURIComponent(selectedBook.en)}&chapter=${chapter}&lang=${encodeURIComponent(lang)}`
+      `/api/bible?book=${encodeURIComponent(selectedBook.en)}&chapter=${chapter}&lang=${encodeURIComponent(lang)}`,
+      { cache: 'no-store' }
     )
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
@@ -63,10 +46,9 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
 
   const getLocalizedName = (b: BibleBook) => {
     if (lang === 'Tamil') return b.ta;
-    const extra = BOOK_NAMES_EXTRA[b.en];
-    if (lang === 'Malayalam' && extra) return extra.ml;
-    if (lang === 'Telugu' && extra) return extra.te;
-    if (lang === 'Hindi' && extra) return extra.hi;
+    if (lang === 'Malayalam') return b.ml;
+    if (lang === 'Telugu') return b.te;
+    if (lang === 'Hindi') return b.hi;
     return b.en;
   };
 
@@ -77,7 +59,9 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
     return (
       b.en.toLowerCase().includes(q) ||
       b.ta.toLowerCase().includes(q) ||
-      getLocalizedName(b).toLowerCase().includes(q)
+      b.ml.toLowerCase().includes(q) ||
+      b.te.toLowerCase().includes(q) ||
+      b.hi.toLowerCase().includes(q)
     );
   });
 
@@ -174,7 +158,7 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
                 {getLocalizedName(selectedBook)} — Chapter {chapter}
               </h2>
               <p className="text-xs text-slate-500">
-                {selectedBook.en} {chapter} ({lang} Bible View)
+                {selectedBook.en} {chapter} ({lang} Bible)
               </p>
             </div>
             <select
@@ -191,7 +175,7 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
           </div>
 
           {loadingChapter ? (
-            <div className="py-12 text-center text-sm text-slate-500">Loading chapter...</div>
+            <div className="py-12 text-center text-sm text-slate-500">Loading {lang} chapter...</div>
           ) : verses.length > 0 ? (
             <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 text-sm leading-relaxed text-slate-800">
               {verses.map((v) => (
@@ -203,7 +187,7 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
             </div>
           ) : (
             <div className="py-10 text-center text-sm text-slate-500">
-              Chapter preview unavailable offline. Use the 365 &amp; 90-day study plan above to track your daily reading!
+              Could not load chapter right now. Please try another chapter or language.
             </div>
           )}
         </div>
