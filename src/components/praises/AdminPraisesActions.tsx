@@ -59,6 +59,13 @@ export default function AdminPraisesActions() {
       const main = document.querySelector('main') || document.body;
       if (!main) return;
 
+      // Remove any "Daily Praise of the Lord" label if present
+      main.querySelectorAll<HTMLElement>('p, span, div, h2, h3').forEach((el) => {
+        if (el.children.length === 0 && /daily\s*praise\s*of\s*the\s*lord/i.test((el.textContent || '').trim())) {
+          el.style.display = 'none';
+        }
+      });
+
       main.querySelectorAll<HTMLElement>('tbody tr').forEach((tr, idx) => {
         const cells = Array.from(tr.querySelectorAll<HTMLElement>('td'));
         if (cells.length === 0) return;

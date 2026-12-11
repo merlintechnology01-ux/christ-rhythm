@@ -53,7 +53,11 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
   }, [stopAudio]);
 
   // Single clean text per praise (no duplicate title + tamilText)
-  const getBaseText = (p: PraiseRow) => (p.title || p.tamilText || '').trim();
+  const getBaseText = (p: PraiseRow) => {
+    const raw = (p.title || p.tamilText || '').trim();
+    // Strip leading duplicate numbers like "2. " or "2) " so we only show "2. " once
+    return raw.replace(/^\d+[\.\)\s]+/, '').trim();
+  };
 
   const visiblePraises = useMemo(
     () => initialPraises.filter((p) => !hiddenMap[`praise_num_${p.number}`]),
@@ -177,11 +181,8 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
-      <div className="space-y-2">
+      <div>
         <h1 className="text-3xl font-extrabold text-white">1000 Praises</h1>
-        <p className="text-sm text-slate-400">
-          {language} — Page {currentPage} of {totalPages}
-        </p>
       </div>
 
       {/* Exact single-row Bible-style Language Pills + Audio Play/Stop */}
