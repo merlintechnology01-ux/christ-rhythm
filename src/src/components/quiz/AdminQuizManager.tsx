@@ -85,6 +85,27 @@ export default function AdminQuizManager() {
     }
   };
 
+  const toggleItemVisibility = async (id: number, nextHidden: boolean) => {
+    const key = `kids_item_${id}`;
+    setSavingVis(key);
+    try {
+      const res = await fetch('/api/admin/visibility', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, isHidden: nextHidden }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.hidden) {
+        setHidden(data.hidden);
+        window.dispatchEvent(new Event('visibility-updated'));
+      } else if (data?.error) {
+        setMessage(data.error);
+      }
+    } finally {
+      setSavingVis(null);
+    }
+  };
+
   const loadItems = async () => {
     setFetching(true);
     try {
@@ -591,7 +612,40 @@ export default function AdminQuizManager() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                    <span
+                      className={`px-2 py-1 rounded-lg text-[10px] font-extrabold ${
+                        hidden[`kids_item_${item.id}`]
+                          ? 'bg-rose-500/20 text-rose-300'
+                          : 'bg-emerald-500/20 text-emerald-300'
+                      }`}
+                    >
+                      {hidden[`kids_item_${item.id}`] ? '🔴 Hidden' : '🟢 Live'}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={savingVis === `kids_item_${item.id}` || !hidden[`kids_item_${item.id}`]}
+                      onClick={() => toggleItemVisibility(item.id, false)}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${
+                        !hidden[`kids_item_${item.id}`]
+                          ? 'bg-emerald-500/15 text-emerald-300/60 cursor-default'
+                          : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                      }`}
+                    >
+                      🚀 Publish
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingVis === `kids_item_${item.id}` || Boolean(hidden[`kids_item_${item.id}`])}
+                      onClick={() => toggleItemVisibility(item.id, true)}
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${
+                        hidden[`kids_item_${item.id}`]
+                          ? 'bg-rose-500/30 text-rose-200 cursor-default'
+                          : 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
+                      }`}
+                    >
+                      🙈 Hide
+                    </button>
                     <button
                       type="button"
                       onClick={() => startEdit(item)}

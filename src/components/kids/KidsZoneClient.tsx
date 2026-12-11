@@ -232,9 +232,10 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
       dbItems.filter(
         (i) =>
           i.type === type &&
+          !hidden[`kids_item_${i.id}`] &&
           (language === 'English' || i.language === language || i.language === 'English')
       ),
-    [dbItems, language]
+    [dbItems, hidden, language]
   );
 
   const stories = useMemo(() => byLangMatch('STORY'), [byLangMatch]);

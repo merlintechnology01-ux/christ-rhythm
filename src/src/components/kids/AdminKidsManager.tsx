@@ -30,6 +30,8 @@ export default function AdminKidsManager() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [hiddenMap, setHiddenMap] = useState<Record<string, boolean>>({});
+  const [togglingId, setTogglingId] = useState<number | null>(null);
 
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
@@ -74,8 +76,41 @@ export default function AdminKidsManager() {
     }
   };
 
+  const loadVisibility = async () => {
+    try {
+      const res = await fetch(`/api/admin/visibility?t=${Date.now()}`, { cache: 'no-store' });
+      const data = await res.json();
+      if (data?.hidden) setHiddenMap(data.hidden);
+    } catch {
+      // ignore
+    }
+  };
+
+  const toggleItemVisibility = async (id: number, nextHidden: boolean) => {
+    setTogglingId(id);
+    try {
+      const res = await fetch('/api/admin/visibility', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: `kids_item_${id}`, isHidden: nextHidden }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.hidden) {
+        setHiddenMap(data.hidden);
+        window.dispatchEvent(new Event('visibility-updated'));
+      } else if (data?.error) {
+        setMessage(data.error);
+      }
+    } catch {
+      setMessage('Network error updating item visibility.');
+    } finally {
+      setTogglingId(null);
+    }
+  };
+
   useEffect(() => {
     loadItems();
+    loadVisibility();
   }, []);
 
   const resetForm = () => {
@@ -576,7 +611,40 @@ export default function AdminKidsManager() {
                   <p className="text-xs text-slate-400 mt-1 line-clamp-2">{item.content}</p>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <span
+                    className={`px-2 py-1 rounded-lg text-[10px] font-extrabold ${
+                      hiddenMap[`kids_item_${item.id}`]
+                        ? 'bg-rose-500/20 text-rose-300'
+                        : 'bg-emerald-500/20 text-emerald-300'
+                    }`}
+                  >
+                    {hiddenMap[`kids_item_${item.id}`] ? '🔴 Hidden' : '🟢 Live'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={togglingId === item.id || !hiddenMap[`kids_item_${item.id}`]}
+                    onClick={() => toggleItemVisibility(item.id, false)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${
+                      !hiddenMap[`kids_item_${item.id}`]
+                        ? 'bg-emerald-500/15 text-emerald-300/60 cursor-default'
+                        : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                    }`}
+                  >
+                    🚀 Publish
+                  </button>
+                  <button
+                    type="button"
+                    disabled={togglingId === item.id || Boolean(hiddenMap[`kids_item_${item.id}`])}
+                    onClick={() => toggleItemVisibility(item.id, true)}
+                    className={`px-2.5 py-1.5 rounded-lg text-xs font-bold ${
+                      hiddenMap[`kids_item_${item.id}`]
+                        ? 'bg-rose-500/30 text-rose-200 cursor-default'
+                        : 'bg-amber-500/20 text-amber-300 hover:bg-amber-500/30'
+                    }`}
+                  >
+                    🙈 Hide
+                  </button>
                   <button
                     type="button"
                     onClick={() => startEdit(item)}

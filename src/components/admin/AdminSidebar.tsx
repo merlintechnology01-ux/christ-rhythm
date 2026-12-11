@@ -18,7 +18,6 @@ const NAV_ITEMS = [
   { label: 'Bible & Plans', href: '/admin/bible', key: 'bible' },
   { label: 'Bible Quiz', href: '/admin/quiz', key: 'quiz' },
   { label: 'Christ Kids', href: '/admin/kids', key: 'kids' },
-  { label: 'All Publish / Hide', href: '/admin/visibility', key: '' },
   { label: 'Users', href: '/admin/users', key: '' },
   { label: 'Corrections', href: '/admin/corrections', key: '' },
   { label: 'Settings', href: '/admin/settings', key: '' },

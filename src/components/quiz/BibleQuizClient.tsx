@@ -184,9 +184,10 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
       dbItems.filter(
         (i) =>
           i.type === activeTypeCode &&
+          !hidden[`kids_item_${i.id}`] &&
           (language === 'English' || i.language === language || i.language === 'English')
       ),
-    [dbItems, activeTypeCode, language]
+    [dbItems, activeTypeCode, hidden, language]
   );
 
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
