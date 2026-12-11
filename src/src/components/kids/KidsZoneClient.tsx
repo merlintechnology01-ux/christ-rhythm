@@ -125,8 +125,14 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
 
   useEffect(() => {
     try {
+      const params = new URLSearchParams(window.location.search);
+      const urlLang = params.get('lang') || params.get('language');
       const savedLang = localStorage.getItem('christ_kids_lang');
-      if (savedLang && KIDS_LANGS.some((l) => l.key === savedLang)) {
+      if (urlLang && KIDS_LANGS.some((l) => l.key.toLowerCase() === urlLang.toLowerCase())) {
+        const matched = KIDS_LANGS.find((l) => l.key.toLowerCase() === urlLang.toLowerCase())!;
+        setLanguage(matched.key);
+        localStorage.setItem('christ_kids_lang', matched.key);
+      } else if (savedLang && KIDS_LANGS.some((l) => l.key === savedLang)) {
         setLanguage(savedLang);
       }
       const savedCache = localStorage.getItem('christ_kids_tr_cache');
@@ -176,7 +182,8 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
       const langBucket = cacheRef.current[language] || {};
       const missing: string[] = [];
       for (const t of texts) {
-        if (t.trim() && !langBucket[t] && !missing.includes(t)) {
+        const cached = langBucket[t];
+        if (t.trim() && (!cached || cached.trim() === t.trim()) && !missing.includes(t)) {
           missing.push(t);
         }
       }
@@ -193,8 +200,9 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
             const data = await res.json();
             if (Array.isArray(data?.translations)) {
               for (let j = 0; j < chunk.length; j++) {
-                if (data.translations[j]) {
-                  langBucket[chunk[j]] = data.translations[j];
+                const trVal = data.translations[j];
+                if (trVal && trVal.trim() && trVal.trim() !== chunk[j].trim()) {
+                  langBucket[chunk[j]] = trVal;
                 }
               }
             }
