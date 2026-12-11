@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import AdminRowVisibilityEnhancer from '@/components/admin/AdminRowVisibilityEnhancer';
+import ArtistLogoUploader from '@/components/admin/ArtistLogoUploader';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/admin' },
@@ -60,7 +60,7 @@ export default function AdminSidebar() {
           Logout
         </button>
       </div>
-      <AdminRowVisibilityEnhancer />
+      <ArtistLogoUploader />
     </aside>
   );
 }
