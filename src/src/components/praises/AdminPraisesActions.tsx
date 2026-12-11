@@ -66,6 +66,20 @@ export default function AdminPraisesActions() {
         }
       });
 
+      // Hide duplicate TAMIL column when it repeats the PRAISE column text
+      main.querySelectorAll<HTMLTableElement>('table').forEach((table) => {
+        const headers = Array.from(table.querySelectorAll<HTMLElement>('thead th'));
+        const praiseIdx = headers.findIndex((h) => /^praise$/i.test((h.textContent || '').trim()));
+        const tamilIdx = headers.findIndex((h) => /^tamil$/i.test((h.textContent || '').trim()));
+        if (praiseIdx >= 0 && tamilIdx >= 0) {
+          headers[tamilIdx].style.display = 'none';
+          table.querySelectorAll<HTMLElement>('tbody tr').forEach((tr) => {
+            const tds = Array.from(tr.querySelectorAll<HTMLElement>('td'));
+            if (tds[tamilIdx]) tds[tamilIdx].style.display = 'none';
+          });
+        }
+      });
+
       main.querySelectorAll<HTMLElement>('tbody tr').forEach((tr, idx) => {
         const cells = Array.from(tr.querySelectorAll<HTMLElement>('td'));
         if (cells.length === 0) return;
