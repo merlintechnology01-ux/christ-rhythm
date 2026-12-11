@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import SectionPublishBar from '@/components/admin/SectionPublishBar';
 
 const KIDS_LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'] as const;
 const MOTIFS = ['creation', 'ark', 'shepherd', 'david', 'star', 'sea', 'lion', 'crown', 'cross', 'dove'] as const;
 const PUZZLE_CATS = ['SCRAMBLE', 'RIDDLE', 'VERSE_FILL', 'EMOJI_STORY'] as const;
 
-type KidsType = 'STORY' | 'SONG' | 'VERSE' | 'QUIZ' | 'PUZZLE' | 'COLOUR';
-type AdminTab = KidsType | 'ATTEMPTS';
+type KidsType = 'STORY' | 'SONG' | 'VERSE' | 'PUZZLE' | 'COLOUR';
 
 interface KidsItem {
   id: number;
@@ -20,36 +20,12 @@ interface KidsItem {
   extra?: string | null;
 }
 
-interface UserSummary {
-  userName: string;
-  userEmail: string;
-  total: number;
-  correct: number;
-  wrong: number;
-  lastActive: string;
-}
-
-interface AttemptRow {
-  id: number;
-  userName: string;
-  userEmail: string | null;
-  quizId: number;
-  quizTitle: string;
-  category: string;
-  language: string;
-  selectedAnswer: string;
-  isCorrect: boolean;
-  createdAt: string;
-}
-
 export default function AdminKidsManager() {
-  const [tab, setTab] = useState<AdminTab>('STORY');
+  const [tab, setTab] = useState<KidsType>('STORY');
   const [language, setLanguage] = useState<string>('Tamil');
   const [filterLang, setFilterLang] = useState<string>('All');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<KidsItem[]>([]);
-  const [attempts, setAttempts] = useState<AttemptRow[]>([]);
-  const [userSummaries, setUserSummaries] = useState<UserSummary[]>([]);
   const [fetching, setFetching] = useState(true);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState('');
@@ -64,7 +40,6 @@ export default function AdminKidsManager() {
   const [optB, setOptB] = useState('');
   const [optC, setOptC] = useState('');
   const [optD, setOptD] = useState('');
-  const [answerIndex, setAnswerIndex] = useState(0);
 
   const [puzzleCategory, setPuzzleCategory] = useState<string>('RIDDLE');
   const [scrambled, setScrambled] = useState('');
@@ -84,7 +59,11 @@ export default function AdminKidsManager() {
       const res = await fetch('/api/kids', { cache: 'no-store' });
       const data = await res.json();
       if (Array.isArray(data?.items)) {
-        setItems(data.items);
+        setItems(
+          data.items.filter((i: any) =>
+            ['STORY', 'SONG', 'VERSE', 'PUZZLE', 'COLOUR'].includes(i.type)
+          )
+        );
       } else if (data?.error) {
         setMessage(data.error);
       }
@@ -95,20 +74,8 @@ export default function AdminKidsManager() {
     }
   };
 
-  const loadAttempts = async () => {
-    try {
-      const res = await fetch('/api/kids/attempts', { cache: 'no-store' });
-      const data = await res.json();
-      if (Array.isArray(data?.attempts)) setAttempts(data.attempts);
-      if (Array.isArray(data?.users)) setUserSummaries(data.users);
-    } catch {
-      // ignore
-    }
-  };
-
   useEffect(() => {
     loadItems();
-    loadAttempts();
   }, []);
 
   const resetForm = () => {
@@ -121,7 +88,6 @@ export default function AdminKidsManager() {
     setOptB('');
     setOptC('');
     setOptD('');
-    setAnswerIndex(0);
     setPuzzleCategory('RIDDLE');
     setScrambled('');
     setPuzzleAnswer('');
@@ -162,21 +128,7 @@ export default function AdminKidsManager() {
     }
     setImageUrl(parsedExtra.imageUrl || '');
 
-    if (item.type === 'QUIZ') {
-      try {
-        const opts = JSON.parse(item.content || '[]');
-        setOptA(opts[0] || '');
-        setOptB(opts[1] || '');
-        setOptC(opts[2] || '');
-        setOptD(opts[3] || '');
-      } catch {
-        setOptA('');
-        setOptB('');
-        setOptC('');
-        setOptD('');
-      }
-      setAnswerIndex(item.answerIndex ?? 0);
-    } else if (item.type === 'PUZZLE') {
+    if (item.type === 'PUZZLE') {
       setContent(item.content || '');
       setPuzzleCategory(parsedExtra.category || 'RIDDLE');
       setScrambled(parsedExtra.scrambled || '');
@@ -204,7 +156,6 @@ export default function AdminKidsManager() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (tab === 'ATTEMPTS') return;
     setLoading(true);
     setMessage('');
 
@@ -215,8 +166,6 @@ export default function AdminKidsManager() {
       if (imageUrl.trim()) {
         extra = JSON.stringify({ imageUrl: imageUrl.trim() });
       }
-    } else if (tab === 'QUIZ') {
-      payloadContent = JSON.stringify([optA.trim(), optB.trim(), optC.trim(), optD.trim()]);
     } else if (tab === 'PUZZLE') {
       const opts = [optA.trim(), optB.trim(), optC.trim(), optD.trim()].filter(Boolean);
       extra = JSON.stringify({
@@ -251,7 +200,6 @@ export default function AdminKidsManager() {
           title: title.trim(),
           subtitle: subtitle.trim() || null,
           content: payloadContent,
-          answerIndex: tab === 'QUIZ' ? answerIndex : null,
           extra,
         }),
       });
@@ -283,14 +231,6 @@ export default function AdminKidsManager() {
       setItems((prev) => prev.filter((i) => i.id !== id));
       setMessage('Deleted item successfully.');
     }
-  };
-
-  const handleDeleteAttempt = async (id?: number) => {
-    const msg = id ? 'Delete this quiz attempt?' : 'Clear all quiz tracking records?';
-    if (!confirm(msg)) return;
-    const url = id ? `/api/kids/attempts?id=${id}` : '/api/kids/attempts';
-    const res = await fetch(url, { method: 'DELETE' });
-    if (res.ok) await loadAttempts();
   };
 
   const handleRestoreDefaults = async () => {
@@ -332,6 +272,8 @@ export default function AdminKidsManager() {
 
   return (
     <div className="space-y-6 text-white">
+      <SectionPublishBar sectionKey="kids" title="Christ Kids" />
+
       <div className="bg-slate-900 rounded-2xl p-6 border border-slate-700 shadow-sm space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
@@ -340,11 +282,9 @@ export default function AdminKidsManager() {
                 ['STORY', `📖 Stories (${countByType('STORY')})`],
                 ['SONG', `🎵 Songs (${countByType('SONG')})`],
                 ['VERSE', `⭐ Verses (${countByType('VERSE')})`],
-                ['QUIZ', `🎮 Quiz (${countByType('QUIZ')})`],
                 ['PUZZLE', `🧩 Puzzles (${countByType('PUZZLE')})`],
                 ['COLOUR', `🎨 Colour Pages (${countByType('COLOUR')})`],
-                ['ATTEMPTS', `📊 Quiz & Login Tracker (${attempts.length})`],
-              ] as Array<[AdminTab, string]>
+              ] as Array<[KidsType, string]>
             ).map(([key, label]) => (
               <button
                 key={key}
@@ -353,7 +293,6 @@ export default function AdminKidsManager() {
                   setTab(key);
                   resetForm();
                   setMessage('');
-                  if (key === 'ATTEMPTS') loadAttempts();
                 }}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition ${
                   tab === key
@@ -372,436 +311,292 @@ export default function AdminKidsManager() {
             disabled={loading}
             className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-400 text-[#06295c] hover:bg-amber-300 transition"
           >
-            ↺ Restore Missing 50 Defaults
+            ↺ Restore Missing Defaults
           </button>
         </div>
 
-        {tab !== 'ATTEMPTS' && (
-          <>
-            <div className="flex items-center justify-between border-t border-slate-800 pt-4">
-              <h2 className="text-base font-extrabold text-white">
-                {editingId ? `✏️ Editing Item #${editingId}` : `➕ Add New ${tab}`}
-              </h2>
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="px-3 py-1 rounded-lg text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600"
-                >
-                  Cancel Edit
-                </button>
-              )}
+        <div className="flex items-center justify-between border-t border-slate-800 pt-4">
+          <h2 className="text-base font-extrabold text-white">
+            {editingId ? `✏️ Editing Item #${editingId}` : `➕ Add New ${tab}`}
+          </h2>
+          {editingId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="px-3 py-1 rounded-lg text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600"
+            >
+              Cancel Edit
+            </button>
+          )}
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">Language</label>
+              <select
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className={inputCls}
+              >
+                {KIDS_LANGS.map((l) => (
+                  <option key={l} value={l}>
+                    {l}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                {tab === 'VERSE' ? 'Verse Reference (e.g. John 3:16)' : 'Title'}
+              </label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder={tab === 'VERSE' ? 'e.g. John 3:16' : 'Enter title...'}
+                className={inputCls}
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                {tab === 'SONG' ? 'Category / Subtitle' : 'Bible Reference / Subtitle'}
+              </label>
+              <input
+                type="text"
+                value={subtitle}
+                onChange={(e) => setSubtitle(e.target.value)}
+                placeholder="e.g. Genesis 6 or Action Song"
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          {(tab === 'STORY' || tab === 'COLOUR') && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-800/60 p-4 rounded-xl border border-slate-700">
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  Realistic Story Image URL (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  placeholder="https://... or upload an image file →"
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">
+                  Or Upload Realistic Image from PC
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageUpload}
+                  className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-400 file:text-[#06295c] file:font-bold"
+                />
+              </div>
+            </div>
+          )}
+
+          {tab === 'PUZZLE' && (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">Language</label>
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Puzzle Type</label>
                   <select
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
+                    value={puzzleCategory}
+                    onChange={(e) => setPuzzleCategory(e.target.value)}
                     className={inputCls}
                   >
-                    {KIDS_LANGS.map((l) => (
-                      <option key={l} value={l}>
-                        {l}
-                      </option>
+                    {PUZZLE_CATS.map((c) => (
+                      <option key={c} value={c}>{c}</option>
                     ))}
                   </select>
                 </div>
-
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
-                    {tab === 'QUIZ'
-                      ? 'Quiz Question'
-                      : tab === 'VERSE'
-                      ? 'Verse Reference (e.g. John 3:16)'
-                      : 'Title'}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder={
-                      tab === 'QUIZ'
-                        ? 'e.g. Who built the ark?'
-                        : tab === 'VERSE'
-                        ? 'e.g. John 3:16'
-                        : 'Enter title...'
-                    }
-                    className={inputCls}
-                  />
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Answer</label>
+                  <input required value={puzzleAnswer} onChange={(e) => setPuzzleAnswer(e.target.value)} placeholder="Exact answer..." className={inputCls} />
                 </div>
-
                 <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
-                    {tab === 'SONG' ? 'Category / Subtitle' : 'Bible Reference / Subtitle'}
-                  </label>
-                  <input
-                    type="text"
-                    value={subtitle}
-                    onChange={(e) => setSubtitle(e.target.value)}
-                    placeholder="e.g. Genesis 6 or Action Song"
-                    className={inputCls}
-                  />
+                  <label className="block text-xs font-bold text-slate-300 mb-1">Hint</label>
+                  <input value={puzzleHint} onChange={(e) => setPuzzleHint(e.target.value)} placeholder="Helpful clue..." className={inputCls} />
                 </div>
               </div>
-
-              {(tab === 'STORY' || tab === 'COLOUR') && (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-800/60 p-4 rounded-xl border border-slate-700">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">
-                      Realistic Story Image URL (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={imageUrl}
-                      onChange={(e) => setImageUrl(e.target.value)}
-                      placeholder="https://... or upload an image file →"
-                      className={inputCls}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">
-                      Or Upload Realistic AI Image from PC
-                    </label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageUpload}
-                      className="w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-amber-400 file:text-[#06295c] file:font-bold"
-                    />
-                  </div>
+              <textarea
+                required
+                rows={2}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Puzzle prompt / riddle / emoji clues..."
+                className={inputCls}
+              />
+              {puzzleCategory === 'SCRAMBLE' ? (
+                <input value={scrambled} onChange={(e) => setScrambled(e.target.value)} placeholder="Scrambled letters (e.g. H O A N)" className={inputCls} />
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <input value={optA} onChange={(e) => setOptA(e.target.value)} placeholder="Option A" className={inputCls} />
+                  <input value={optB} onChange={(e) => setOptB(e.target.value)} placeholder="Option B" className={inputCls} />
+                  <input value={optC} onChange={(e) => setOptC(e.target.value)} placeholder="Option C" className={inputCls} />
+                  <input value={optD} onChange={(e) => setOptD(e.target.value)} placeholder="Option D" className={inputCls} />
                 </div>
               )}
+            </div>
+          )}
 
-              {tab === 'QUIZ' && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <input required value={optA} onChange={(e) => setOptA(e.target.value)} placeholder="Option A" className={inputCls} />
-                    <input required value={optB} onChange={(e) => setOptB(e.target.value)} placeholder="Option B" className={inputCls} />
-                    <input required value={optC} onChange={(e) => setOptC(e.target.value)} placeholder="Option C" className={inputCls} />
-                    <input required value={optD} onChange={(e) => setOptD(e.target.value)} placeholder="Option D" className={inputCls} />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Correct Option</label>
-                    <select
-                      value={answerIndex}
-                      onChange={(e) => setAnswerIndex(Number(e.target.value))}
-                      className={inputCls}
-                    >
-                      <option value={0}>Option A</option>
-                      <option value={1}>Option B</option>
-                      <option value={2}>Option C</option>
-                      <option value={3}>Option D</option>
-                    </select>
-                  </div>
-                </div>
-              )}
-
-              {tab === 'PUZZLE' && (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1">Puzzle Type</label>
-                      <select
-                        value={puzzleCategory}
-                        onChange={(e) => setPuzzleCategory(e.target.value)}
-                        className={inputCls}
-                      >
-                        {PUZZLE_CATS.map((c) => (
-                          <option key={c} value={c}>{c}</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1">Answer</label>
-                      <input required value={puzzleAnswer} onChange={(e) => setPuzzleAnswer(e.target.value)} placeholder="Exact answer..." className={inputCls} />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-300 mb-1">Hint</label>
-                      <input value={puzzleHint} onChange={(e) => setPuzzleHint(e.target.value)} placeholder="Helpful clue..." className={inputCls} />
-                    </div>
-                  </div>
-                  <textarea
-                    required
-                    rows={2}
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    placeholder="Puzzle prompt / riddle / emoji clues..."
-                    className={inputCls}
-                  />
-                  {puzzleCategory === 'SCRAMBLE' ? (
-                    <input value={scrambled} onChange={(e) => setScrambled(e.target.value)} placeholder="Scrambled letters (e.g. H O A N)" className={inputCls} />
-                  ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <input value={optA} onChange={(e) => setOptA(e.target.value)} placeholder="Option A" className={inputCls} />
-                      <input value={optB} onChange={(e) => setOptB(e.target.value)} placeholder="Option B" className={inputCls} />
-                      <input value={optC} onChange={(e) => setOptC(e.target.value)} placeholder="Option C" className={inputCls} />
-                      <input value={optD} onChange={(e) => setOptD(e.target.value)} placeholder="Option D" className={inputCls} />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {tab === 'COLOUR' && (
-                <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Motif</label>
-                    <select value={motif} onChange={(e) => setMotif(e.target.value)} className={inputCls}>
-                      {MOTIFS.map((m) => (
-                        <option key={m} value={m}>{m}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Sky</label>
-                    <input type="color" value={skyColor} onChange={(e) => setSkyColor(e.target.value)} className="w-full h-10 rounded-xl border border-slate-600 bg-slate-800" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Sun</label>
-                    <input type="color" value={sunColor} onChange={(e) => setSunColor(e.target.value)} className="w-full h-10 rounded-xl border border-slate-600 bg-slate-800" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Hills / Sea</label>
-                    <input type="color" value={hillsColor} onChange={(e) => setHillsColor(e.target.value)} className="w-full h-10 rounded-xl border border-slate-600 bg-slate-800" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Subject</label>
-                    <input type="color" value={subjectColor} onChange={(e) => setSubjectColor(e.target.value)} className="w-full h-10 rounded-xl border border-slate-600 bg-slate-800" />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-300 mb-1">Accent</label>
-                    <input type="color" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="w-full h-10 rounded-xl border border-slate-600 bg-slate-800" />
-                  </div>
-                </div>
-              )}
-
-              {(tab === 'STORY' || tab === 'SONG' || tab === 'VERSE') && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1">
-                    {tab === 'STORY' ? 'Full Story Content' : tab === 'SONG' ? 'Song Lyrics' : 'Memory Verse Text'}
-                  </label>
-                  <textarea
-                    required
-                    rows={5}
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    placeholder="Write full content here..."
-                    className={inputCls}
-                  />
-                </div>
-              )}
-
-              <div className="flex flex-wrap items-center gap-4">
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition"
-                >
-                  {loading ? 'Saving...' : editingId ? '💾 Save Changes' : `➕ Add ${tab}`}
-                </button>
-                {message && <span className="text-sm font-bold text-amber-300">{message}</span>}
+          {tab === 'COLOUR' && (
+            <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Motif</label>
+                <select value={motif} onChange={(e) => setMotif(e.target.value)} className={inputCls}>
+                  {MOTIFS.map((m) => (
+                    <option key={m} value={m}>{m}</option>
+                  ))}
+                </select>
               </div>
-            </form>
-          </>
-        )}
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Sky</label>
+                <input type="color" value={skyColor} onChange={(e) => setSkyColor(e.target.value)} className="w-full h-10 rounded-xl border border-slate-600 bg-slate-800" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Sun</label>
+                <input type="color" value={sunColor} onChange={(e) => setSunColor(e.target.value)} className="w-full h-10 rounded-xl border border-slate-600 bg-slate-800" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Hills / Sea</label>
+                <input type="color" value={hillsColor} onChange={(e) => setHillsColor(e.target.value)} className="w-full h-10 rounded-xl border border-slate-600 bg-slate-800" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Subject</label>
+                <input type="color" value={subjectColor} onChange={(e) => setSubjectColor(e.target.value)} className="w-full h-10 rounded-xl border border-slate-600 bg-slate-800" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-300 mb-1">Accent</label>
+                <input type="color" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} className="w-full h-10 rounded-xl border border-slate-600 bg-slate-800" />
+              </div>
+            </div>
+          )}
+
+          {(tab === 'STORY' || tab === 'SONG' || tab === 'VERSE') && (
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1">
+                {tab === 'STORY' ? 'Full Story Content' : tab === 'SONG' ? 'Song Lyrics' : 'Memory Verse Text'}
+              </label>
+              <textarea
+                required
+                rows={6}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Write full content here..."
+                className={inputCls}
+              />
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-4">
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition"
+            >
+              {loading ? 'Saving...' : editingId ? '💾 Save Changes' : `➕ Add ${tab}`}
+            </button>
+            {message && <span className="text-sm font-bold text-amber-300">{message}</span>}
+          </div>
+        </form>
       </div>
 
-      {/* Quiz & Login Tracker Tab */}
-      {tab === 'ATTEMPTS' ? (
-        <div className="space-y-6">
-          <div className="bg-slate-900 rounded-2xl p-6 border border-slate-700 shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h3 className="text-base font-extrabold text-white">
-                Logged-in Users &amp; Quiz Participants ({userSummaries.length})
-              </h3>
-              {attempts.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => handleDeleteAttempt()}
-                  className="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 text-xs font-bold"
-                >
-                  Clear All Logs
-                </button>
-              )}
-            </div>
-
-            {userSummaries.length === 0 ? (
-              <p className="text-sm text-slate-400">
-                No quiz attempts recorded yet. When users answer Bible Quiz questions on /kids, their login name, email, and correct/wrong scores appear here.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-slate-700 text-xs uppercase text-slate-400">
-                      <th className="py-2 pr-4">Name</th>
-                      <th className="py-2 pr-4">Email</th>
-                      <th className="py-2 pr-4">Answered</th>
-                      <th className="py-2 pr-4 text-emerald-400">Correct ✓</th>
-                      <th className="py-2 pr-4 text-rose-400">Wrong ✗</th>
-                      <th className="py-2">Score</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {userSummaries.map((u, idx) => (
-                      <tr key={idx} className="border-b border-slate-800">
-                        <td className="py-2.5 pr-4 font-bold text-white">{u.userName}</td>
-                        <td className="py-2.5 pr-4 text-slate-300">{u.userEmail}</td>
-                        <td className="py-2.5 pr-4 font-semibold">{u.total}</td>
-                        <td className="py-2.5 pr-4 font-bold text-emerald-400">{u.correct}</td>
-                        <td className="py-2.5 pr-4 font-bold text-rose-400">{u.wrong}</td>
-                        <td className="py-2.5 font-extrabold text-amber-300">
-                          {u.total > 0 ? Math.round((u.correct / u.total) * 100) : 0}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-
-          {attempts.length > 0 && (
-            <div className="bg-slate-900 rounded-2xl p-6 border border-slate-700 shadow-sm space-y-3">
-              <h3 className="text-base font-extrabold text-white">
-                Detailed Quiz Answer Log ({attempts.length})
-              </h3>
-              <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
-                {attempts.map((a) => (
-                  <div
-                    key={a.id}
-                    className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-800/70 border border-slate-700"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
-                            a.isCorrect
-                              ? 'bg-emerald-500/20 text-emerald-300'
-                              : 'bg-rose-500/20 text-rose-300'
-                          }`}
-                        >
-                          {a.isCorrect ? '✓ Correct' : '✗ Wrong'}
-                        </span>
-                        <span className="font-bold text-xs text-white">{a.userName}</span>
-                        {a.userEmail && (
-                          <span className="text-xs text-slate-400">({a.userEmail})</span>
-                        )}
-                        <span className="text-[11px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full font-bold">
-                          {a.language}
-                        </span>
-                      </div>
-                      <p className="text-xs font-semibold text-slate-200 mt-1">{a.quizTitle}</p>
-                      <p className="text-xs text-slate-400">
-                        Answer: <span className="font-bold text-amber-300">{a.selectedAnswer}</span>
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteAttempt(a.id)}
-                      className="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 text-xs font-bold shrink-0"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      ) : (
-        /* Existing Items List with Edit & Delete */
-        <div className="bg-slate-900 rounded-2xl p-6 border border-slate-700 shadow-sm space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-base font-extrabold text-white">
-              SAVED {tab} ENTRIES ({filtered.length})
-            </h3>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search title or text..."
-                className="px-3 py-1.5 rounded-xl border border-slate-600 bg-slate-800 text-white text-xs"
-              />
-              {['All', ...KIDS_LANGS].map((l) => (
-                <button
-                  key={l}
-                  type="button"
-                  onClick={() => setFilterLang(l)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
-                    filterLang === l ? 'bg-amber-400 text-[#06295c]' : 'bg-slate-800 text-slate-300'
-                  }`}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {fetching ? (
-            <p className="text-sm text-slate-400">Loading all 50 items from database...</p>
-          ) : filtered.length === 0 ? (
-            <div className="space-y-3">
-              <p className="text-sm text-slate-400">No items match your filter.</p>
+      <div className="bg-slate-900 rounded-2xl p-6 border border-slate-700 shadow-sm space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-base font-extrabold text-white">
+            SAVED {tab} ENTRIES ({filtered.length})
+          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search title or text..."
+              className="px-3 py-1.5 rounded-xl border border-slate-600 bg-slate-800 text-white text-xs"
+            />
+            {['All', ...KIDS_LANGS].map((l) => (
               <button
+                key={l}
                 type="button"
-                onClick={handleRestoreDefaults}
-                className="px-4 py-2 rounded-xl bg-amber-400 text-[#06295c] text-xs font-extrabold"
+                onClick={() => setFilterLang(l)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition ${
+                  filterLang === l ? 'bg-amber-400 text-[#06295c]' : 'bg-slate-800 text-slate-300'
+                }`}
               >
-                Load All 300 Default Items Now
+                {l}
               </button>
-            </div>
-          ) : (
-            <div className="space-y-2.5 max-h-[600px] overflow-y-auto pr-1">
-              {filtered.map((item, idx) => (
-                <div
-                  key={item.id}
-                  className={`flex items-start justify-between gap-4 p-4 rounded-xl border ${
-                    editingId === item.id
-                      ? 'bg-amber-950/40 border-amber-400'
-                      : 'bg-slate-800/60 border-slate-700'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-bold text-slate-400">#{idx + 1}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[11px] font-bold">
-                        {item.language}
-                      </span>
-                      <span className="font-bold text-white text-sm">{item.title}</span>
-                      {item.subtitle && (
-                        <span className="text-xs text-amber-300">({item.subtitle})</span>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-400 mt-1 line-clamp-2">{item.content}</p>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => startEdit(item)}
-                      className="px-3 py-1.5 rounded-lg bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 text-xs font-bold"
-                    >
-                      ✏️ Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(item.id)}
-                      className="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 text-xs font-bold"
-                    >
-                      🗑️ Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
         </div>
-      )}
+
+        {fetching ? (
+          <p className="text-sm text-slate-400">Loading items from database...</p>
+        ) : filtered.length === 0 ? (
+          <div className="space-y-3">
+            <p className="text-sm text-slate-400">No items match your filter.</p>
+            <button
+              type="button"
+              onClick={handleRestoreDefaults}
+              className="px-4 py-2 rounded-xl bg-amber-400 text-[#06295c] text-xs font-extrabold"
+            >
+              Restore Default Items
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2.5 max-h-[600px] overflow-y-auto pr-1">
+            {filtered.map((item, idx) => (
+              <div
+                key={item.id}
+                className={`flex items-start justify-between gap-4 p-4 rounded-xl border ${
+                  editingId === item.id
+                    ? 'bg-amber-950/40 border-amber-400'
+                    : 'bg-slate-800/60 border-slate-700'
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs font-bold text-slate-400">#{idx + 1}</span>
+                    <span className="px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 text-[11px] font-bold">
+                      {item.language}
+                    </span>
+                    <span className="font-bold text-white text-sm">{item.title}</span>
+                    {item.subtitle && (
+                      <span className="text-xs text-amber-300">({item.subtitle})</span>
+                    )}
+                  </div>
+                  <p className="text-xs text-slate-400 mt-1 line-clamp-2">{item.content}</p>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => startEdit(item)}
+                    className="px-3 py-1.5 rounded-lg bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 text-xs font-bold"
+                  >
+                    ✏️ Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(item.id)}
+                    className="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 hover:bg-rose-500/30 text-xs font-bold"
+                  >
+                    🗑️ Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

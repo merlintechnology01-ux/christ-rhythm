@@ -12,14 +12,20 @@ export default function VisibilityGate({
   const [isHidden, setIsHidden] = useState(false);
 
   useEffect(() => {
-    fetch('/api/admin/visibility', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.hidden && d.hidden[sectionKey]) {
-          setIsHidden(true);
-        }
-      })
-      .catch(() => {});
+    const check = () => {
+      fetch(`/api/admin/visibility?t=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.hidden && typeof d.hidden[sectionKey] === 'boolean') {
+            setIsHidden(Boolean(d.hidden[sectionKey]));
+          }
+        })
+        .catch(() => {});
+    };
+
+    check();
+    window.addEventListener('focus', check);
+    return () => window.removeEventListener('focus', check);
   }, [sectionKey]);
 
   if (isHidden) return null;

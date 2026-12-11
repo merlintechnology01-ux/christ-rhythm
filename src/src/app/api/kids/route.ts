@@ -3,6 +3,7 @@ import { prisma } from '@/lib/prisma';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import {
+  BUILTIN_ADULT_QUIZZES,
   BUILTIN_QUIZZES,
   BUILTIN_SONGS,
   BUILTIN_STORIES,
@@ -52,6 +53,16 @@ function buildSeedRows() {
     extra: null as string | null,
   }));
 
+  const adultQuizzes = BUILTIN_ADULT_QUIZZES.map((q) => ({
+    type: 'ADULT_QUIZ',
+    language: 'English',
+    title: q.title,
+    subtitle: q.subtitle,
+    content: q.content,
+    answerIndex: q.answerIndex ?? 0,
+    extra: null as string | null,
+  }));
+
   const puzzles = BUILTIN_PUZZLES.map((p) => ({
     type: 'PUZZLE',
     language: 'English',
@@ -85,7 +96,7 @@ function buildSeedRows() {
     }),
   }));
 
-  return [...stories, ...songs, ...verses, ...quizzes, ...puzzles, ...colours];
+  return [...stories, ...songs, ...verses, ...quizzes, ...adultQuizzes, ...puzzles, ...colours];
 }
 
 export async function ensureKidsTableAndSeed() {
@@ -115,8 +126,16 @@ export async function ensureKidsTableAndSeed() {
   const count = countRows?.[0]?.cnt ?? 0;
 
   if (count === 0) {
-    const rows = buildSeedRows();
-    await prisma.kidsItem.createMany({ data: rows });
+    await prisma.kidsItem.createMany({ data: buildSeedRows() });
+  } else {
+    // Seed Adult Quiz if missing from earlier DBs
+    const adultCountRows = await prisma.$queryRawUnsafe<Array<{ cnt: number }>>(
+      `SELECT COUNT(*)::int AS cnt FROM kids_items WHERE type = 'ADULT_QUIZ';`
+    );
+    if ((adultCountRows?.[0]?.cnt ?? 0) === 0) {
+      const adultRows = buildSeedRows().filter((r) => r.type === 'ADULT_QUIZ');
+      await prisma.kidsItem.createMany({ data: adultRows });
+    }
   }
 }
 
@@ -129,7 +148,7 @@ export async function GET() {
     return NextResponse.json({ items });
   } catch (err) {
     console.error('GET /api/kids error:', err);
-    return NextResponse.json({ items: [], error: 'Failed to load kids items' }, { status: 500 });
+    return NextResponse.json({ items: [], error: 'Failed to load items' }, { status: 500 });
   }
 }
 
@@ -153,7 +172,7 @@ export async function POST(req: Request) {
         : null;
     const extra = body.extra ? String(body.extra) : null;
 
-    if (!['STORY', 'SONG', 'VERSE', 'QUIZ', 'PUZZLE', 'COLOUR'].includes(type)) {
+    if (!['STORY', 'SONG', 'VERSE', 'QUIZ', 'ADULT_QUIZ', 'PUZZLE', 'COLOUR'].includes(type)) {
       return NextResponse.json({ error: 'Invalid type' }, { status: 400 });
     }
     if (!title || !content) {
@@ -181,12 +200,15 @@ export async function PUT(req: Request) {
     await ensureKidsTableAndSeed();
     const body = await req.json();
     if (body?.action === 'restore_defaults') {
+      const onlyType = body?.type ? String(body.type).toUpperCase() : null;
       const existing = await prisma.kidsItem.findMany({
         select: { type: true, title: true },
       });
       const existingKeys = new Set(existing.map((e) => `${e.type}::${e.title}`));
       const missing = buildSeedRows().filter(
-        (r) => !existingKeys.has(`${r.type}::${r.title}`)
+        (r) =>
+          (!onlyType || r.type === onlyType) &&
+          !existingKeys.has(`${r.type}::${r.title}`)
       );
       if (missing.length > 0) {
         await prisma.kidsItem.createMany({ data: missing });

@@ -27,12 +27,17 @@ export default function Header() {
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    fetch('/api/admin/visibility', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.hidden) setHidden(d.hidden);
-      })
-      .catch(() => {});
+    const loadVis = () => {
+      fetch(`/api/admin/visibility?t=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.hidden) setHidden(d.hidden);
+        })
+        .catch(() => {});
+    };
+    loadVis();
+    window.addEventListener('focus', loadVis);
+    return () => window.removeEventListener('focus', loadVis);
   }, [pathname]);
 
   if (pathname?.startsWith('/admin')) return null;
