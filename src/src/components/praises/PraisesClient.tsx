@@ -23,6 +23,7 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
   const [translations, setTranslations] = useState<Record<string, Record<string, string>>>({});
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const [playingId, setPlayingId] = useState<number | null>(null);
+  const [hiddenMap, setHiddenMap] = useState<Record<string, boolean>>({});
 
   const cacheRef = useRef<Record<string, Record<string, string>>>({});
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -42,16 +43,27 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
   }, []);
 
   useEffect(() => {
+    fetch(`/api/admin/visibility?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.hidden) setHiddenMap(d.hidden);
+      })
+      .catch(() => {});
     return () => stopAudio();
   }, [stopAudio]);
 
   // Single clean text per praise (no duplicate title + tamilText)
   const getBaseText = (p: PraiseRow) => (p.title || p.tamilText || '').trim();
 
+  const visiblePraises = useMemo(
+    () => initialPraises.filter((p) => !hiddenMap[`praise_num_${p.number}`]),
+    [initialPraises, hiddenMap]
+  );
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return initialPraises;
-    return initialPraises.filter((p) => {
+    if (!q) return visiblePraises;
+    return visiblePraises.filter((p) => {
       const base = getBaseText(p).toLowerCase();
       const tr = (cacheRef.current[language]?.[getBaseText(p)] || '').toLowerCase();
       return (
@@ -61,7 +73,7 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
         (p.reference || '').toLowerCase().includes(q)
       );
     });
-  }, [initialPraises, search, language, translations]);
+  }, [visiblePraises, search, language, translations]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -184,7 +196,7 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
             }}
             className={`px-4 py-2 rounded-full text-xs font-extrabold transition ${
               language === l
-                ? 'bg-[#06295c] text-white border border-blue-700'
+                ? 'bg-amber-400 text-[#06295c] border border-amber-300'
                 : 'bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700'
             }`}
           >

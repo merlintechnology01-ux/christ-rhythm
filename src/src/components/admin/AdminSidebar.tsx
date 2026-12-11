@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import AdminRowVisibilityEnhancer from '@/components/admin/AdminRowVisibilityEnhancer';
 import AdminPraisesActions from '@/components/praises/AdminPraisesActions';
 
 const NAV_ITEMS = [
