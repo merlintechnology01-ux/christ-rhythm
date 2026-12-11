@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 
 type Lang = 'Tamil' | 'Malayalam' | 'Telugu' | 'Hindi' | 'English';
@@ -13,53 +14,86 @@ function detectLanguageFromText(text: string): Lang {
   return 'English';
 }
 
-const UI_CHROME_RE =
-  /^(holy bible|switch|tamil|english|malayalam|telugu|hindi|old testament|new testament|audio|play|stop|chapters?|books?|verses?|search|daily bible plans?|365-day plan|90-day plan|prev|next|previous)$/i;
+const SKIP_UI_RE =
+  /365\s*day|90\s*day|66\s*book|switch\s*book|holy\s*bible|old\s*testament|new\s*testament|tamil\s*bible|english\s*bible|malayalam\s*bible|telugu\s*bible|hindi\s*bible|daily\s*bible\s*plan|select\s*book|all\s*books/i;
 
-function extractReadableBibleText(): string {
-  const root = document.querySelector('main') || document.body;
-  if (!root) return '';
+function getCleanText(el: Element): string {
+  return (el.textContent || '').replace(/\s+/g, ' ').trim();
+}
 
-  const clone = root.cloneNode(true) as HTMLElement;
-  clone
-    .querySelectorAll(
-      'nav, header, footer, aside, button, select, input, textarea, [data-cr-audio-bar], [role="navigation"], [role="tablist"]'
-    )
-    .forEach((el) => el.remove());
+function findVersesContainer(): HTMLElement | null {
+  const candidates = Array.from(document.querySelectorAll<HTMLElement>('div, section, article, ul, ol'));
+  let best: HTMLElement | null = null;
+  let bestScore = 0;
 
-  // Prefer verse blocks (lines/paragraphs starting with verse numbers like "1 ", "2.")
-  const allBlocks = Array.from(clone.querySelectorAll<HTMLElement>('h1, h2, h3, p, li, div'));
-  const verseLines: string[] = [];
-  const seen = new Set<string>();
+  for (const container of candidates) {
+    if (container.closest('header, nav, footer, aside, [data-cr-audio-bar]')) continue;
+    const children = Array.from(container.children);
+    if (children.length < 3) continue;
 
-  for (const el of allBlocks) {
-    // Only inspect leaf-like text blocks to avoid duplicating parent containers
-    if (el.querySelector('p, li, h1, h2, h3')) continue;
-    const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
-    if (!txt || txt.length < 2) continue;
-    if (UI_CHROME_RE.test(txt)) continue;
-    if (seen.has(txt)) continue;
+    let hasVerse1 = false;
+    let hasVerse2 = false;
+    let verseCount = 0;
 
-    const isHeading = /^H[1-3]$/.test(el.tagName);
-    const isVerse = /^\d+[\s.:)]+\S+/.test(txt) || (el.tagName === 'P' && txt.length > 20);
-    if (isHeading || isVerse) {
-      seen.add(txt);
-      verseLines.push(txt);
+    for (const ch of children) {
+      const t = getCleanText(ch);
+      if (!t || SKIP_UI_RE.test(t)) continue;
+      if (/^1[\s.:)]+\S{5,}/.test(t)) hasVerse1 = true;
+      if (/^2[\s.:)]+\S{5,}/.test(t)) hasVerse2 = true;
+      if (/^\d{1,3}[\s.:)]+\S{5,}/.test(t)) verseCount++;
+    }
+
+    if (hasVerse1 && hasVerse2 && verseCount > bestScore) {
+      bestScore = verseCount;
+      best = container;
     }
   }
+  return best;
+}
 
-  if (verseLines.length >= 2) {
-    return verseLines.join('. ');
+function extractChapterAndVerses(): string {
+  const container = findVersesContainer();
+  if (container) {
+    const lines: string[] = [];
+
+    // Find chapter heading just above or inside the same card as the verses container
+    const card = container.parentElement;
+    if (card) {
+      const heading = Array.from(card.querySelectorAll('h1, h2, h3')).find((h) => {
+        const t = getCleanText(h);
+        return t.length > 1 && t.length < 80 && !SKIP_UI_RE.test(t);
+      });
+      if (heading) {
+        lines.push(getCleanText(heading));
+      }
+    }
+
+    for (const ch of Array.from(container.children)) {
+      const t = getCleanText(ch);
+      if (!t || SKIP_UI_RE.test(t)) continue;
+      if (/^\d{1,3}[\s.:)]+\S+/.test(t)) {
+        lines.push(t);
+      }
+    }
+
+    if (lines.length > 0) return lines.join('. ');
   }
 
-  // Fallback: clean full main text without UI chrome words
-  const fallback = (clone.innerText || clone.textContent || '')
-    .split(/\n+/)
-    .map((line) => line.replace(/\s+/g, ' ').trim())
-    .filter((line) => line.length > 1 && !UI_CHROME_RE.test(line))
-    .join('. ');
-
-  return fallback;
+  // Fallback: collect numbered verse elements anywhere outside nav/header/aside/buttons
+  const fallbackLines: string[] = [];
+  const seen = new Set<string>();
+  const allEls = Array.from(document.querySelectorAll<HTMLElement>('p, li, div'));
+  for (const el of allEls) {
+    if (el.closest('header, nav, footer, aside, button, [data-cr-audio-bar]')) continue;
+    if (el.querySelector('p, li, div')) continue;
+    const t = getCleanText(el);
+    if (!t || t.length < 15 || seen.has(t) || SKIP_UI_RE.test(t)) continue;
+    if (/^\d{1,3}[\s.:)]+\S{5,}/.test(t)) {
+      seen.add(t);
+      fallbackLines.push(t);
+    }
+  }
+  return fallbackLines.join('. ');
 }
 
 function splitIntoBatches(text: string, batchSize = 1800): string[] {
@@ -84,6 +118,7 @@ export default function BibleAudioBar() {
   const isTargetPage = Boolean(pathname && pathname.startsWith('/bible'));
 
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
+  const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopRef = useRef(false);
 
@@ -101,19 +136,70 @@ export default function BibleAudioBar() {
 
   useEffect(() => {
     stopAudio();
-    return () => stopAudio();
-  }, [pathname, stopAudio]);
+    setMountNode(null);
+    if (!isTargetPage) return;
+
+    let slot: HTMLElement | null = null;
+
+    const placeBesideHindiBible = () => {
+      // Search anywhere outside header/nav/footer for the "Hindi Bible" button
+      const hindiBtn = Array.from(document.querySelectorAll<HTMLElement>('button, a')).find(
+        (el) =>
+          !el.closest('header, nav, footer, [data-cr-audio-bar]') &&
+          /hindi\s*bible/i.test(getCleanText(el))
+      );
+
+      if (hindiBtn && hindiBtn.parentElement) {
+        const langRow = hindiBtn.parentElement;
+        if (!slot) {
+          slot = document.createElement('span');
+          slot.setAttribute('data-cr-audio-slot', '1');
+          slot.className = 'inline-flex items-center ml-2';
+        }
+        if (slot.parentElement !== langRow) {
+          langRow.appendChild(slot);
+          setMountNode(slot);
+        }
+        return;
+      }
+
+      // Fallback: place right above the verses container
+      const versesBox = findVersesContainer();
+      if (versesBox && versesBox.parentElement) {
+        if (!slot) {
+          slot = document.createElement('div');
+          slot.setAttribute('data-cr-audio-slot', '1');
+          slot.className = 'mb-3';
+        }
+        if (slot.parentElement !== versesBox.parentElement) {
+          versesBox.parentElement.insertBefore(slot, versesBox);
+          setMountNode(slot);
+        }
+      }
+    };
+
+    const timer = setTimeout(placeBesideHindiBible, 200);
+    const observer = new MutationObserver(placeBesideHindiBible);
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+      if (slot && slot.parentElement) slot.parentElement.removeChild(slot);
+      stopAudio();
+    };
+  }, [pathname, isTargetPage, stopAudio]);
 
   const handlePlay = async () => {
     stopAudio();
     stopRef.current = false;
 
-    const fullText = extractReadableBibleText();
-    if (!fullText) return;
+    const versesText = extractChapterAndVerses();
+    if (!versesText) return;
 
-    const activeLang = detectLanguageFromText(fullText.slice(0, 1000));
+    const activeLang = detectLanguageFromText(versesText.slice(0, 1000));
     setAudioState('loading');
-    const batches = splitIntoBatches(fullText, 1800);
+    const batches = splitIntoBatches(versesText, 1800);
 
     try {
       for (const batch of batches) {
@@ -142,7 +228,7 @@ export default function BibleAudioBar() {
       }
     } catch {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window && !stopRef.current) {
-        const u = new SpeechSynthesisUtterance(fullText.slice(0, 3000));
+        const u = new SpeechSynthesisUtterance(versesText.slice(0, 3000));
         const codeMap: Record<Lang, string> = {
           Tamil: 'ta-IN',
           Malayalam: 'ml-IN',
@@ -162,45 +248,44 @@ export default function BibleAudioBar() {
     }
   };
 
-  if (!isTargetPage) return null;
+  if (!isTargetPage || !mountNode) return null;
 
-  return (
-    <div
+  return createPortal(
+    <span
       data-cr-audio-bar="1"
-      className="bg-[#06295c] text-white border-b border-blue-900/60"
+      className="inline-flex items-center gap-2 rounded-full bg-[#06295c] text-white px-3 py-1.5 shadow-sm border border-blue-800"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-end gap-2">
-        <span className="text-xs font-extrabold text-amber-300 mr-1">
-          🎧 Audio
-        </span>
-        <button
-          type="button"
-          onClick={handlePlay}
-          className={`px-4 py-1.5 rounded-xl text-xs font-extrabold transition ${
-            audioState !== 'idle'
-              ? 'bg-emerald-500 text-white'
-              : 'bg-amber-400 text-[#06295c] hover:bg-amber-300'
-          }`}
-        >
-          {audioState === 'loading'
-            ? '⏳ Loading...'
-            : audioState === 'playing'
-            ? '🔊 Playing...'
-            : '▶️ Play'}
-        </button>
-        <button
-          type="button"
-          disabled={audioState === 'idle'}
-          onClick={stopAudio}
-          className={`px-4 py-1.5 rounded-xl text-xs font-extrabold transition ${
-            audioState !== 'idle'
-              ? 'bg-rose-500 text-white hover:bg-rose-600'
-              : 'bg-white/10 text-slate-400 cursor-not-allowed'
-          }`}
-        >
-          ⏹️ Stop
-        </button>
-      </div>
-    </div>
+      <span className="text-xs font-extrabold text-amber-300">
+        🎧 Audio
+      </span>
+      <button
+        type="button"
+        onClick={handlePlay}
+        className={`px-3 py-1 rounded-full text-xs font-extrabold transition ${
+          audioState !== 'idle'
+            ? 'bg-emerald-500 text-white'
+            : 'bg-amber-400 text-[#06295c] hover:bg-amber-300'
+        }`}
+      >
+        {audioState === 'loading'
+          ? '⏳ Loading...'
+          : audioState === 'playing'
+          ? '🔊 Playing...'
+          : '▶️ Play'}
+      </button>
+      <button
+        type="button"
+        disabled={audioState === 'idle'}
+        onClick={stopAudio}
+        className={`px-3 py-1 rounded-full text-xs font-extrabold transition ${
+          audioState !== 'idle'
+            ? 'bg-rose-500 text-white hover:bg-rose-600'
+            : 'bg-white/10 text-slate-400 cursor-not-allowed'
+        }`}
+      >
+        ⏹️ Stop
+      </button>
+    </span>,
+    mountNode
   );
 }
