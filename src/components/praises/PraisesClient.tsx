@@ -293,20 +293,15 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
           No praises found.
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="divide-y divide-slate-800/50 rounded-2xl bg-[#0d1117] px-5 py-3">
           {pageItems.map((p) => (
             <div
               key={p.id}
-              className="flex items-center justify-between gap-3 rounded-xl bg-slate-900/90 border border-slate-800 px-4 py-3 hover:border-blue-700 transition"
+              className="flex items-center justify-between gap-3 py-1.5"
             >
-              <div className="flex items-baseline gap-3 min-w-0">
-                <span className="text-xs font-extrabold text-amber-400 shrink-0">
-                  {p.number}.
-                </span>
-                <p className="text-sm sm:text-base text-slate-100 leading-relaxed">
-                  {displayText(p)}
-                </p>
-              </div>
+              <p className="text-sm sm:text-[15px] text-slate-100 leading-snug">
+                {p.number}. {displayText(p)}
+              </p>
               <button
                 type="button"
                 onClick={() =>
@@ -314,10 +309,10 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
                     ? stopAudio()
                     : playText(`${p.number}. ${displayText(p)}`, p.id)
                 }
-                className={`px-2.5 py-1 rounded-full text-xs font-bold shrink-0 transition ${
+                className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 transition ${
                   playingId === p.id && audioState !== 'idle'
                     ? 'bg-rose-500 text-white'
-                    : 'bg-slate-800 text-amber-300 hover:bg-slate-700'
+                    : 'text-slate-400 hover:text-amber-300'
                 }`}
               >
                 {playingId === p.id && audioState !== 'idle' ? '⏹️' : '▶️'}
