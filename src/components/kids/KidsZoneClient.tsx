@@ -122,6 +122,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
   const [translatedCache, setTranslatedCache] = useState<Record<string, Record<string, string>>>({});
   const [translating, setTranslating] = useState(false);
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
+  const [playingStoryId, setPlayingStoryId] = useState<number | null>(null);
   const cacheRef = useRef<Record<string, Record<string, string>>>({});
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioStopRef = useRef(false);
@@ -335,14 +336,13 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
       window.speechSynthesis.cancel();
     }
     setAudioState('idle');
+    setPlayingStoryId(null);
   }, []);
 
-  const speakText = async (text: string) => {
-    if (audioState !== 'idle') {
-      stopAudio();
-      return;
-    }
+  const speakText = async (text: string, storyId?: number) => {
+    stopAudio();
     audioStopRef.current = false;
+    if (storyId !== undefined) setPlayingStoryId(storyId);
     setAudioState('loading');
 
     try {
@@ -366,7 +366,10 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
             audio.play().catch(() => resolve());
           });
         }
-        if (!audioStopRef.current) setAudioState('idle');
+        if (!audioStopRef.current) {
+          setAudioState('idle');
+          setPlayingStoryId(null);
+        }
         return;
       }
     } catch {
@@ -384,12 +387,19 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
         English: 'en-US',
       };
       u.lang = codeMap[language] || 'en-US';
-      u.onend = () => setAudioState('idle');
-      u.onerror = () => setAudioState('idle');
+      u.onend = () => {
+        setAudioState('idle');
+        setPlayingStoryId(null);
+      };
+      u.onerror = () => {
+        setAudioState('idle');
+        setPlayingStoryId(null);
+      };
       setAudioState('playing');
       window.speechSynthesis.speak(u);
     } else {
       setAudioState('idle');
+      setPlayingStoryId(null);
     }
   };
 
@@ -575,9 +585,44 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                     <p className="text-sm text-slate-600 leading-relaxed line-clamp-3 whitespace-pre-line">
                       {fullText}
                     </p>
-                    <span className="inline-block px-4 py-2 rounded-xl bg-[#06295c] text-white text-xs font-extrabold hover:bg-blue-900 transition">
-                      {ui.readFull}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <span className="inline-block px-4 py-2 rounded-xl bg-[#06295c] text-white text-xs font-extrabold hover:bg-blue-900 transition">
+                        {ui.readFull}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          speakText(`${titleText}. ${fullText}`, s.id);
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${
+                          playingStoryId === s.id && audioState !== 'idle'
+                            ? 'bg-emerald-500 text-white'
+                            : 'bg-amber-400 text-[#06295c] hover:bg-amber-300'
+                        }`}
+                      >
+                        {playingStoryId === s.id && audioState === 'loading'
+                          ? '⏳ Loading...'
+                          : playingStoryId === s.id && audioState === 'playing'
+                          ? '🔊 Playing...'
+                          : '▶️ Play'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={audioState === 'idle'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          stopAudio();
+                        }}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${
+                          playingStoryId === s.id && audioState !== 'idle'
+                            ? 'bg-rose-500 text-white hover:bg-rose-600'
+                            : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                        }`}
+                      >
+                        ⏹️ Stop
+                      </button>
+                    </div>
                   </div>
                 );
               })}
@@ -708,23 +753,40 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                     {l.key}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  onClick={() =>
-                    speakText(`${tr(openStory.title, openStory.language)}. ${tr(openStory.content, openStory.language)}`)
-                  }
-                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${
-                    audioState === 'playing'
-                      ? 'bg-rose-500 text-white hover:bg-rose-600'
-                      : 'bg-amber-400 text-[#06295c] hover:bg-amber-300'
-                  }`}
-                >
-                  {audioState === 'loading'
-                    ? '⏳ Loading Audio...'
-                    : audioState === 'playing'
-                    ? '⏹️ Stop Audio'
-                    : ui.listen}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakText(
+                        `${tr(openStory.title, openStory.language)}. ${tr(openStory.content, openStory.language)}`,
+                        openStory.id
+                      )
+                    }
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                      audioState !== 'idle'
+                        ? 'bg-emerald-500 text-white'
+                        : 'bg-amber-400 text-[#06295c] hover:bg-amber-300'
+                    }`}
+                  >
+                    {audioState === 'loading'
+                      ? '⏳ Loading...'
+                      : audioState === 'playing'
+                      ? '🔊 Playing...'
+                      : '▶️ Play'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={audioState === 'idle'}
+                    onClick={stopAudio}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                      audioState !== 'idle'
+                        ? 'bg-rose-500 text-white hover:bg-rose-600'
+                        : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                    }`}
+                  >
+                    ⏹️ Stop
+                  </button>
+                </div>
               </div>
             </div>
           </div>
