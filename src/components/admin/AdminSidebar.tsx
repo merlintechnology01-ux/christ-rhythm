@@ -3,25 +3,37 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
+import { useEffect, useState } from 'react';
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    fetch('/api/admin/visibility', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.hidden) setHidden(d.hidden);
+      })
+      .catch(() => {});
+  }, [pathname]);
 
   const navItems = [
-    { label: 'Dashboard', href: '/admin' },
-    { label: 'Songs', href: '/admin/songs' },
-    { label: 'Upload Song', href: '/admin/songs/upload' },
-    { label: 'PPT Builder', href: '/admin/ppt-builder' },
-    { label: 'Artists', href: '/admin/artists' },
-    { label: 'Categories', href: '/admin/categories' },
-    { label: '1000 Praises', href: '/admin/praises' },
-    { label: 'Daily Verses', href: '/admin/verses' },
-    { label: 'Quotes Marquee', href: '/admin/quotes' },
-    { label: 'Bible & Plans', href: '/admin/bible' },
-    { label: 'Christ Kids', href: '/admin/kids' },
-    { label: 'Users', href: '/admin/users' },
-    { label: 'Corrections', href: '/admin/corrections' },
-    { label: 'Settings', href: '/admin/settings' },
+    { label: 'Dashboard', href: '/admin', key: '' },
+    { label: 'Hide / Release', href: '/admin/visibility', key: '' },
+    { label: 'Songs', href: '/admin/songs', key: 'songs' },
+    { label: 'Upload Song', href: '/admin/songs/upload', key: 'upload_song' },
+    { label: 'PPT Builder', href: '/admin/ppt-builder', key: 'ppt' },
+    { label: 'Artists', href: '/admin/artists', key: 'artists' },
+    { label: 'Categories', href: '/admin/categories', key: 'categories' },
+    { label: '1000 Praises', href: '/admin/praises', key: 'praises' },
+    { label: 'Daily Verses', href: '/admin/verses', key: 'daily_verses' },
+    { label: 'Quotes Marquee', href: '/admin/quotes', key: 'quotes' },
+    { label: 'Bible & Plans', href: '/admin/bible', key: 'bible' },
+    { label: 'Christ Kids', href: '/admin/kids', key: 'kids' },
+    { label: 'Users', href: '/admin/users', key: '' },
+    { label: 'Corrections', href: '/admin/corrections', key: '' },
+    { label: 'Settings', href: '/admin/settings', key: '' },
   ];
 
   return (
@@ -35,15 +47,21 @@ export default function AdminSidebar() {
         <nav className="space-y-1.5 text-sm font-medium">
           {navItems.map((item) => {
             const active = pathname === item.href;
+            const isHidden = item.key ? Boolean(hidden[item.key]) : false;
             return (
               <Link
                 key={item.href}
                 href={item.href}
-                className={`block px-4 py-2.5 rounded-xl transition ${
+                className={`flex items-center justify-between px-4 py-2.5 rounded-xl transition ${
                   active ? 'bg-blue-600 text-white font-bold shadow-sm' : 'hover:bg-blue-900 text-slate-200'
                 }`}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {isHidden && (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/30 text-rose-200 font-bold">
+                    Hidden
+                  </span>
+                )}
               </Link>
             );
           })}

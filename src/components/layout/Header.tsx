@@ -3,10 +3,18 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 const LANGUAGES = ['Tamil', 'English', 'Hindi', 'Telugu', 'Malayalam'];
 const BIBLE_LANGUAGES = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'];
+const KIDS_MENU = [
+  { label: '📖 50 Bible Stories', href: '/kids?tab=stories' },
+  { label: '🎵 50 Kids Songs', href: '/kids?tab=songs' },
+  { label: '⭐ 50 Memory Verses', href: '/kids?tab=verses' },
+  { label: '🎮 50 Bible Quiz', href: '/kids?tab=quiz' },
+  { label: '🧩 50 Puzzle Games', href: '/kids?tab=puzzles' },
+  { label: '🎨 50 Colouring Pages', href: '/kids?tab=colour' },
+];
 
 export default function Header() {
   const pathname = usePathname();
@@ -15,6 +23,17 @@ export default function Header() {
   const [query, setQuery] = useState('');
   const [songsOpen, setSongsOpen] = useState(false);
   const [bibleOpen, setBibleOpen] = useState(false);
+  const [kidsOpen, setKidsOpen] = useState(false);
+  const [hidden, setHidden] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    fetch('/api/admin/visibility', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.hidden) setHidden(d.hidden);
+      })
+      .catch(() => {});
+  }, [pathname]);
 
   if (pathname?.startsWith('/admin')) return null;
 
@@ -42,7 +61,7 @@ export default function Header() {
           </div>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-slate-700">
+        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold text-slate-700">
           <Link
             href="/"
             className={`py-2 border-b-2 transition ${
@@ -52,111 +71,162 @@ export default function Header() {
             Home
           </Link>
 
-          <div
-            className="relative"
-            onMouseEnter={() => setSongsOpen(true)}
-            onMouseLeave={() => setSongsOpen(false)}
-          >
-            <Link
-              href="/songs"
-              className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
-                pathname?.startsWith('/songs') || pathname?.startsWith('/song')
-                  ? 'border-[#06295c] text-[#06295c]'
-                  : 'border-transparent hover:text-[#06295c]'
-              }`}
+          {!hidden.songs && (
+            <div
+              className="relative"
+              onMouseEnter={() => setSongsOpen(true)}
+              onMouseLeave={() => setSongsOpen(false)}
             >
-              <span>Songs</span>
-              <span className="text-[10px]">▼</span>
-            </Link>
-            {songsOpen && (
-              <div className="absolute left-0 top-full w-44 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
-                <Link
-                  href="/songs"
-                  onClick={() => setSongsOpen(false)}
-                  className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
-                >
-                  All Songs
-                </Link>
-                {LANGUAGES.map((lang) => (
+              <Link
+                href="/songs"
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
+                  pathname?.startsWith('/songs') || pathname?.startsWith('/song')
+                    ? 'border-[#06295c] text-[#06295c]'
+                    : 'border-transparent hover:text-[#06295c]'
+                }`}
+              >
+                <span>Songs</span>
+                <span className="text-[10px]">▼</span>
+              </Link>
+              {songsOpen && (
+                <div className="absolute left-0 top-full w-44 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
                   <Link
-                    key={lang}
-                    href={`/songs?language=${encodeURIComponent(lang)}`}
+                    href="/songs"
                     onClick={() => setSongsOpen(false)}
-                    className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                    className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
                   >
-                    {lang}
+                    All Songs
                   </Link>
-                ))}
-              </div>
-            )}
-          </div>
+                  {LANGUAGES.map((lang) => (
+                    <Link
+                      key={lang}
+                      href={`/songs?language=${encodeURIComponent(lang)}`}
+                      onClick={() => setSongsOpen(false)}
+                      className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                    >
+                      {lang}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
-          <div
-            className="relative"
-            onMouseEnter={() => setBibleOpen(true)}
-            onMouseLeave={() => setBibleOpen(false)}
-          >
+          {!hidden.bible && (
+            <div
+              className="relative"
+              onMouseEnter={() => setBibleOpen(true)}
+              onMouseLeave={() => setBibleOpen(false)}
+            >
+              <Link
+                href="/bible"
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
+                  pathname?.startsWith('/bible')
+                    ? 'border-[#06295c] text-[#06295c]'
+                    : 'border-transparent hover:text-[#06295c]'
+                }`}
+              >
+                <span>Bible</span>
+                <span className="text-[10px]">▼</span>
+              </Link>
+              {bibleOpen && (
+                <div className="absolute left-0 top-full w-52 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
+                  <Link
+                    href="/bible"
+                    onClick={() => setBibleOpen(false)}
+                    className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
+                  >
+                    All Bibles
+                  </Link>
+                  {BIBLE_LANGUAGES.map((lang) => (
+                    <Link
+                      key={lang}
+                      href={`/bible?lang=${encodeURIComponent(lang)}`}
+                      onClick={() => setBibleOpen(false)}
+                      className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                    >
+                      {lang} Bible
+                    </Link>
+                  ))}
+                  <div className="my-1 border-t border-slate-700" />
+                  <Link
+                    href="/bible-plan"
+                    onClick={() => setBibleOpen(false)}
+                    className="block px-4 py-2 text-xs font-bold text-amber-300 hover:bg-slate-800 transition"
+                  >
+                    365 &amp; 90-Day Study Plans
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
+
+          {!hidden.kids && (
+            <div
+              className="relative"
+              onMouseEnter={() => setKidsOpen(true)}
+              onMouseLeave={() => setKidsOpen(false)}
+            >
+              <Link
+                href="/kids"
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
+                  pathname?.startsWith('/kids')
+                    ? 'border-[#06295c] text-[#06295c]'
+                    : 'border-transparent hover:text-[#06295c]'
+                }`}
+              >
+                <span>Christ Kids</span>
+                <span className="text-[10px]">▼</span>
+              </Link>
+              {kidsOpen && (
+                <div className="absolute left-0 top-full w-56 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
+                  <Link
+                    href="/kids"
+                    onClick={() => setKidsOpen(false)}
+                    className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
+                  >
+                    All Christ Kids
+                  </Link>
+                  {KIDS_MENU.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setKidsOpen(false)}
+                      className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {!hidden.praises && (
             <Link
-              href="/bible"
-              className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
-                pathname?.startsWith('/bible')
-                  ? 'border-[#06295c] text-[#06295c]'
-                  : 'border-transparent hover:text-[#06295c]'
+              href="/praises"
+              className={`py-2 border-b-2 transition whitespace-nowrap ${
+                pathname === '/praises' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
               }`}
             >
-              <span>Bible</span>
-              <span className="text-[10px]">▼</span>
+              1000 Praises
             </Link>
-            {bibleOpen && (
-              <div className="absolute left-0 top-full w-52 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
-                <Link
-                  href="/bible"
-                  onClick={() => setBibleOpen(false)}
-                  className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
-                >
-                  All Bibles
-                </Link>
-                {BIBLE_LANGUAGES.map((lang) => (
-                  <Link
-                    key={lang}
-                    href={`/bible?lang=${encodeURIComponent(lang)}`}
-                    onClick={() => setBibleOpen(false)}
-                    className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
-                  >
-                    {lang} Bible
-                  </Link>
-                ))}
-                <div className="my-1 border-t border-slate-700" />
-                <Link
-                  href="/bible-plan"
-                  onClick={() => setBibleOpen(false)}
-                  className="block px-4 py-2 text-xs font-bold text-amber-300 hover:bg-slate-800 transition"
-                >
-                  365 &amp; 90-Day Study Plans
-                </Link>
-              </div>
-            )}
-          </div>
+          )}
 
-          <Link
-            href="/praises"
-            className={`py-2 border-b-2 transition ${
-              pathname === '/praises' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
-            }`}
-          >
-            1000 Praises
-          </Link>
-          <Link
-            href="/daily-manna"
-            className={`py-2 border-b-2 transition ${
-              pathname === '/daily-manna' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
-            }`}
-          >
-            Daily Manna
-          </Link>
+          {!hidden.daily_verses && (
+            <Link
+              href="/daily-manna"
+              className={`py-2 border-b-2 transition whitespace-nowrap ${
+                pathname === '/daily-manna' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
+              }`}
+            >
+              Daily Manna
+            </Link>
+          )}
+
           <Link
             href="/contact"
-            className={`py-2 border-b-2 transition ${
+            className={`py-2 border-b-2 transition whitespace-nowrap ${
               pathname === '/contact' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
             }`}
           >
@@ -165,18 +235,20 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <form onSubmit={handleSearch} className="hidden sm:flex items-center bg-slate-100 rounded-full px-3.5 py-2 border border-slate-200">
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search songs..."
-              className="bg-transparent text-sm text-slate-700 focus:outline-none w-36 md:w-44"
-            />
-            <button type="submit" className="text-slate-500 hover:text-[#06295c] text-xs font-bold pl-1">
-              Go
-            </button>
-          </form>
+          {!hidden.songs && (
+            <form onSubmit={handleSearch} className="hidden sm:flex items-center bg-slate-100 rounded-full px-3.5 py-2 border border-slate-200">
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search songs..."
+                className="bg-transparent text-sm text-slate-700 focus:outline-none w-32 md:w-40"
+              />
+              <button type="submit" className="text-slate-500 hover:text-[#06295c] text-xs font-bold pl-1">
+                Go
+              </button>
+            </form>
+          )}
 
           {session?.user ? (
             <div className="flex items-center gap-2">

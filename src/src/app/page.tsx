@@ -3,7 +3,7 @@ import HeroCarousel from '@/components/home/HeroCarousel';
 import CollectionsGrid from '@/components/home/CollectionsGrid';
 import QuoteMarquee from '@/components/home/QuoteMarquee';
 import FeaturedArtistsGrid from '@/components/home/FeaturedArtistsGrid';
-import ChristKidsSection from '@/components/home/ChristKidsSection';
+import VisibilityGate from '@/components/layout/VisibilityGate';
 
 export const revalidate = 60;
 
@@ -33,10 +33,15 @@ export default async function HomePage() {
   return (
     <div className="flex flex-col bg-slate-100">
       <HeroCarousel verse={dailyVerse.verse} reference={dailyVerse.reference} />
-      <CollectionsGrid />
-      <QuoteMarquee quotes={quotes} />
-      <FeaturedArtistsGrid artists={artists} />
-      <ChristKidsSection />
+      <VisibilityGate sectionKey="categories">
+        <CollectionsGrid />
+      </VisibilityGate>
+      <VisibilityGate sectionKey="quotes">
+        <QuoteMarquee quotes={quotes} />
+      </VisibilityGate>
+      <VisibilityGate sectionKey="artists">
+        <FeaturedArtistsGrid artists={artists} />
+      </VisibilityGate>
     </div>
   );
 }
