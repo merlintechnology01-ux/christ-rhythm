@@ -52,8 +52,12 @@ export default function PraisesEnhanceClient() {
       }
     };
 
-    const t = setTimeout(attach, 150);
-    const observer = new MutationObserver(attach);
+    const run = () => {
+      attach();
+      hideDuplicateLines();
+    };
+    const t = setTimeout(run, 150);
+    const observer = new MutationObserver(run);
     observer.observe(document.body, { childList: true, subtree: true });
 
     return () => {
@@ -62,13 +66,39 @@ export default function PraisesEnhanceClient() {
       if (slot && slot.parentElement) slot.parentElement.removeChild(slot);
       stopAudio();
     };
-  }, [pathname, isPraisesPage, stopAudio]);
+  }, [pathname, isPraisesPage, stopAudio, hideDuplicateLines]);
+
+  const hideDuplicateLines = useCallback(() => {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const cards = Array.from(main.querySelectorAll<HTMLElement>('div, li, tr'));
+    cards.forEach((card) => {
+      if (card.closest('[data-cr-praises-bar], nav, header, footer')) return;
+      const leaves = Array.from(card.children).filter(
+        (c): c is HTMLElement =>
+          c instanceof HTMLElement &&
+          !c.querySelector('div, p, h2, h3, li') &&
+          (c.textContent || '').trim().length >= 6
+      );
+      if (leaves.length < 2) return;
+      const seen = new Set<string>();
+      leaves.forEach((el) => {
+        const norm = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (seen.has(norm)) {
+          el.style.display = 'none';
+        } else {
+          seen.add(norm);
+        }
+      });
+    });
+  }, []);
 
   const getPraiseElements = (): HTMLElement[] => {
     const main = document.querySelector('main');
     if (!main) return [];
     const els = Array.from(main.querySelectorAll<HTMLElement>('p, h2, h3, li, td'));
     return els.filter((el) => {
+      if (el.style.display === 'none') return false;
       if (el.closest('[data-cr-praises-bar], nav, header, footer, button')) return false;
       if (el.querySelector('p, h2, h3, li')) return false;
       const txt = (el.textContent || '').trim();
@@ -178,37 +208,29 @@ export default function PraisesEnhanceClient() {
   if (!isPraisesPage || !mountNode) return null;
 
   return createPortal(
-    <div className="mb-5 rounded-2xl bg-[#06295c] text-white p-4 shadow-sm border border-blue-900 flex flex-wrap items-center justify-between gap-3">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-xs font-extrabold text-amber-300 mr-1">Language:</span>
-        {LANGS.map((l) => (
-          <button
-            key={l}
-            type="button"
-            disabled={translating}
-            onClick={() => applyLanguage(l)}
-            className={`px-3 py-1.5 rounded-full text-xs font-extrabold transition ${
-              language === l
-                ? 'bg-amber-400 text-[#06295c]'
-                : 'bg-white/10 text-slate-200 hover:bg-white/20'
-            }`}
-          >
-            {l}
-          </button>
-        ))}
-        {translating && (
-          <span className="text-xs font-bold text-amber-300 animate-pulse ml-2">
-            Translating to {language}...
-          </span>
-        )}
-      </div>
+    <div className="mb-5 flex flex-wrap items-center gap-2">
+      {LANGS.map((l) => (
+        <button
+          key={l}
+          type="button"
+          disabled={translating}
+          onClick={() => applyLanguage(l)}
+          className={`px-4 py-2 rounded-full text-xs font-extrabold transition ${
+            language === l
+              ? 'bg-[#06295c] text-white border border-blue-700'
+              : 'bg-slate-800 text-slate-200 hover:bg-slate-700 border border-slate-700'
+          }`}
+        >
+          {l}
+        </button>
+      ))}
 
-      <div className="flex items-center gap-2">
+      <span className="inline-flex items-center gap-2 rounded-full bg-[#06295c] text-white px-3 py-1.5 shadow-sm border border-blue-800 ml-1">
         <span className="text-xs font-extrabold text-amber-300">🎧 Audio</span>
         <button
           type="button"
           onClick={handlePlay}
-          className={`px-4 py-1.5 rounded-full text-xs font-extrabold transition ${
+          className={`px-3 py-1 rounded-full text-xs font-extrabold transition ${
             audioState !== 'idle'
               ? 'bg-emerald-500 text-white'
               : 'bg-amber-400 text-[#06295c] hover:bg-amber-300'
@@ -224,7 +246,7 @@ export default function PraisesEnhanceClient() {
           type="button"
           disabled={audioState === 'idle'}
           onClick={stopAudio}
-          className={`px-4 py-1.5 rounded-full text-xs font-extrabold transition ${
+          className={`px-3 py-1 rounded-full text-xs font-extrabold transition ${
             audioState !== 'idle'
               ? 'bg-rose-500 text-white hover:bg-rose-600'
               : 'bg-white/10 text-slate-400 cursor-not-allowed'
@@ -232,7 +254,13 @@ export default function PraisesEnhanceClient() {
         >
           ⏹️ Stop
         </button>
-      </div>
+      </span>
+
+      {translating && (
+        <span className="text-xs font-bold text-amber-300 animate-pulse ml-2">
+          Translating to {language}...
+        </span>
+      )}
     </div>,
     mountNode
   );
