@@ -13,16 +13,53 @@ function detectLanguageFromText(text: string): Lang {
   return 'English';
 }
 
+const UI_CHROME_RE =
+  /^(holy bible|switch|tamil|english|malayalam|telugu|hindi|old testament|new testament|audio|play|stop|chapters?|books?|verses?|search|daily bible plans?|365-day plan|90-day plan|prev|next|previous)$/i;
+
 function extractReadableBibleText(): string {
   const root = document.querySelector('main') || document.body;
   if (!root) return '';
+
   const clone = root.cloneNode(true) as HTMLElement;
   clone
-    .querySelectorAll('nav, header, footer, button, select, input, textarea, [data-cr-audio-bar]')
+    .querySelectorAll(
+      'nav, header, footer, aside, button, select, input, textarea, [data-cr-audio-bar], [role="navigation"], [role="tablist"]'
+    )
     .forEach((el) => el.remove());
-  return (clone.innerText || clone.textContent || '')
-    .replace(/\s+/g, ' ')
-    .trim();
+
+  // Prefer verse blocks (lines/paragraphs starting with verse numbers like "1 ", "2.")
+  const allBlocks = Array.from(clone.querySelectorAll<HTMLElement>('h1, h2, h3, p, li, div'));
+  const verseLines: string[] = [];
+  const seen = new Set<string>();
+
+  for (const el of allBlocks) {
+    // Only inspect leaf-like text blocks to avoid duplicating parent containers
+    if (el.querySelector('p, li, h1, h2, h3')) continue;
+    const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!txt || txt.length < 2) continue;
+    if (UI_CHROME_RE.test(txt)) continue;
+    if (seen.has(txt)) continue;
+
+    const isHeading = /^H[1-3]$/.test(el.tagName);
+    const isVerse = /^\d+[\s.:)]+\S+/.test(txt) || (el.tagName === 'P' && txt.length > 20);
+    if (isHeading || isVerse) {
+      seen.add(txt);
+      verseLines.push(txt);
+    }
+  }
+
+  if (verseLines.length >= 2) {
+    return verseLines.join('. ');
+  }
+
+  // Fallback: clean full main text without UI chrome words
+  const fallback = (clone.innerText || clone.textContent || '')
+    .split(/\n+/)
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter((line) => line.length > 1 && !UI_CHROME_RE.test(line))
+    .join('. ');
+
+  return fallback;
 }
 
 function splitIntoBatches(text: string, batchSize = 1800): string[] {
@@ -44,11 +81,7 @@ function splitIntoBatches(text: string, batchSize = 1800): string[] {
 
 export default function BibleAudioBar() {
   const pathname = usePathname();
-  const isTargetPage = Boolean(
-    pathname &&
-      !pathname.startsWith('/admin') &&
-      pathname.startsWith('/bible')
-  );
+  const isTargetPage = Boolean(pathname && pathname.startsWith('/bible'));
 
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const audioRef = useRef<HTMLAudioElement | null>(null);
