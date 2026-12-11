@@ -64,7 +64,7 @@ export default function AdminQuizManager() {
     try {
       const res = await fetch('/api/admin/visibility', { cache: 'no-store' });
       const data = await res.json();
-      if (data?.hidden) setHidden(data.hidden);
+      if (data?.hidden) { setHidden(data.hidden); window.dispatchEvent(new Event('visibility-updated')); }
     } catch {
       // ignore
     }
@@ -79,7 +79,7 @@ export default function AdminQuizManager() {
         body: JSON.stringify({ key, isHidden: !hidden[key] }),
       });
       const data = await res.json();
-      if (data?.hidden) setHidden(data.hidden);
+      if (data?.hidden) { setHidden(data.hidden); window.dispatchEvent(new Event('visibility-updated')); }
     } finally {
       setSavingVis(null);
     }

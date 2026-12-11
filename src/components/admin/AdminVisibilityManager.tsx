@@ -33,7 +33,7 @@ export default function AdminVisibilityManager() {
     try {
       const res = await fetch(`/api/admin/visibility?t=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
-      if (data?.hidden) setHidden(data.hidden);
+      if (data?.hidden) { setHidden(data.hidden); window.dispatchEvent(new Event('visibility-updated')); }
       if (data?.meta) setMeta(data.meta);
     } catch {
       setStatusMsg({ text: 'Could not load visibility settings.', isError: true });
@@ -60,7 +60,7 @@ export default function AdminVisibilityManager() {
         setStatusMsg({ text: data?.error || 'Action failed. Please check login.', isError: true });
         return;
       }
-      if (data?.hidden) setHidden(data.hidden);
+      if (data?.hidden) { setHidden(data.hidden); window.dispatchEvent(new Event('visibility-updated')); }
       setStatusMsg({
         text: nextHidden
           ? `🙈 "${label}" is now Hidden from public visitors.`
@@ -87,7 +87,7 @@ export default function AdminVisibilityManager() {
         setStatusMsg({ text: data?.error || 'Bulk action failed.', isError: true });
         return;
       }
-      if (data?.hidden) setHidden(data.hidden);
+      if (data?.hidden) { setHidden(data.hidden); window.dispatchEvent(new Event('visibility-updated')); }
       setStatusMsg({
         text:
           action === 'hide_all'
@@ -127,7 +127,7 @@ export default function AdminVisibilityManager() {
         setStatusMsg({ text: data?.error || 'Failed to save changes.', isError: true });
         return;
       }
-      if (data?.hidden) setHidden(data.hidden);
+      if (data?.hidden) { setHidden(data.hidden); window.dispatchEvent(new Event('visibility-updated')); }
       if (data?.meta) setMeta(data.meta);
       setEditingKey(null);
       setStatusMsg({ text: `💾 Saved changes for "${editLabel}".` });
@@ -153,7 +153,7 @@ export default function AdminVisibilityManager() {
         setStatusMsg({ text: data?.error || 'Delete failed.', isError: true });
         return;
       }
-      if (data?.hidden) setHidden(data.hidden);
+      if (data?.hidden) { setHidden(data.hidden); window.dispatchEvent(new Event('visibility-updated')); }
       if (data?.meta) setMeta(data.meta);
       if (editingKey === key) setEditingKey(null);
       setStatusMsg({ text: `🗑️ Reset "${label}" to default.` });

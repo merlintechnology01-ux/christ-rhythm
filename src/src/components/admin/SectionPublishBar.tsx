@@ -14,14 +14,19 @@ export default function SectionPublishBar({
   const [statusMsg, setStatusMsg] = useState('');
 
   useEffect(() => {
-    fetch('/api/admin/visibility', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.hidden && typeof d.hidden[sectionKey] === 'boolean') {
-          setIsHidden(Boolean(d.hidden[sectionKey]));
-        }
-      })
-      .catch(() => {});
+    const load = () => {
+      fetch(`/api/admin/visibility?t=${Date.now()}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.hidden && typeof d.hidden[sectionKey] === 'boolean') {
+            setIsHidden(Boolean(d.hidden[sectionKey]));
+          }
+        })
+        .catch(() => {});
+    };
+    load();
+    window.addEventListener('visibility-updated', load);
+    return () => window.removeEventListener('visibility-updated', load);
   }, [sectionKey]);
 
   const toggle = async (nextHidden: boolean) => {
@@ -40,6 +45,7 @@ export default function SectionPublishBar({
         const updated = Boolean(data.hidden[sectionKey]);
         setIsHidden(updated);
         setStatusMsg(updated ? `${title} is now Hidden from public.` : `${title} is now Published live!`);
+        window.dispatchEvent(new Event('visibility-updated'));
       }
     } catch {
       setStatusMsg('Network error updating status');
