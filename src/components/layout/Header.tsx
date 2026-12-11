@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useSession, signOut } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import BibleAudioBar from '@/components/bible/BibleAudioBar';
+import PraisesEnhanceClient from '@/components/praises/PraisesEnhanceClient';
 
 const LANGUAGES = ['Tamil', 'English', 'Hindi', 'Telugu', 'Malayalam'];
 const BIBLE_LANGUAGES = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'];
@@ -341,6 +342,7 @@ export default function Header() {
       </div>
     </header>
     <BibleAudioBar />
+    <PraisesEnhanceClient />
     </>
   );
 }

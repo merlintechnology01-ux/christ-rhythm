@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { signOut } from 'next-auth/react';
-import VersesPraisesBulkUploader from '@/components/admin/VersesPraisesBulkUploader';
+import AdminRowVisibilityEnhancer from '@/components/admin/AdminRowVisibilityEnhancer';
+import AdminPraisesActions from '@/components/praises/AdminPraisesActions';
 
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/admin' },
@@ -60,7 +61,7 @@ export default function AdminSidebar() {
           Logout
         </button>
       </div>
-      <VersesPraisesBulkUploader />
+      <AdminPraisesActions />
     </aside>
   );
 }
