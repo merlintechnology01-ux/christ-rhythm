@@ -2,6 +2,7 @@
 
 import React, { useId, useState } from 'react';
 import type { StoryArtScene } from '@/lib/kidsStoryArt';
+import { getRealStoryImage } from '@/lib/kidsStoryRealArt';
 
 interface Props {
   scene: StoryArtScene;
@@ -23,16 +24,21 @@ export default function StoryColourCanvas({
   svgRef,
 }: Props) {
   const [customColors, setCustomColors] = useState<Record<string, string>>({});
+  const [imgFailed, setImgFailed] = useState(false);
   const uid = useId().replace(/:/g, '');
+  const resolvedSrc = imageUrl || getRealStoryImage(scene.id);
 
-  if (imageUrl && !coloringMode) {
+  if (resolvedSrc && !coloringMode && !imgFailed) {
     return (
       <div className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-900 shadow-sm">
         <img
-          src={imageUrl}
+          src={resolvedSrc}
           alt={scene.title}
-          className={`w-full object-cover ${
-            hero ? 'h-72 sm:h-96' : compact ? 'h-48' : 'h-72'
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setImgFailed(true)}
+          className={`w-full object-cover object-top ${
+            hero ? 'h-72 sm:h-96' : compact ? 'h-52' : 'h-72'
           }`}
         />
         <div className="absolute bottom-2.5 left-2.5 right-2.5 bg-slate-950/75 backdrop-blur-sm text-white text-xs font-bold px-3.5 py-1.5 rounded-xl truncate">

@@ -121,7 +121,10 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
   const [openStoryId, setOpenStoryId] = useState<number | null>(null);
   const [translatedCache, setTranslatedCache] = useState<Record<string, Record<string, string>>>({});
   const [translating, setTranslating] = useState(false);
+  const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const cacheRef = useRef<Record<string, Record<string, string>>>({});
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const audioStopRef = useRef(false);
 
   useEffect(() => {
     try {
@@ -321,19 +324,72 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
     setStars((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const speakText = (text: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    const codeMap: Record<string, string> = {
-      Tamil: 'ta-IN',
-      Malayalam: 'ml-IN',
-      Telugu: 'te-IN',
-      Hindi: 'hi-IN',
-      English: 'en-US',
-    };
-    u.lang = codeMap[language] || 'en-US';
-    window.speechSynthesis.speak(u);
+  const stopAudio = useCallback(() => {
+    audioStopRef.current = true;
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setAudioState('idle');
+  }, []);
+
+  const speakText = async (text: string) => {
+    if (audioState !== 'idle') {
+      stopAudio();
+      return;
+    }
+    audioStopRef.current = false;
+    setAudioState('loading');
+
+    try {
+      const res = await fetch('/api/kids/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, language }),
+      });
+      const data = await res.json();
+      const chunks: string[] = Array.isArray(data?.chunks) ? data.chunks : [];
+
+      if (chunks.length > 0 && !audioStopRef.current) {
+        setAudioState('playing');
+        for (const src of chunks) {
+          if (audioStopRef.current) break;
+          await new Promise<void>((resolve) => {
+            const audio = new Audio(src);
+            audioRef.current = audio;
+            audio.onended = () => resolve();
+            audio.onerror = () => resolve();
+            audio.play().catch(() => resolve());
+          });
+        }
+        if (!audioStopRef.current) setAudioState('idle');
+        return;
+      }
+    } catch {
+      // fall through to browser speechSynthesis
+    }
+
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window && !audioStopRef.current) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const codeMap: Record<string, string> = {
+        Tamil: 'ta-IN',
+        Malayalam: 'ml-IN',
+        Telugu: 'te-IN',
+        Hindi: 'hi-IN',
+        English: 'en-US',
+      };
+      u.lang = codeMap[language] || 'en-US';
+      u.onend = () => setAudioState('idle');
+      u.onerror = () => setAudioState('idle');
+      setAudioState('playing');
+      window.speechSynthesis.speak(u);
+    } else {
+      setAudioState('idle');
+    }
   };
 
   const getStoryMeta = (s: DbKidsItem, fallbackIdx: number) => {
@@ -628,9 +684,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
               <button
                 type="button"
                 onClick={() => {
-                  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-                    window.speechSynthesis.cancel();
-                  }
+                  stopAudio();
                   setOpenStoryId(null);
                 }}
                 className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-[#06295c] text-xs font-extrabold transition"
@@ -658,9 +712,17 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                   onClick={() =>
                     speakText(`${tr(openStory.title, openStory.language)}. ${tr(openStory.content, openStory.language)}`)
                   }
-                  className="px-3.5 py-1.5 rounded-xl bg-amber-400 text-[#06295c] text-xs font-extrabold hover:bg-amber-300 transition"
+                  className={`px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${
+                    audioState === 'playing'
+                      ? 'bg-rose-500 text-white hover:bg-rose-600'
+                      : 'bg-amber-400 text-[#06295c] hover:bg-amber-300'
+                  }`}
                 >
-                  {ui.listen}
+                  {audioState === 'loading'
+                    ? '⏳ Loading Audio...'
+                    : audioState === 'playing'
+                    ? '⏹️ Stop Audio'
+                    : ui.listen}
                 </button>
               </div>
             </div>
