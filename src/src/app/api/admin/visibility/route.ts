@@ -13,6 +13,9 @@ export const VISIBILITY_KEYS = [
   'daily_verses',
   'quotes',
   'bible',
+  'quiz',
+  'quiz_children',
+  'quiz_adult',
   'kids',
 ] as const;
 

@@ -12,6 +12,9 @@ const SECTIONS = [
   { key: 'daily_verses', label: 'Daily Verses (Daily Manna)', desc: 'Daily Manna menu link & verses' },
   { key: 'quotes', label: 'Quotes Marquee', desc: 'Scrolling Bible quotes marquee on Home Page' },
   { key: 'bible', label: 'Bible & Daily Bible Plans', desc: 'Bible dropdown, 66 books & 365/90-day study plans' },
+  { key: 'quiz', label: 'Bible Quiz (Overall)', desc: 'Quiz dropdown in Header & /quiz page' },
+  { key: 'quiz_children', label: "Children's Bible Quiz", desc: 'Children’s Bible Quiz section' },
+  { key: 'quiz_adult', label: 'Adult Bible Quiz', desc: 'Adult Bible Quiz section' },
   { key: 'kids', label: 'Christ Kids', desc: 'Christ Kids dropdown in Header & /kids zone' },
 ] as const;
 

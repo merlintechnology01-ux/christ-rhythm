@@ -8,12 +8,11 @@ import { useEffect, useState } from 'react';
 const LANGUAGES = ['Tamil', 'English', 'Hindi', 'Telugu', 'Malayalam'];
 const BIBLE_LANGUAGES = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'];
 const KIDS_MENU = [
-  { label: '📖 50 Bible Stories', href: '/kids?tab=stories' },
-  { label: '🎵 50 Kids Songs', href: '/kids?tab=songs' },
-  { label: '⭐ 50 Memory Verses', href: '/kids?tab=verses' },
-  { label: '🎮 50 Bible Quiz', href: '/kids?tab=quiz' },
-  { label: '🧩 50 Puzzle Games', href: '/kids?tab=puzzles' },
-  { label: '🎨 50 Colouring Pages', href: '/kids?tab=colour' },
+  { label: '📖 Bible Stories', href: '/kids?tab=stories' },
+  { label: '🎵 Kids Songs', href: '/kids?tab=songs' },
+  { label: '⭐ Memory Verses', href: '/kids?tab=verses' },
+  { label: '🧩 Puzzle Games', href: '/kids?tab=puzzles' },
+  { label: '🎨 Colouring Pages', href: '/kids?tab=colour' },
 ];
 
 export default function Header() {
@@ -23,6 +22,7 @@ export default function Header() {
   const [query, setQuery] = useState('');
   const [songsOpen, setSongsOpen] = useState(false);
   const [bibleOpen, setBibleOpen] = useState(false);
+  const [quizOpen, setQuizOpen] = useState(false);
   const [kidsOpen, setKidsOpen] = useState(false);
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
 
@@ -156,6 +156,55 @@ export default function Header() {
                   >
                     365 &amp; 90-Day Study Plans
                   </Link>
+                </div>
+              )}
+            </div>
+          )}
+
+          {!hidden.quiz && (
+            <div
+              className="relative"
+              onMouseEnter={() => setQuizOpen(true)}
+              onMouseLeave={() => setQuizOpen(false)}
+            >
+              <Link
+                href="/quiz"
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
+                  pathname?.startsWith('/quiz')
+                    ? 'border-[#06295c] text-[#06295c]'
+                    : 'border-transparent hover:text-[#06295c]'
+                }`}
+              >
+                <span>Quiz</span>
+                <span className="text-[10px]">▼</span>
+              </Link>
+              {quizOpen && (
+                <div className="absolute left-0 top-full w-56 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
+                  <Link
+                    href="/quiz"
+                    onClick={() => setQuizOpen(false)}
+                    className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
+                  >
+                    All Bible Quiz
+                  </Link>
+                  {!hidden.quiz_children && (
+                    <Link
+                      href="/quiz?type=children"
+                      onClick={() => setQuizOpen(false)}
+                      className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                    >
+                      🧒 Children&apos;s Bible Quiz
+                    </Link>
+                  )}
+                  {!hidden.quiz_adult && (
+                    <Link
+                      href="/quiz?type=adult"
+                      onClick={() => setQuizOpen(false)}
+                      className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                    >
+                      🧑 Adult Bible Quiz
+                    </Link>
+                  )}
                 </div>
               )}
             </div>

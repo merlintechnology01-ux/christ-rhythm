@@ -30,6 +30,7 @@ export default function AdminSidebar() {
     { label: 'Daily Verses', href: '/admin/verses', key: 'daily_verses' },
     { label: 'Quotes Marquee', href: '/admin/quotes', key: 'quotes' },
     { label: 'Bible & Plans', href: '/admin/bible', key: 'bible' },
+    { label: 'Bible Quiz', href: '/admin/quiz', key: 'quiz' },
     { label: 'Christ Kids', href: '/admin/kids', key: 'kids' },
     { label: 'Users', href: '/admin/users', key: '' },
     { label: 'Corrections', href: '/admin/corrections', key: '' },
