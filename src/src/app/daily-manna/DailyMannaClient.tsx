@@ -209,7 +209,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-[#f5ad42]">Daily Manna</p>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Verses &amp; Verse Images
+              Daily Manna Makeover
             </h1>
           </div>
           <div className="flex items-center gap-2">
@@ -230,7 +230,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
                   tab === 'image' ? 'bg-[#3b2a82] text-white' : subText
                 }`}
               >
-                🖼️ Verse Image Maker
+                🖼️ Daily Manna Makeover
               </button>
             </div>
 
@@ -258,7 +258,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
             onClick={() => setTab('image')}
             className="inline-flex items-center gap-2 rounded-xl bg-[#3b2a82] hover:bg-[#4c37a3] px-5 py-2.5 text-sm font-bold text-white transition"
           >
-            🖼️ Make an image of this verse
+            🖼️ Open in Daily Manna Makeover
           </button>
         </div>
 
