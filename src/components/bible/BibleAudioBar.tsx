@@ -22,77 +22,98 @@ function detectLanguageFromText(text: string): Lang {
 }
 
 const SKIP_UI_RE =
-  /365\s*day|90\s*day|66\s*book|switch\s*book|holy\s*bible|old\s*testament|new\s*testament|tamil\s*bible|english\s*bible|malayalam\s*bible|telugu\s*bible|hindi\s*bible|daily\s*bible\s*plan|select\s*book|all\s*books|ஆதியாகமம்.*யாத்திராகமம்|genesis.*exodus/i;
+  /365\s*day|90\s*day|66\s*book|switch\s*book|holy\s*bible|old\s*testament|new\s*testament|tamil\s*bible|english\s*bible|malayalam\s*bible|telugu\s*bible|hindi\s*bible|daily\s*bible\s*plan|select\s*book|all\s*books|previous|next\s*chapter|search\s*a\s*word/i;
 
-const BOOK_NAME_ONLY_RE =
-  /^\d{1,3}[\s.:)]*(ஆதியாகமம்|யாத்திராகமம்|லேவியராகமம்|எண்ணாகமம்|உபாகமம்|யோசுவா|நியாயாதிபதிகள்|ரூத்|சாமுவேல்|இராஜாக்கள்|நாளாகமம்|எஸ்றா|நெகேமியா|எஸ்தர்|யோபு|சங்கீதம்|நீதிமொழிகள்|பிரசங்கி|உன்னதப்பாட்டு|ஏசாயா|எரேமியா|புலம்பல்|எசேக்கியேல்|தானியேல்|மத்தேயு|மாற்கு|லூக்கா|யோவான்|அப்போஸ்தலர்|ரோமர்|கொரிந்தியர்|கலாத்தியர்|எபேசியர்|பிலிப்பியர்|கொலோசெயர்|தெசலோனிக்கேயர்|தீமோத்தேயு|தீத்து|பிலேமோன்|எபிரெயர்|யாக்கோபு|பேதுரு|யூதா|வெளிப்படுத்தின|Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Isaiah|Jeremiah|Ezekiel|Daniel|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Hebrews|James|Peter|Jude|Revelation)(\s*\d{1,3})?$/i;
+// Book-name tokens across all 5 languages — if a container lists 3+ of these, it's a BOOK LIST, NOT verses!
+const BOOK_TOKENS = [
+  'ஆதியாகமம்', 'யாத்திராகமம்', 'லேவியராகமம்', 'எண்ணாகமம்', 'உபாகமம்', 'யோசுவா', 'நியாயாதிபதிகள்',
+  'Genesis', 'Exodus', 'Leviticus', 'Numbers', 'Deuteronomy', 'Joshua', 'Judges',
+  'उत्पत्ति', 'निर्गमन', 'लैव्यव्यवस्था', 'गिनती', 'व्यवस्थाविवरण',
+  'ఉత్పత్తి', 'ఆదికాండము', 'నిర్గమకాండము', 'లేవీయకాండము', 'సంఖ్యాకాండము',
+  'ഉല്പത്തി', 'പുറപ്പാട്', 'ലേവ്യപുസ്തകം', 'സംഖ്യാപുസ്തകം', 'ആവർത്തനപുസ്തകം',
+];
 
 function getCleanText(el: Element): string {
   return (el.textContent || '').replace(/\s+/g, ' ').trim();
 }
 
-function isRealVerseText(t: string): boolean {
-  if (!t || t.length < 28) return false;
-  if (SKIP_UI_RE.test(t)) return false;
-  if (BOOK_NAME_ONLY_RE.test(t)) return false;
-  // Must start with verse number AND contain at least 4 words
-  const body = t.replace(/^\d{1,3}[\s.:)]+/, '').trim();
-  const words = body.split(/\s+/).filter(Boolean);
-  return /^\d{1,3}[\s.:)]+/.test(t) && words.length >= 4 && body.length >= 22;
+function looksLikeBookList(text: string): boolean {
+  let hits = 0;
+  for (const tok of BOOK_TOKENS) {
+    if (text.includes(tok)) {
+      hits++;
+      if (hits >= 3) return true;
+    }
+  }
+  return false;
 }
 
-function extractOnlyVerses(): string {
-  const candidates = Array.from(document.querySelectorAll<HTMLElement>('div, section, article, ul, ol'));
+function isRealVerseLine(text: string): boolean {
+  if (!text || text.length < 24) return false;
+  if (SKIP_UI_RE.test(text)) return false;
+  if (looksLikeBookList(text)) return false;
+  if (!/^\d{1,3}[\s.:)]+/.test(text)) return false;
+  const body = text.replace(/^\d{1,3}[\s.:)]+/, '').trim();
+  const words = body.split(/\s+/).filter(Boolean);
+  return body.length >= 18 && words.length >= 3;
+}
+
+function extractOnlyChapterVerses(): string {
+  const containers = Array.from(document.querySelectorAll<HTMLElement>('div, section, article, ul, ol'));
   let bestLines: string[] = [];
   let bestScore = 0;
 
-  for (const container of candidates) {
-    if (container.closest('header, nav, footer, aside, [data-cr-audio-bar]')) continue;
-    const children = Array.from(container.children);
-    if (children.length < 2) continue;
+  for (const box of containers) {
+    if (box.closest('header, nav, footer, aside, select, [role="menu"], [role="listbox"], [data-cr-audio-bar]')) {
+      continue;
+    }
+    const fullText = getCleanText(box);
+    // Hard-skip any book list container in ANY of the 5 languages!
+    if (looksLikeBookList(fullText)) continue;
+
+    const children = Array.from(box.children);
+    if (children.length < 1) continue;
 
     const lines: string[] = [];
     let hasVerse1 = false;
     let totalChars = 0;
 
     for (const ch of children) {
-      if (ch.matches('h1, h2, h3, button, select, option')) continue;
+      if (ch.matches('h1, h2, h3, h4, button, select, option, nav, aside')) continue;
       const t = getCleanText(ch);
-      if (!isRealVerseText(t)) continue;
+      if (!isRealVerseLine(t)) continue;
       if (/^1[\s.:)]+/.test(t)) hasVerse1 = true;
       lines.push(t);
       totalChars += t.length;
     }
 
-    // Score strongly by total verse text length so a real chapter always beats a 66-book list
-    const score = totalChars + (hasVerse1 ? 500 : 0);
-    if (lines.length >= 2 && score > bestScore) {
+    if (lines.length === 0) continue;
+    const score = totalChars + (hasVerse1 ? 800 : 0);
+    if (score > bestScore) {
       bestScore = score;
       bestLines = lines;
     }
   }
 
-  if (bestLines.length > 0) {
-    return bestLines.join('. ');
-  }
-
-  // Fallback: scan individual leaf elements for real numbered verses
-  const fallback: string[] = [];
-  const seen = new Set<string>();
-  const allEls = Array.from(document.querySelectorAll<HTMLElement>('p, li, div'));
-  for (const el of allEls) {
-    if (el.closest('header, nav, footer, aside, button, select, [data-cr-audio-bar]')) continue;
-    if (el.querySelector('p, li, div')) continue;
-    const t = getCleanText(el);
-    if (!seen.has(t) && isRealVerseText(t)) {
-      seen.add(t);
-      fallback.push(t);
+  // Fallback: direct scan of leaf elements (still strictly ignoring book lists!)
+  if (bestLines.length === 0) {
+    const seen = new Set<string>();
+    const allEls = Array.from(document.querySelectorAll<HTMLElement>('p, li, div'));
+    for (const el of allEls) {
+      if (el.closest('header, nav, footer, aside, button, select, [role="menu"], [data-cr-audio-bar]')) continue;
+      if (el.querySelector('p, li, div')) continue;
+      const t = getCleanText(el);
+      if (!seen.has(t) && isRealVerseLine(t)) {
+        seen.add(t);
+        bestLines.push(t);
+      }
     }
   }
-  return fallback.join('. ');
+
+  return bestLines.join('. ');
 }
 
-function splitIntoBatches(text: string, batchSize = 1600): string[] {
+function splitIntoBatches(text: string, batchSize = 1500): string[] {
   const batches: string[] = [];
   let remaining = text.trim();
   while (remaining.length > 0) {
@@ -115,6 +136,7 @@ export default function BibleAudioBar() {
 
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
   const [mountNode, setMountNode] = useState<HTMLElement | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string>('');
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopRef = useRef(false);
 
@@ -141,6 +163,7 @@ export default function BibleAudioBar() {
       audioRef.current = null;
     }
     setAudioState('idle');
+    setStatusMsg('');
   }, []);
 
   useEffect(() => {
@@ -184,20 +207,20 @@ export default function BibleAudioBar() {
   }, [pathname, isTargetPage, stopAudio]);
 
   const handlePlay = async () => {
-    // Hard-stop ANY previous playback immediately before starting a new one
     stopAudio();
     const myPlayId = (typeof window !== 'undefined' ? window.__crBiblePlayId : 0) || 1;
     stopRef.current = false;
 
-    const versesText = extractOnlyVerses();
+    const versesText = extractOnlyChapterVerses();
     if (!versesText) {
-      setAudioState('idle');
+      setStatusMsg('No verses found on screen');
+      setTimeout(() => setStatusMsg(''), 2500);
       return;
     }
 
     const activeLang = detectLanguageFromText(versesText.slice(0, 1000));
     setAudioState('loading');
-    const batches = splitIntoBatches(versesText, 1600);
+    const batches = splitIntoBatches(versesText, 1500);
 
     try {
       for (const batch of batches) {
@@ -290,6 +313,7 @@ export default function BibleAudioBar() {
       >
         ⏹️ Stop
       </button>
+      {statusMsg && <span className="text-[10px] text-amber-200">{statusMsg}</span>}
     </span>,
     mountNode
   );
