@@ -6,14 +6,14 @@ import { usePathname, useRouter } from 'next/navigation';
 
 const PILL_ROWS = [
   [
-    { en: 'Bible in a year', sub: 'வாசிப்புத் திட்டம்', href: '/bible/plans' },
+    { en: 'Bible in a year', sub: 'வாசிப்புத் திட்டம்', href: '/bible-plan' },
     { en: 'Bible games', sub: 'விளையாட்டுகள்', href: '/kids?tab=puzzles' },
     { en: 'Daily Bible quiz', sub: 'வினா', href: '/quiz' },
-    { en: "Today’s verse", sub: 'இன்றைய வசனம்', href: '/verses' },
+    { en: "Today’s verse", sub: 'இன்றைய வசனம்', href: '/daily-manna' },
   ],
   [
-    { en: 'Verse images', sub: 'வசன படம்', href: '/kids?tab=colour' },
-    { en: 'Bible verses by topic', sub: 'வசனங்கள்', href: '/verses' },
+    { en: 'Verse images', sub: 'வசன படம்', href: '/verse-image' },
+    { en: 'Bible verses by topic', sub: 'வசனங்கள்', href: '/daily-manna' },
     { en: 'Daily Devotion', sub: 'தியானம்', href: '/devotion' },
     { en: '1000 praises', sub: 'ஸ்தோத்திர பலிகள்', href: '/praises' },
   ],
@@ -36,7 +36,7 @@ export default function BibleHeroShortcuts() {
   const router = useRouter();
   const [query, setQuery] = useState('');
 
-  if (pathname !== '/bible') return null;
+  if (pathname?.replace(/\/$/, '') !== '/bible') return null;
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
