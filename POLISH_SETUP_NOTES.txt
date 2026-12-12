@@ -1,0 +1,10 @@
+Christ Rhythm — Polish 4 (Dark Theme CSS Tokens)
+------------------------------------------------
+1. Add this line at the top of src/app/globals.css:
+   @import "./christ-rhythm-dark.css";
+
+2. Optional — To show Seasonal Collections on Home (from polish-2-seasonal-collections.zip):
+   In src/app/page.tsx, import and place <SeasonalCollections /> right below <HomeHeroDark />.
+
+3. Optional — To show Mobile Bottom Bar (from polish-3-mobile-bottom-nav.zip):
+   In src/app/layout.tsx, import and place <MobileBottomNav /> right before </body>.

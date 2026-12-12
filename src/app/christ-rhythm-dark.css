@@ -1,0 +1,47 @@
+/* Christ Rhythm — Unified Dark Theme Polish (inspired by thuthi.in) */
+:root {
+  --cr-bg: #111214;
+  --cr-surface: #18191b;
+  --cr-surface-hover: #1e2024;
+  --cr-border: rgba(51, 65, 85, 0.7);
+  --cr-amber: #f5ad42;
+  --cr-amber-soft: #f5b041;
+  --cr-indigo: #342f92;
+}
+
+.cr-dark-card {
+  background-color: var(--cr-surface);
+  border: 1px solid var(--cr-border);
+  border-radius: 1rem;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.cr-dark-card:hover {
+  border-color: rgba(245, 173, 66, 0.65);
+  background-color: var(--cr-surface-hover);
+}
+
+.cr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: 9999px;
+  background-color: var(--cr-surface);
+  border: 1px solid var(--cr-border);
+  padding: 0.45rem 0.95rem;
+  font-weight: 700;
+  color: #f8fafc;
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.cr-pill:hover {
+  border-color: var(--cr-amber);
+}
+
+.cr-hero-gradient {
+  background: linear-gradient(180deg, #111214 0%, #18191b 55%, #111214 100%);
+}
+
+.cr-bible-gradient {
+  background: linear-gradient(180deg, #2b3088 0%, #342f92 50%, #3f2a99 100%);
+}
