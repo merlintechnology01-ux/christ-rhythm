@@ -1,55 +1,76 @@
 import Link from 'next/link';
 
-const DEFAULT_ARTISTS = [
-  { name: 'Tamil Christian Keerthanai', slug: 'tamil-christian-keerthanai', image: '' },
-  { name: 'Tamil Christian Pamalai', slug: 'tamil-christian-pamalai', image: '' },
-  { name: 'Fr. S.J. Berchmans', slug: 'fr-s-j-berchmans', image: '' },
-  { name: 'D.G.S Dhinakaran', slug: 'd-g-s-dhinakaran', image: '' },
-  { name: 'Sarah Navaroji', slug: 'sarah-navaroji', image: '' },
-  { name: 'Moses Rajasekar', slug: 'moses-rajasekar', image: '' },
-  { name: 'John Jebaraj', slug: 'john-jebaraj', image: '' },
-  { name: 'Reegan Gomez', slug: 'reegan-gomez', image: '' },
+interface ArtistItem {
+  id: number | string;
+  name: string;
+  slug: string;
+}
+
+const BADGE_COLORS = [
+  'bg-[#7e22ce]',
+  'bg-[#6d28d9]',
+  'bg-[#3730a3]',
+  'bg-[#115e59]',
+  'bg-[#78350f]',
+  'bg-[#1e3a8a]',
+  'bg-[#0f766e]',
 ];
 
-export default function FeaturedArtistsGrid({ artists }: { artists: any[] }) {
-  const list = artists.length >= 4 ? artists.slice(0, 8) : DEFAULT_ARTISTS;
+function getInitial(name: string): string {
+  const clean = (name || 'A').trim();
+  return clean.charAt(0).toUpperCase();
+}
+
+export default function FeaturedArtistsGrid({ artists }: { artists: ArtistItem[] }) {
+  if (!artists || artists.length === 0) return null;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 w-full">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-extrabold text-[#06295c]">Worship Leaders &amp; Collections</h2>
-        <Link href="/artists" className="text-xs font-bold text-blue-600 hover:underline">
-          View All &rarr;
-        </Link>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {list.map((artist) => (
-          <div
-            key={artist.slug}
-            className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col items-center text-center hover:shadow-md transition"
-          >
-            <div className="w-28 h-28 rounded-full border-2 border-blue-400 bg-gradient-to-br from-[#06295c] to-blue-800 text-[#f8c146] flex items-center justify-center text-2xl font-extrabold overflow-hidden mb-4">
-              {artist.image ? (
-                <img src={artist.image} alt={artist.name} className="w-full h-full object-cover" />
-              ) : (
-                artist.name
-                  .split(' ')
-                  .slice(0, 2)
-                  .map((w: string) => w[0])
-                  .join('')
-              )}
-            </div>
-            <h3 className="font-bold text-[#06295c] text-base">{artist.name}</h3>
-            <p className="text-xs text-blue-600 mt-1 mb-4">Song Lyrics</p>
-            <Link
-              href={`/artist/${artist.slug}`}
-              className="px-5 py-2 rounded-full bg-blue-600 text-white text-xs font-bold hover:bg-blue-700 transition"
-            >
-              View Profile
-            </Link>
+    <section className="w-full bg-[#0f1115] border-t border-slate-800/70 py-10 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-6xl mx-auto space-y-5">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#f5ad42]">
+              Singers &amp; Composers
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mt-0.5">
+              Top artists
+            </h2>
+            <svg className="mt-1.5 h-2 w-12 text-[#f5ad42]" viewBox="0 0 48 8" fill="none">
+              <path
+                d="M1 4c3-4 6 4 9 0s6 4 9 0 6 4 9 0 6 4 9 0 6 4 9 0"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </svg>
           </div>
-        ))}
+          <Link
+            href="/artists"
+            className="text-xs sm:text-sm font-bold text-slate-300 hover:text-[#f5ad42] underline underline-offset-4 transition whitespace-nowrap"
+          >
+            All artists
+          </Link>
+        </div>
+
+        <div className="flex flex-wrap gap-2.5">
+          {artists.map((artist, idx) => {
+            const color = BADGE_COLORS[idx % BADGE_COLORS.length];
+            return (
+              <Link
+                key={artist.id}
+                href={`/artists/${artist.slug}`}
+                className="inline-flex items-center gap-2.5 rounded-full bg-[#171a21] border border-slate-800 hover:border-[#f5ad42]/80 pl-1.5 pr-4 py-1.5 text-xs sm:text-sm font-bold text-white transition"
+              >
+                <span
+                  className={`inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-extrabold text-white shrink-0 ${color}`}
+                >
+                  {getInitial(artist.name)}
+                </span>
+                <span className="whitespace-nowrap">{artist.name}</span>
+              </Link>
+            );
+          })}
+        </div>
       </div>
     </section>
   );

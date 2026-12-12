@@ -39,7 +39,7 @@ export default async function AdminOverviewPage() {
     { icon: '📚', title: 'Bible Hub & Presenter', desc: 'Manage 66 books hub, plans & church present mode', href: '/admin/bible-hub' },
     { icon: '✨', title: 'Daily Devotion', desc: 'Edit Devotion, கவிதை, கதை & விளக்கவுரைகள்', href: '/admin/devotion' },
     { icon: '📽️', title: 'PPT Presenter', desc: 'Manage church song projection slides', href: '/admin/ppt-presenter' },
-    { icon: '🎤', title: 'Artists & Logos', desc: 'Upload 400×400 square artist photos', href: '/admin/artists' },
+    { icon: '🎤', title: 'Top Artists', desc: 'Manage Singers & Composers list (letter badge pills)', href: '/admin/artists' },
     { icon: '🧒', title: 'Christ Kids', desc: 'Stories, memory verses, puzzles & colouring', href: '/admin/kids' },
     { icon: '❓', title: 'Bible Quiz', desc: 'Children & Adult quiz management', href: '/admin/quiz' },
   ];
