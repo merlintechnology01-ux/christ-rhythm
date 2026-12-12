@@ -1,0 +1,8 @@
+Christ Rhythm — Day & Night Mode Toggle
+---------------------------------------
+1. Add this line at the top of src/app/globals.css:
+   @import "./theme-mode.css";
+
+2. In src/app/layout.tsx (or any page), import and render:
+   import ThemeToggle from '@/components/layout/ThemeToggle';
+   <ThemeToggle />
