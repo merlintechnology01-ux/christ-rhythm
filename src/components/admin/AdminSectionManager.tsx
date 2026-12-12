@@ -19,7 +19,7 @@ const SECTIONS: SectionItem[] = [
   { key: 'quiz', title: 'Quiz', desc: 'Children & Adult Bible quiz questions', editHref: '/admin/quiz', publicHref: '/quiz', canHide: true },
   { key: 'kids', title: 'Christ Kids', desc: 'Stories, Kids Songs, Memory Verses, Puzzles & Colouring', editHref: '/admin/kids', publicHref: '/kids', canHide: true },
   { key: 'praises', title: '1000 Praises', desc: 'Clean single-line praises with Publish / Hide / Edit / Delete', editHref: '/admin/praises', publicHref: '/praises', canHide: true },
-  { key: 'daily_verses', title: 'Daily Manna (Verses)', desc: 'Daily verses & Excel/CSV bulk upload', editHref: '/admin/verses', publicHref: '/daily-manna', canHide: true },
+  { key: 'daily_verses', title: 'Daily Manna (Verses)', desc: 'Daily verses & Excel/CSV bulk upload', editHref: '/admin/daily-manna', publicHref: '/daily-manna', canHide: true },
   { key: 'verse_images', title: 'Verse Images', desc: 'Day & Night Verse Image Maker (PNG download)', editHref: '/admin/verse-images', publicHref: '/verse-image', canHide: true },
   { key: 'devotion', title: 'Daily Devotion', desc: 'Devotion, கவிதை, சுருக்கமான கதை & விளக்கவுரைகள்', editHref: '/admin/devotion', publicHref: '/devotion', canHide: true },
   { key: 'artists', title: 'Top Artists', desc: 'Singers & Composers (letter badge pills)', editHref: '/admin/artists', publicHref: '/artists', canHide: true },
