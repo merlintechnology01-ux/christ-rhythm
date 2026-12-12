@@ -6,97 +6,93 @@ import { usePathname } from 'next/navigation';
 
 type Lang = 'Tamil' | 'Malayalam' | 'Telugu' | 'Hindi' | 'English';
 
+declare global {
+  interface Window {
+    __crBibleAudio?: HTMLAudioElement | null;
+    __crBiblePlayId?: number;
+  }
+}
+
 function detectLanguageFromText(text: string): Lang {
-  if (/[\u0B80-\u0BFF]/.test(text)) return 'Tamil';
-  if (/[\u0D00-\u0D7F]/.test(text)) return 'Malayalam';
-  if (/[\u0C00-\u0C7F]/.test(text)) return 'Telugu';
-  if (/[\u0900-\u097F]/.test(text)) return 'Hindi';
+  if (/[஀-௿]/.test(text)) return 'Tamil';
+  if (/[ഀ-ൿ]/.test(text)) return 'Malayalam';
+  if (/[ఀ-౿]/.test(text)) return 'Telugu';
+  if (/[ऀ-ॿ]/.test(text)) return 'Hindi';
   return 'English';
 }
 
 const SKIP_UI_RE =
-  /365\s*day|90\s*day|66\s*book|switch\s*book|holy\s*bible|old\s*testament|new\s*testament|tamil\s*bible|english\s*bible|malayalam\s*bible|telugu\s*bible|hindi\s*bible|daily\s*bible\s*plan|select\s*book|all\s*books/i;
+  /365\s*day|90\s*day|66\s*book|switch\s*book|holy\s*bible|old\s*testament|new\s*testament|tamil\s*bible|english\s*bible|malayalam\s*bible|telugu\s*bible|hindi\s*bible|daily\s*bible\s*plan|select\s*book|all\s*books|ஆதியாகமம்.*யாத்திராகமம்|genesis.*exodus/i;
+
+const BOOK_NAME_ONLY_RE =
+  /^\d{1,3}[\s.:)]*(ஆதியாகமம்|யாத்திராகமம்|லேவியராகமம்|எண்ணாகமம்|உபாகமம்|யோசுவா|நியாயாதிபதிகள்|ரூத்|சாமுவேல்|இராஜாக்கள்|நாளாகமம்|எஸ்றா|நெகேமியா|எஸ்தர்|யோபு|சங்கீதம்|நீதிமொழிகள்|பிரசங்கி|உன்னதப்பாட்டு|ஏசாயா|எரேமியா|புலம்பல்|எசேக்கியேல்|தானியேல்|மத்தேயு|மாற்கு|லூக்கா|யோவான்|அப்போஸ்தலர்|ரோமர்|கொரிந்தியர்|கலாத்தியர்|எபேசியர்|பிலிப்பியர்|கொலோசெயர்|தெசலோனிக்கேயர்|தீமோத்தேயு|தீத்து|பிலேமோன்|எபிரெயர்|யாக்கோபு|பேதுரு|யூதா|வெளிப்படுத்தின|Genesis|Exodus|Leviticus|Numbers|Deuteronomy|Joshua|Judges|Ruth|Samuel|Kings|Chronicles|Ezra|Nehemiah|Esther|Job|Psalms?|Proverbs|Ecclesiastes|Isaiah|Jeremiah|Ezekiel|Daniel|Matthew|Mark|Luke|John|Acts|Romans|Corinthians|Galatians|Ephesians|Philippians|Colossians|Hebrews|James|Peter|Jude|Revelation)(\s*\d{1,3})?$/i;
 
 function getCleanText(el: Element): string {
   return (el.textContent || '').replace(/\s+/g, ' ').trim();
 }
 
-function findVersesContainer(): HTMLElement | null {
+function isRealVerseText(t: string): boolean {
+  if (!t || t.length < 28) return false;
+  if (SKIP_UI_RE.test(t)) return false;
+  if (BOOK_NAME_ONLY_RE.test(t)) return false;
+  // Must start with verse number AND contain at least 4 words
+  const body = t.replace(/^\d{1,3}[\s.:)]+/, '').trim();
+  const words = body.split(/\s+/).filter(Boolean);
+  return /^\d{1,3}[\s.:)]+/.test(t) && words.length >= 4 && body.length >= 22;
+}
+
+function extractOnlyVerses(): string {
   const candidates = Array.from(document.querySelectorAll<HTMLElement>('div, section, article, ul, ol'));
-  let best: HTMLElement | null = null;
+  let bestLines: string[] = [];
   let bestScore = 0;
 
   for (const container of candidates) {
     if (container.closest('header, nav, footer, aside, [data-cr-audio-bar]')) continue;
     const children = Array.from(container.children);
-    if (children.length < 3) continue;
+    if (children.length < 2) continue;
 
+    const lines: string[] = [];
     let hasVerse1 = false;
-    let hasVerse2 = false;
-    let verseCount = 0;
+    let totalChars = 0;
 
     for (const ch of children) {
+      if (ch.matches('h1, h2, h3, button, select, option')) continue;
       const t = getCleanText(ch);
-      if (!t || SKIP_UI_RE.test(t)) continue;
-      if (/^1[\s.:)]+\S{5,}/.test(t)) hasVerse1 = true;
-      if (/^2[\s.:)]+\S{5,}/.test(t)) hasVerse2 = true;
-      if (/^\d{1,3}[\s.:)]+\S{5,}/.test(t)) verseCount++;
+      if (!isRealVerseText(t)) continue;
+      if (/^1[\s.:)]+/.test(t)) hasVerse1 = true;
+      lines.push(t);
+      totalChars += t.length;
     }
 
-    if (hasVerse1 && hasVerse2 && verseCount > bestScore) {
-      bestScore = verseCount;
-      best = container;
+    // Score strongly by total verse text length so a real chapter always beats a 66-book list
+    const score = totalChars + (hasVerse1 ? 500 : 0);
+    if (lines.length >= 2 && score > bestScore) {
+      bestScore = score;
+      bestLines = lines;
     }
   }
-  return best;
-}
 
-function extractChapterAndVerses(): string {
-  const container = findVersesContainer();
-  if (container) {
-    const lines: string[] = [];
-
-    // Find chapter heading just above or inside the same card as the verses container
-    const card = container.parentElement;
-    if (card) {
-      const heading = Array.from(card.querySelectorAll('h1, h2, h3')).find((h) => {
-        const t = getCleanText(h);
-        return t.length > 1 && t.length < 80 && !SKIP_UI_RE.test(t);
-      });
-      if (heading) {
-        lines.push(getCleanText(heading));
-      }
-    }
-
-    for (const ch of Array.from(container.children)) {
-      const t = getCleanText(ch);
-      if (!t || SKIP_UI_RE.test(t)) continue;
-      if (/^\d{1,3}[\s.:)]+\S+/.test(t)) {
-        lines.push(t);
-      }
-    }
-
-    if (lines.length > 0) return lines.join('. ');
+  if (bestLines.length > 0) {
+    return bestLines.join('. ');
   }
 
-  // Fallback: collect numbered verse elements anywhere outside nav/header/aside/buttons
-  const fallbackLines: string[] = [];
+  // Fallback: scan individual leaf elements for real numbered verses
+  const fallback: string[] = [];
   const seen = new Set<string>();
   const allEls = Array.from(document.querySelectorAll<HTMLElement>('p, li, div'));
   for (const el of allEls) {
-    if (el.closest('header, nav, footer, aside, button, [data-cr-audio-bar]')) continue;
+    if (el.closest('header, nav, footer, aside, button, select, [data-cr-audio-bar]')) continue;
     if (el.querySelector('p, li, div')) continue;
     const t = getCleanText(el);
-    if (!t || t.length < 15 || seen.has(t) || SKIP_UI_RE.test(t)) continue;
-    if (/^\d{1,3}[\s.:)]+\S{5,}/.test(t)) {
+    if (!seen.has(t) && isRealVerseText(t)) {
       seen.add(t);
-      fallbackLines.push(t);
+      fallback.push(t);
     }
   }
-  return fallbackLines.join('. ');
+  return fallback.join('. ');
 }
 
-function splitIntoBatches(text: string, batchSize = 1800): string[] {
+function splitIntoBatches(text: string, batchSize = 1600): string[] {
   const batches: string[] = [];
   let remaining = text.trim();
   while (remaining.length > 0) {
@@ -124,12 +120,25 @@ export default function BibleAudioBar() {
 
   const stopAudio = useCallback(() => {
     stopRef.current = true;
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current = null;
+    if (typeof window !== 'undefined') {
+      window.__crBiblePlayId = (window.__crBiblePlayId || 0) + 1;
+      if (window.__crBibleAudio) {
+        try {
+          window.__crBibleAudio.pause();
+          window.__crBibleAudio.src = '';
+        } catch {}
+        window.__crBibleAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
     }
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.src = '';
+      } catch {}
+      audioRef.current = null;
     }
     setAudioState('idle');
   }, []);
@@ -142,7 +151,6 @@ export default function BibleAudioBar() {
     let slot: HTMLElement | null = null;
 
     const placeBesideHindiBible = () => {
-      // Search anywhere outside header/nav/footer for the "Hindi Bible" button
       const hindiBtn = Array.from(document.querySelectorAll<HTMLElement>('button, a')).find(
         (el) =>
           !el.closest('header, nav, footer, [data-cr-audio-bar]') &&
@@ -158,21 +166,6 @@ export default function BibleAudioBar() {
         }
         if (slot.parentElement !== langRow) {
           langRow.appendChild(slot);
-          setMountNode(slot);
-        }
-        return;
-      }
-
-      // Fallback: place right above the verses container
-      const versesBox = findVersesContainer();
-      if (versesBox && versesBox.parentElement) {
-        if (!slot) {
-          slot = document.createElement('div');
-          slot.setAttribute('data-cr-audio-slot', '1');
-          slot.className = 'mb-3';
-        }
-        if (slot.parentElement !== versesBox.parentElement) {
-          versesBox.parentElement.insertBefore(slot, versesBox);
           setMountNode(slot);
         }
       }
@@ -191,19 +184,24 @@ export default function BibleAudioBar() {
   }, [pathname, isTargetPage, stopAudio]);
 
   const handlePlay = async () => {
+    // Hard-stop ANY previous playback immediately before starting a new one
     stopAudio();
+    const myPlayId = (typeof window !== 'undefined' ? window.__crBiblePlayId : 0) || 1;
     stopRef.current = false;
 
-    const versesText = extractChapterAndVerses();
-    if (!versesText) return;
+    const versesText = extractOnlyVerses();
+    if (!versesText) {
+      setAudioState('idle');
+      return;
+    }
 
     const activeLang = detectLanguageFromText(versesText.slice(0, 1000));
     setAudioState('loading');
-    const batches = splitIntoBatches(versesText, 1800);
+    const batches = splitIntoBatches(versesText, 1600);
 
     try {
       for (const batch of batches) {
-        if (stopRef.current) break;
+        if (stopRef.current || window.__crBiblePlayId !== myPlayId) break;
         const res = await fetch('/api/bible/tts', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -212,14 +210,16 @@ export default function BibleAudioBar() {
         const data = await res.json();
         const chunks: string[] = Array.isArray(data?.chunks) ? data.chunks : [];
 
+        if (stopRef.current || window.__crBiblePlayId !== myPlayId) break;
         if (chunks.length === 0) continue;
-        if (!stopRef.current) setAudioState('playing');
+        setAudioState('playing');
 
         for (const src of chunks) {
-          if (stopRef.current) break;
+          if (stopRef.current || window.__crBiblePlayId !== myPlayId) break;
           await new Promise<void>((resolve) => {
             const audio = new Audio(src);
             audioRef.current = audio;
+            window.__crBibleAudio = audio;
             audio.onended = () => resolve();
             audio.onerror = () => resolve();
             audio.play().catch(() => resolve());
@@ -227,7 +227,12 @@ export default function BibleAudioBar() {
         }
       }
     } catch {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window && !stopRef.current) {
+      if (
+        typeof window !== 'undefined' &&
+        'speechSynthesis' in window &&
+        !stopRef.current &&
+        window.__crBiblePlayId === myPlayId
+      ) {
         const u = new SpeechSynthesisUtterance(versesText.slice(0, 3000));
         const codeMap: Record<Lang, string> = {
           Tamil: 'ta-IN',
@@ -244,7 +249,9 @@ export default function BibleAudioBar() {
         return;
       }
     } finally {
-      if (!stopRef.current) setAudioState('idle');
+      if (typeof window !== 'undefined' && window.__crBiblePlayId === myPlayId) {
+        setAudioState('idle');
+      }
     }
   };
 
@@ -255,9 +262,7 @@ export default function BibleAudioBar() {
       data-cr-audio-bar="1"
       className="inline-flex items-center gap-2 rounded-full bg-[#06295c] text-white px-3 py-1.5 shadow-sm border border-blue-800"
     >
-      <span className="text-xs font-extrabold text-amber-300">
-        🎧 Audio
-      </span>
+      <span className="text-xs font-extrabold text-amber-300">🎧 Audio</span>
       <button
         type="button"
         onClick={handlePlay}
