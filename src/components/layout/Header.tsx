@@ -6,6 +6,7 @@ import { useSession, signOut } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import BibleAudioBar from '@/components/bible/BibleAudioBar';
 import BibleHeroShortcuts from '@/components/bible/BibleHeroShortcuts';
+import ThemeToggle from '@/components/layout/ThemeToggle';
 
 const LANGUAGES = ['Tamil', 'English', 'Hindi', 'Telugu', 'Malayalam'];
 const BIBLE_LANGUAGES = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'];
@@ -53,27 +54,27 @@ export default function Header() {
 
   return (
     <>
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <header className="sticky top-0 z-50 bg-[#0f1115]/95 backdrop-blur border-b border-slate-800/80 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-10 h-10 rounded-xl bg-[#06295c] text-[#f8c146] flex items-center justify-center font-extrabold text-xl shadow-sm">
+          <div className="w-10 h-10 rounded-xl bg-[#f5ad42] text-[#0f1115] flex items-center justify-center font-extrabold text-xl shadow-sm">
             ✝
           </div>
           <div>
-            <span className="block text-xl font-extrabold text-[#06295c] leading-none">
+            <span className="block text-xl font-extrabold text-white leading-none">
               Christ Rhythm
             </span>
-            <span className="block text-[11px] font-medium text-slate-500 mt-0.5">
+            <span className="block text-[11px] font-medium text-slate-400 mt-0.5">
               Worship • Praise • Be Blessed
             </span>
           </div>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold text-slate-700">
+        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold text-slate-200">
           <Link
             href="/"
             className={`py-2 border-b-2 transition ${
-              pathname === '/' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
+              pathname === '/' ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
             }`}
           >
             Home
@@ -89,8 +90,8 @@ export default function Header() {
                 href="/songs"
                 className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
                   pathname?.startsWith('/songs') || pathname?.startsWith('/song')
-                    ? 'border-[#06295c] text-[#06295c]'
-                    : 'border-transparent hover:text-[#06295c]'
+                    ? 'border-[#f5ad42] text-[#f5ad42]'
+                    : 'border-transparent hover:text-[#f5ad42]'
                 }`}
               >
                 <span>Songs</span>
@@ -130,8 +131,8 @@ export default function Header() {
                 href="/bible"
                 className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
                   pathname?.startsWith('/bible')
-                    ? 'border-[#06295c] text-[#06295c]'
-                    : 'border-transparent hover:text-[#06295c]'
+                    ? 'border-[#f5ad42] text-[#f5ad42]'
+                    : 'border-transparent hover:text-[#f5ad42]'
                 }`}
               >
                 <span>Bible</span>
@@ -179,8 +180,8 @@ export default function Header() {
                 href="/quiz"
                 className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
                   pathname?.startsWith('/quiz')
-                    ? 'border-[#06295c] text-[#06295c]'
-                    : 'border-transparent hover:text-[#06295c]'
+                    ? 'border-[#f5ad42] text-[#f5ad42]'
+                    : 'border-transparent hover:text-[#f5ad42]'
                 }`}
               >
                 <span>Quiz</span>
@@ -228,8 +229,8 @@ export default function Header() {
                 href="/kids"
                 className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
                   pathname?.startsWith('/kids')
-                    ? 'border-[#06295c] text-[#06295c]'
-                    : 'border-transparent hover:text-[#06295c]'
+                    ? 'border-[#f5ad42] text-[#f5ad42]'
+                    : 'border-transparent hover:text-[#f5ad42]'
                 }`}
               >
                 <span>Christ Kids</span>
@@ -263,7 +264,7 @@ export default function Header() {
             <Link
               href="/praises"
               className={`py-2 border-b-2 transition whitespace-nowrap ${
-                pathname === '/praises' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
+                pathname === '/praises' ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
               }`}
             >
               1000 Praises
@@ -274,7 +275,7 @@ export default function Header() {
             <Link
               href="/daily-manna"
               className={`py-2 border-b-2 transition whitespace-nowrap ${
-                pathname === '/daily-manna' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
+                pathname === '/daily-manna' ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
               }`}
             >
               Daily Manna
@@ -282,9 +283,18 @@ export default function Header() {
           )}
 
           <Link
+            href="/verse-image"
+            className={`py-2 border-b-2 transition whitespace-nowrap ${
+              pathname === '/verse-image' ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
+            }`}
+          >
+            Verse Images
+          </Link>
+
+          <Link
             href="/contact"
             className={`py-2 border-b-2 transition whitespace-nowrap ${
-              pathname === '/contact' ? 'border-[#06295c] text-[#06295c]' : 'border-transparent hover:text-[#06295c]'
+              pathname === '/contact' ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
             }`}
           >
             Contact Us
@@ -292,16 +302,17 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-3">
+          <ThemeToggle />
           {!hidden.songs && (
-            <form onSubmit={handleSearch} className="hidden sm:flex items-center bg-slate-100 rounded-full px-3.5 py-2 border border-slate-200">
+            <form onSubmit={handleSearch} className="hidden sm:flex items-center bg-[#171a21] rounded-full px-3.5 py-2 border border-slate-700/80">
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search songs..."
-                className="bg-transparent text-sm text-slate-700 focus:outline-none w-32 md:w-40"
+                className="bg-transparent text-sm text-slate-200 focus:outline-none w-32 md:w-40"
               />
-              <button type="submit" className="text-slate-500 hover:text-[#06295c] text-xs font-bold pl-1">
+              <button type="submit" className="text-slate-500 hover:text-[#f5ad42] text-xs font-bold pl-1">
                 Go
               </button>
             </form>
@@ -319,7 +330,7 @@ export default function Header() {
               )}
               <Link
                 href="/profile"
-                className="bg-[#06295c] text-white px-4 py-2 rounded-full text-xs font-bold hover:bg-blue-900 transition"
+                className="bg-[#1e293b] text-white px-4 py-2 rounded-full border border-slate-700 text-xs font-bold hover:bg-amber-400 transition"
               >
                 Profile
               </Link>
@@ -333,7 +344,7 @@ export default function Header() {
           ) : (
             <Link
               href="/auth/login"
-              className="bg-[#06295c] text-white px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold hover:bg-blue-900 transition shadow-sm whitespace-nowrap"
+              className="bg-[#f5ad42] text-[#0f1115] px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold hover:bg-amber-400 transition shadow-sm whitespace-nowrap"
             >
               Login / Signup
             </Link>

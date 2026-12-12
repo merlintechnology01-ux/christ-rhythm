@@ -29,11 +29,22 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      aria-label="Toggle Day / Night Mode"
-      className="fixed bottom-20 right-4 md:bottom-6 md:right-6 z-50 inline-flex items-center gap-2 rounded-full bg-[#171a21] border border-slate-700 hover:border-[#f5ad42] px-4 py-2 text-xs font-bold text-white shadow-xl transition"
+      aria-label={mode === 'dark' ? 'Switch to Day Mode' : 'Switch to Night Mode'}
+      title={mode === 'dark' ? 'Day Mode' : 'Night Mode'}
+      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-700/80 bg-transparent text-slate-200 hover:border-[#f5ad42] hover:text-[#f5ad42] transition shrink-0"
     >
-      <span className="text-sm leading-none">{mode === 'dark' ? '☀️' : '🌙'}</span>
-      <span>{mode === 'dark' ? 'Day Mode' : 'Night Mode'}</span>
+      {mode === 'dark' ? (
+        /* Sun icon for switching to Day Mode */
+        <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+      ) : (
+        /* Minimal crescent moon icon matching reference */
+        <svg className="h-[18px] w-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+        </svg>
+      )}
     </button>
   );
 }

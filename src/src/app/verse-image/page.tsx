@@ -1,8 +1,8 @@
 import VerseImageMakerClient from '@/components/bible/VerseImageMakerClient';
 
 export const metadata = {
-  title: 'Verse Image Maker | Christ Rhythm',
-  description: 'Create and download beautiful Bible verse images for WhatsApp, Instagram & church.',
+  title: 'Verse Images | Christ Rhythm',
+  description: 'Create and download Bible verse images in Day or Night mode.',
 };
 
 export default function VerseImagePage() {
