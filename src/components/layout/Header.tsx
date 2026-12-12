@@ -88,7 +88,7 @@ export default function Header() {
             >
               <Link
                 href="/songs"
-                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
                   pathname?.startsWith('/songs') || pathname?.startsWith('/song')
                     ? 'border-[#f5ad42] text-[#f5ad42]'
                     : 'border-transparent hover:text-[#f5ad42]'
@@ -129,7 +129,7 @@ export default function Header() {
             >
               <Link
                 href="/bible"
-                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
                   pathname?.startsWith('/bible')
                     ? 'border-[#f5ad42] text-[#f5ad42]'
                     : 'border-transparent hover:text-[#f5ad42]'
@@ -178,7 +178,7 @@ export default function Header() {
             >
               <Link
                 href="/quiz"
-                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
                   pathname?.startsWith('/quiz')
                     ? 'border-[#f5ad42] text-[#f5ad42]'
                     : 'border-transparent hover:text-[#f5ad42]'
@@ -227,7 +227,7 @@ export default function Header() {
             >
               <Link
                 href="/kids"
-                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
                   pathname?.startsWith('/kids')
                     ? 'border-[#f5ad42] text-[#f5ad42]'
                     : 'border-transparent hover:text-[#f5ad42]'
@@ -282,6 +282,7 @@ export default function Header() {
             </Link>
           )}
 
+          {!hidden.verse_images && (
           <Link
             href="/verse-image"
             className={`py-2 border-b-2 transition whitespace-nowrap ${
@@ -290,6 +291,7 @@ export default function Header() {
           >
             Verse Images
           </Link>
+          )}
 
           <Link
             href="/contact"
