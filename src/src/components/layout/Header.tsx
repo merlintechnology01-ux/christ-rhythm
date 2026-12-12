@@ -55,9 +55,9 @@ export default function Header() {
   return (
     <>
     <header className="sticky top-0 z-50 bg-[#0f1115]/95 backdrop-blur border-b border-slate-800/80 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-10 h-10 rounded-xl bg-[#f5ad42] text-[#0f1115] flex items-center justify-center font-extrabold text-xl shadow-sm">
+          <div className="w-9 h-9 rounded-xl bg-[#f5ad42] text-[#0f1115] flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0">
             ✝
           </div>
           <div>
@@ -70,7 +70,7 @@ export default function Header() {
           </div>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold text-slate-200">
+        <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[13px] font-semibold text-slate-200 whitespace-nowrap">
           <Link
             href="/"
             className={`py-2 border-b-2 transition ${
@@ -297,20 +297,20 @@ export default function Header() {
               pathname === '/contact' ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
             }`}
           >
-            Contact Us
+            Contact
           </Link>
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
           <ThemeToggle />
           {!hidden.songs && (
-            <form onSubmit={handleSearch} className="hidden sm:flex items-center bg-[#171a21] rounded-full px-3.5 py-2 border border-slate-700/80">
+            <form onSubmit={handleSearch} className="hidden xl:flex items-center bg-[#171a21] rounded-full px-3 py-1.5 border border-slate-700/80 shrink-0">
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search songs..."
-                className="bg-transparent text-sm text-slate-200 focus:outline-none w-32 md:w-40"
+                className="bg-transparent text-xs text-slate-200 focus:outline-none w-28"
               />
               <button type="submit" className="text-slate-500 hover:text-[#f5ad42] text-xs font-bold pl-1">
                 Go
@@ -319,18 +319,18 @@ export default function Header() {
           )}
 
           {session?.user ? (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
               {['ADMIN', 'EDITOR'].includes((session.user as any).role) && (
                 <Link
                   href="/admin"
-                  className="bg-[#f8c146] text-[#06295c] px-3.5 py-2 rounded-full text-xs font-bold hover:bg-amber-400 transition"
+                  className="bg-[#f5ad42] text-[#0f1115] px-3 py-1.5 rounded-full text-xs font-bold hover:bg-amber-400 transition whitespace-nowrap shrink-0"
                 >
                   Admin
                 </Link>
               )}
               <Link
                 href="/profile"
-                className="bg-[#1e293b] text-white px-4 py-2 rounded-full border border-slate-700 text-xs font-bold hover:bg-amber-400 transition"
+                className="bg-[#1e293b] text-white px-3 py-1.5 rounded-full border border-slate-700 text-xs font-bold hover:bg-slate-700 transition whitespace-nowrap shrink-0"
               >
                 Profile
               </Link>
@@ -344,7 +344,7 @@ export default function Header() {
           ) : (
             <Link
               href="/auth/login"
-              className="bg-[#f5ad42] text-[#0f1115] px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold hover:bg-amber-400 transition shadow-sm whitespace-nowrap"
+              className="bg-[#f5ad42] text-[#0f1115] px-4 py-2 rounded-full text-xs font-bold hover:bg-amber-400 transition shadow-sm whitespace-nowrap shrink-0"
             >
               Login / Signup
             </Link>
