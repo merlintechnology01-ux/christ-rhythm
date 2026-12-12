@@ -18,14 +18,11 @@ export default function MobileBottomNav() {
   return (
     <nav
       aria-label="Mobile navigation"
-      className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-[#111214]/95 backdrop-blur border-t border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.45)]"
+      className="fixed bottom-0 inset-x-0 z-50 md:hidden bg-[#0d1017]/95 backdrop-blur border-t border-slate-800 shadow-[0_-4px_20px_rgba(0,0,0,0.45)]"
     >
       <div className="grid grid-cols-5 h-16">
         {NAV_ITEMS.map((item) => {
-          const active =
-            item.href === '/'
-              ? pathname === '/'
-              : pathname?.startsWith(item.href);
+          const active = item.href === '/' ? pathname === '/' : pathname?.startsWith(item.href);
           return (
             <Link
               key={item.href}

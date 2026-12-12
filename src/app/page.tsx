@@ -1,16 +1,18 @@
 import { prisma } from '@/lib/prisma';
 import HomeHeroDark from '@/components/home/HomeHeroDark';
-import CollectionsGrid from '@/components/home/CollectionsGrid';
-import QuoteMarquee from '@/components/home/QuoteMarquee';
+import LanguageShowcase from '@/components/home/LanguageShowcase';
+import SeasonalCollections from '@/components/home/SeasonalCollections';
+import BibleQuickChapters from '@/components/home/BibleQuickChapters';
 import NewSongsSection from '@/components/home/NewSongsSection';
+import ChurchToolsShowcase from '@/components/home/ChurchToolsShowcase';
 import FeaturedArtistsGrid from '@/components/home/FeaturedArtistsGrid';
+import MobileBottomNav from '@/components/layout/MobileBottomNav';
 import VisibilityGate from '@/components/layout/VisibilityGate';
 
 export const revalidate = 60;
 
 export default async function HomePage() {
   let artists: any[] = [];
-  let quotes: any[] = [];
   let newSongs: any[] = [];
   let dailyVerse = {
     verse: 'Sing to the Lord a new song...',
@@ -18,10 +20,9 @@ export default async function HomePage() {
   };
 
   try {
-    const [verseRes, artistsRes, quotesRes, songsRes] = await Promise.all([
+    const [verseRes, artistsRes, songsRes] = await Promise.all([
       prisma.dailyVerse.findFirst({ orderBy: { verseDate: 'desc' } }),
       prisma.artist.findMany({ take: 8, orderBy: { id: 'asc' } }),
-      prisma.quote.findMany({ orderBy: { id: 'desc' } }),
       prisma.song.findMany({
         where: { status: 'PUBLISHED' },
         orderBy: { createdAt: 'desc' },
@@ -30,7 +31,6 @@ export default async function HomePage() {
       }),
     ]);
     artists = artistsRes;
-    quotes = quotesRes;
     newSongs = songsRes;
     if (verseRes) {
       dailyVerse = { verse: verseRes.verse, reference: verseRes.reference };
@@ -40,20 +40,19 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="flex flex-col bg-[#111214] text-white min-h-screen pb-20 md:pb-0">
+    <div className="flex flex-col bg-[#0d1017] text-white min-h-screen pb-20 md:pb-0">
       <HomeHeroDark verse={dailyVerse.verse} reference={dailyVerse.reference} />
-      <VisibilityGate sectionKey="categories">
-        <CollectionsGrid />
-      </VisibilityGate>
-      <VisibilityGate sectionKey="quotes">
-        <QuoteMarquee quotes={quotes} />
-      </VisibilityGate>
+      <LanguageShowcase />
+      <SeasonalCollections />
+      <BibleQuickChapters />
       <VisibilityGate sectionKey="songs">
         <NewSongsSection songs={newSongs} />
       </VisibilityGate>
+      <ChurchToolsShowcase />
       <VisibilityGate sectionKey="artists">
         <FeaturedArtistsGrid artists={artists} />
       </VisibilityGate>
+      <MobileBottomNav />
     </div>
   );
 }
