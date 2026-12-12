@@ -1,3 +1,4 @@
+@import "./theme-mode.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -38,3 +39,4 @@ body {
 .marquee-wrapper:hover .marquee-track {
   animation-play-state: paused;
 }
+
