@@ -32,6 +32,31 @@ export default function PraisesEnhanceClient() {
     setAudioState('idle');
   }, []);
 
+  const hideDuplicateLines = useCallback(() => {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const cards = Array.from(main.querySelectorAll<HTMLElement>('div, li, tr'));
+    cards.forEach((card) => {
+      if (card.closest('[data-cr-praises-bar], nav, header, footer')) return;
+      const leaves = Array.from(card.children).filter(
+        (c): c is HTMLElement =>
+          c instanceof HTMLElement &&
+          !c.querySelector('div, p, h2, h3, li') &&
+          (c.textContent || '').trim().length >= 6
+      );
+      if (leaves.length < 2) return;
+      const seen = new Set<string>();
+      leaves.forEach((el) => {
+        const norm = (el.textContent || '').replace(/\s+/g, ' ').trim();
+        if (seen.has(norm)) {
+          el.style.display = 'none';
+        } else {
+          seen.add(norm);
+        }
+      });
+    });
+  }, []);
+
   useEffect(() => {
     stopAudio();
     setMountNode(null);
@@ -67,31 +92,6 @@ export default function PraisesEnhanceClient() {
       stopAudio();
     };
   }, [pathname, isPraisesPage, stopAudio, hideDuplicateLines]);
-
-  const hideDuplicateLines = useCallback(() => {
-    const main = document.querySelector('main');
-    if (!main) return;
-    const cards = Array.from(main.querySelectorAll<HTMLElement>('div, li, tr'));
-    cards.forEach((card) => {
-      if (card.closest('[data-cr-praises-bar], nav, header, footer')) return;
-      const leaves = Array.from(card.children).filter(
-        (c): c is HTMLElement =>
-          c instanceof HTMLElement &&
-          !c.querySelector('div, p, h2, h3, li') &&
-          (c.textContent || '').trim().length >= 6
-      );
-      if (leaves.length < 2) return;
-      const seen = new Set<string>();
-      leaves.forEach((el) => {
-        const norm = (el.textContent || '').replace(/\s+/g, ' ').trim();
-        if (seen.has(norm)) {
-          el.style.display = 'none';
-        } else {
-          seen.add(norm);
-        }
-      });
-    });
-  }, []);
 
   const getPraiseElements = (): HTMLElement[] => {
     const main = document.querySelector('main');
