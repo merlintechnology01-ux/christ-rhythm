@@ -282,17 +282,6 @@ export default function Header() {
             </Link>
           )}
 
-          {!hidden.verse_images && (
-          <Link
-            href="/verse-image"
-            className={`py-2 border-b-2 transition whitespace-nowrap ${
-              pathname === '/verse-image' ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
-            }`}
-          >
-            Verse Images
-          </Link>
-          )}
-
           <Link
             href="/contact"
             className={`py-2 border-b-2 transition whitespace-nowrap ${
