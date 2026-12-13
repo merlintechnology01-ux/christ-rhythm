@@ -332,6 +332,7 @@ export default function SongUploadForm({
 
     setGenerating(true);
     setMessage('');
+    autoFillTitlesAndSeo(lyrics1, lyrics2, activeLang);
 
     const detected = detectLanguageFromText(lyrics1);
     const activeLang = detected !== 'English' ? detected : primaryLang;
@@ -781,14 +782,23 @@ export default function SongUploadForm({
                     <span>Auto-generate {activeGroup.options[1]} &amp; {activeGroup.options[2]} automatically as you paste/type</span>
                   </label>
                 </div>
-                <button
-                  type="button"
-                  disabled={generating}
-                  onClick={handleAutoGenerateVariants}
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => document.getElementById('seo-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+                    className="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-200"
+                  >
+                    Jump to SEO &darr;
+                  </button>
+                  <button
+                    type="button"
+                    disabled={generating}
+                    onClick={handleAutoGenerateVariants}
                   className="px-3.5 py-1.5 rounded-lg bg-[#06295c] hover:bg-[#0a3d88] text-white text-xs font-bold transition disabled:opacity-60"
                 >
                   {generating ? 'Generating...' : 'Generate English + All Variants'}
-                </button>
+                  </button>
+                </div>
               </div>
 
               {lyricBoxes.map(([label, val, setter], idx) => (
@@ -840,22 +850,43 @@ export default function SongUploadForm({
               </div>
             </div>
 
-            <div className="border-t border-slate-200 pt-5 space-y-3">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#06295c]">SEO</h3>
+            <div id="seo-section" className="border-t border-slate-200 pt-5 space-y-3 scroll-mt-20">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#06295c]">
+                  Regional Title &amp; SEO
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => {
+                    autoFillTitlesAndSeo(lyrics1 || lyrics5, lyrics2, primaryLang);
+                    document.getElementById('seo-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  }}
+                  className="px-3 py-1.5 rounded-lg bg-[#06295c] text-white text-xs font-bold hover:bg-blue-900"
+                >
+                  Auto-Fill Regional Title &amp; SEO
+                </button>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="sm:col-span-2 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => autoFillTitlesAndSeo(lyrics1, lyrics2, primaryLang)}
-                    className="px-3 py-1 rounded-lg bg-[#06295c] text-white text-xs font-bold hover:bg-blue-900"
-                  >
-                    Auto-Fill Regional Title &amp; SEO
-                  </button>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">Regional Title (Tamil / Malayalam / Hindi / Telugu)</label>
+                  <input value={tamilTitle} onChange={(e) => setTamilTitle(e.target.value)} placeholder="Regional Title" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900" />
                 </div>
-                <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder="SEO Title" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-                <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="Slug (auto if blank)" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-                <input value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} placeholder="SEO Description" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
-                <input value={seoKeywords} onChange={(e) => setSeoKeywords(e.target.value)} placeholder="SEO Keywords" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">SEO Title</label>
+                  <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder="SEO Title" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">SEO Slug</label>
+                  <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="seo-slug-here" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">SEO Keywords</label>
+                  <input value={seoKeywords} onChange={(e) => setSeoKeywords(e.target.value)} placeholder="keyword1, keyword2, christ rhythm" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900" />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">SEO Description</label>
+                  <textarea rows={2} value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} placeholder="SEO Description" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900" />
+                </div>
               </div>
             </div>
           </div>
