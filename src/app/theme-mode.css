@@ -344,3 +344,117 @@ html.cr-light .cr-brand-title {
 html.cr-dark .cr-brand-title {
   color: #ffffff !important;
 }
+
+/* ==================== DAY MODE: PPT BAR, PRESENTER & SONG THUMBNAILS BRIGHTNESS FIX ==================== */
+html.cr-light main img,
+html.cr-dark main img {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+html.cr-light .cr-ppt-bar,
+html.cr-dark .cr-ppt-bar {
+  background-color: #0b1f2c !important;
+  border: 1px solid rgba(45, 212, 191, 0.45) !important;
+  color: #f8fafc !important;
+  box-shadow: 0 10px 26px rgba(7, 19, 28, 0.16) !important;
+}
+
+html.cr-light .cr-ppt-bar p,
+html.cr-dark .cr-ppt-bar p {
+  color: #e2e8f0 !important;
+}
+
+html.cr-light .cr-ppt-bar select,
+html.cr-dark .cr-ppt-bar select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+
+html.cr-light .cr-ppt-bar button,
+html.cr-dark .cr-ppt-bar button {
+  background-color: #f5ad42 !important;
+  color: #07131c !important;
+}
+
+/* Keep Song Thumbnail Cards vivid and bright in Day Mode */
+html.cr-light main [class*="aspect-video"],
+html.cr-light main [class*="aspect-square"],
+html.cr-light main [class*="aspect-[16/9]"],
+html.cr-light main [class*="bg-gradient-to-"] {
+  filter: none !important;
+  opacity: 1 !important;
+}
+
+/* Ensure white text on gradient/dark song cards stays white in Day Mode */
+html.cr-light main [class*="bg-gradient-to-"] .text-white,
+html.cr-light main [class*="bg-gradient-to-"] h1,
+html.cr-light main [class*="bg-gradient-to-"] h2,
+html.cr-light main [class*="bg-gradient-to-"] h3,
+html.cr-light main [class*="bg-gradient-to-"] p,
+html.cr-light main [class*="bg-gradient-to-"] span {
+  color: inherit;
+}
+
+/* Preserve full contrast on inline dark buttons (Presenter, Admin, etc.) */
+html.cr-light main button[data-keep-dark="true"],
+html.cr-light main a[data-keep-dark="true"] {
+  background-color: #0b2230 !important;
+  color: #f5ad42 !important;
+  border-color: #f5ad42 !important;
+}
+
+/* Presenter & Dark-Card Dropdowns ALWAYS sharp black text on white */
+[data-keep-dark="true"] select,
+[data-keep-dark="true"] select option,
+html.cr-light [data-keep-dark="true"] select,
+html.cr-dark [data-keep-dark="true"] select {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+
+/* ==================== 1000 PRAISES + HEADER GO BUTTON CONTRAST FIX ==================== */
+html.cr-light body:not(:has(aside)) main .bg-\[\#0d1117\]:not([data-keep-dark="true"]) {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
+}
+
+html.cr-light body:not(:has(aside)) main .bg-\[\#0d1117\]:not([data-keep-dark="true"]) p,
+html.cr-light body:not(:has(aside)) main .bg-\[\#0d1117\]:not([data-keep-dark="true"]) span {
+  color: #0f172a !important;
+}
+
+html.cr-light body:not(:has(aside)) main .bg-\[\#0d1117\]:not([data-keep-dark="true"]) .divide-slate-800\/50 > * + *,
+html.cr-light body:not(:has(aside)) main .bg-\[\#0d1117\]:not([data-keep-dark="true"]) .divide-slate-800 > * + * {
+  border-color: #e2e8f0 !important;
+}
+
+html.cr-dark body:not(:has(aside)) main .bg-\[\#0d1117\] {
+  background-color: #0d1117 !important;
+  border: 1px solid rgba(148, 163, 184, 0.22) !important;
+  color: #f8fafc !important;
+}
+
+html.cr-dark body:not(:has(aside)) main .bg-\[\#0d1117\] p,
+html.cr-dark body:not(:has(aside)) main .bg-\[\#0d1117\] span {
+  color: #f8fafc !important;
+}
+
+/* Header Search "Go" button always razor-sharp in BOTH modes */
+html.cr-light header form button,
+html.cr-light header form button[type="submit"] {
+  background-color: #06295c !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+html.cr-dark header form button,
+html.cr-dark header form button[type="submit"] {
+  background-color: #f5ad42 !important;
+  color: #07131c !important;
+  border: none !important;
+}
