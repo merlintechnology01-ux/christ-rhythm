@@ -1,32 +1,138 @@
-const DEFAULT_QUOTES = [
-  { text: 'ஆனந்தமே உம் சமூகமே\nபேரின்பமே உங்க பிரசன்னமே', bg: 'from-lime-200 via-white to-emerald-200' },
-  { text: 'அக்கினியில் நடந்து வந்தோம்\nஆனால் சேதம் ஒன்றுமில்லையப்பா\nஉங்க கிருபை எங்களைவிட்டு\nஇமைப்பொழுதும் விலகலப்பா', bg: 'from-sky-100 via-white to-slate-100' },
-  { text: 'ஸ்தோத்திரம் இயேசுநாதா\nஉமக்கென்றும்\nஸ்தோத்திரம் செய்கின்றோம்\nதிருநாமத்தின் ஆதரவில்', bg: 'from-blue-300 via-white to-indigo-200' },
-  { text: 'என்னை மறவா இயேசு நாதா\nஉந்தன் தயவால் என்னை நடத்தும்', bg: 'from-teal-100 via-white to-cyan-100' },
-  { text: 'எந்தன் கன்மலையானவரே\nஎன்னை காக்கும் தெய்வம் நீரே\nமகிமைக்கு பாத்திரரே', bg: 'from-emerald-200 via-white to-lime-200' },
-  { text: 'கருவில் இருந்தே கிருபையால்\nஇந்நாள் வரை தாங்கினீரே', bg: 'from-amber-200 via-white to-yellow-200' },
+'use client';
+
+import { useEffect, useState } from 'react';
+
+type QuoteItem = {
+  id?: string | number;
+  text: string;
+  bg?: string;
+};
+
+const DEFAULT_QUOTES: QuoteItem[] = [
+  { text: 'ஆனந்தமே உம் சமூகமே — பேரின்பமே உங்க பிரசன்னமே' },
+  { text: 'ஸ்தோத்திரம் இயேசுநாதா உமக்கென்றும் ஸ்தோத்திரம் செய்கின்றோம்' },
+  { text: 'என்னை மறவா இயேசு நாதா உந்தன் தயவால் என்னை நடத்தும்' },
+  { text: 'கிருபையால் நிலைநிற்கிறோம் — கர்த்தர் நல்லவர்' },
 ];
 
-export default function QuoteMarquee({ quotes = [] }: { quotes?: { text: string; bg: string }[] }) {
-  const source = quotes.length > 0 ? quotes : DEFAULT_QUOTES;
-  const items = [...source, ...source];
+const STORAGE_KEY = 'cr_quotes_marquee_enabled';
+
+export default function QuoteMarquee() {
+  const [quotes, setQuotes] = useState<QuoteItem[]>(DEFAULT_QUOTES);
+  const [enabled, setEnabled] = useState(true);
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === '0') setEnabled(false);
+    } catch {
+      // keep enabled
+    }
+    setReady(true);
+
+    fetch('/api/quotes', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const list = Array.isArray(d) ? d : Array.isArray(d?.quotes) ? d.quotes : [];
+        if (list.length > 0) {
+          const clean = list
+            .map((item: any) => ({
+              id: item.id,
+              text: String(item.text || '').replace(/\n+/g, ' — ').trim(),
+              bg: item.bg,
+            }))
+            .filter((item: QuoteItem) => item.text.length > 0);
+          if (clean.length > 0) setQuotes(clean);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const toggleEnabled = (next: boolean) => {
+    setEnabled(next);
+    try {
+      localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
+    } catch {
+      // ignore
+    }
+  };
+
+  if (!ready) return null;
+
+  if (!enabled) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 pt-2 flex justify-end">
+        <button
+          type="button"
+          onClick={() => toggleEnabled(true)}
+          className="text-[11px] font-bold text-[#f5ad42] hover:underline"
+        >
+          Show Auto-Scroll Quotes
+        </button>
+      </div>
+    );
+  }
+
+  const loopQuotes = [...quotes, ...quotes];
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10 w-full">
-      <div className="marquee-wrapper overflow-hidden rounded-2xl py-2">
-        <div className="marquee-track gap-4">
-          {items.map((q, idx) => (
-            <div
-              key={idx}
-              className={`w-64 sm:w-72 h-40 shrink-0 rounded-2xl bg-gradient-to-br ${q.bg} border border-slate-200 shadow-sm p-5 flex items-center justify-center text-center`}
-            >
-              <p className="text-sm font-bold text-[#06295c] whitespace-pre-line leading-relaxed">
-                {q.text}
-              </p>
-            </div>
-          ))}
+    <div
+      data-keep-dark="true"
+      className="w-full mt-4 rounded-xl border border-teal-500/25 overflow-hidden relative"
+      style={{ backgroundColor: '#0b1d29' }}
+    >
+      <style>{`
+        @keyframes crMarqueeScroll {
+          0% { transform: translateX(0%); }
+          100% { transform: translateX(-50%); }
+        }
+        .cr-marquee-track {
+          display: flex;
+          align-items: center;
+          width: max-content;
+          animation: crMarqueeScroll 32s linear infinite;
+          will-change: transform;
+        }
+        .cr-marquee-wrap:hover .cr-marquee-track {
+          animation-play-state: paused;
+        }
+      `}</style>
+
+      <div className="flex items-center">
+        <span
+          className="shrink-0 px-3 py-2 text-[10px] font-extrabold uppercase tracking-widest z-10"
+          style={{ backgroundColor: '#f5ad42', color: '#07131c' }}
+        >
+          Worship Quotes
+        </span>
+
+        <div className="cr-marquee-wrap overflow-hidden flex-1 py-2">
+          <div className="cr-marquee-track">
+            {loopQuotes.map((q, idx) => (
+              <span
+                key={`${q.id ?? idx}-${idx}`}
+                className="inline-flex items-center gap-3 px-6 text-xs sm:text-sm font-semibold whitespace-nowrap"
+                style={{ color: '#f1f5f9' }}
+              >
+                <span style={{ color: '#f5ad42' }}>✦</span>
+                <span>{q.text}</span>
+              </span>
+            ))}
+          </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => toggleEnabled(false)}
+          title="Hide scrolling quotes"
+          aria-label="Hide scrolling quotes"
+          className="shrink-0 px-3 py-2 text-xs font-bold hover:opacity-80 transition z-10"
+          style={{ color: '#94a3b8' }}
+        >
+          ✕
+        </button>
       </div>
-    </section>
+    </div>
   );
 }

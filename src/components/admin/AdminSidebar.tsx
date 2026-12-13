@@ -14,6 +14,7 @@ const NAV_ITEMS = [
   { label: 'Categories', href: '/admin/categories' },
   { label: '1000 Praises', href: '/admin/praises' },
   { label: 'Daily Manna', href: '/admin/daily-manna' },
+  { label: 'Daily Devotion', href: '/admin/devotion' },
   { label: 'Bible & Plans', href: '/admin/bible' },
   { label: 'Bible Plans (CRUD)', href: '/admin/bible-plans' },
   { label: 'Bible Quiz', href: '/admin/quiz' },
