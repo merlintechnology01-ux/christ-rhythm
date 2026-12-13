@@ -288,3 +288,59 @@ aside span,
 aside svg {
   color: #f1f5f9 !important;
 }
+
+/* Header Logo, Single-Line Nav, Profile Button & Right-Edge Overflow Fix */
+html.cr-light header a[href="/"] span.text-white,
+html.cr-light header a[href="/"] span:first-child {
+  color: #0f172a !important;
+}
+
+html.cr-dark header a[href="/"] span.text-white,
+html.cr-dark header a[href="/"] span:first-child {
+  color: #ffffff !important;
+}
+
+header nav a,
+header nav button,
+header nav span {
+  white-space: nowrap !important;
+}
+
+header nav {
+  gap: 0.95rem !important;
+}
+
+header form input[type="text"],
+header form input[type="search"] {
+  width: 7.25rem !important;
+}
+
+header a[href="/profile"],
+html.cr-light header a[href="/profile"],
+html.cr-dark header a[href="/profile"] {
+  background-color: #1e293b !important;
+  color: #ffffff !important;
+  white-space: nowrap !important;
+}
+
+header a[href="/admin"],
+html.cr-light header a[href="/admin"],
+html.cr-dark header a[href="/admin"] {
+  background-color: #f5ad42 !important;
+  color: #07131c !important;
+  white-space: nowrap !important;
+}
+
+header > div {
+  padding-left: 1rem !important;
+  padding-right: 1rem !important;
+  gap: 0.65rem !important;
+}
+
+/* Guaranteed Header Brand Title Visibility */
+html.cr-light .cr-brand-title {
+  color: #0f172a !important;
+}
+html.cr-dark .cr-brand-title {
+  color: #ffffff !important;
+}
