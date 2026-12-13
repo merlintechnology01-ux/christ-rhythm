@@ -18,13 +18,6 @@ const TOOLS = [
     accent: 'hover:border-amber-400/70',
   },
   {
-    icon: '🖼',
-    title: 'Verse Image Maker',
-    sub: 'Create & download 1080×1080 cards',
-    href: '/verse-image',
-    accent: 'hover:border-purple-400/70',
-  },
-  {
     icon: '✨',
     title: 'Daily Devotion',
     sub: 'Devotion, கவிதை, கதை & விளக்கவுரை',
