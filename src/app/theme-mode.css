@@ -1,55 +1,83 @@
-/* Christ Rhythm — Day & Night Mode Styles */
+/* Christ Rhythm — Day & Night Mode Styles (Safe High-Contrast) */
 html.cr-light body {
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+/* Only flip dark page backgrounds to light (skip sections marked data-keep-dark="true") */
+html.cr-light main > .bg-\[\#0f1115\]:not([data-keep-dark="true"]),
+html.cr-light .bg-\[\#0f1115\]:not([data-keep-dark="true"]),
+html.cr-light .bg-\[\#0d1017\]:not([data-keep-dark="true"]),
+html.cr-light .bg-\[\#111214\]:not([data-keep-dark="true"]),
+html.cr-light .bg-\[\#11131a\]:not([data-keep-dark="true"]) {
   background-color: #f8fafc !important;
   color: #0f172a !important;
 }
 
-html.cr-light .bg-\[\#0f1115\],
-html.cr-light .bg-\[\#0d1017\],
-html.cr-light .bg-\[\#111214\],
-html.cr-light .bg-\[\#11131a\] {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
-
-html.cr-light .bg-\[\#171a21\],
-html.cr-light .bg-\[\#161b22\],
-html.cr-light .bg-\[\#18191b\],
-html.cr-light .bg-\[\#151822\] {
+html.cr-light .bg-\[\#171a21\]:not([data-keep-dark="true"]),
+html.cr-light .bg-\[\#161b22\]:not([data-keep-dark="true"]),
+html.cr-light .bg-\[\#18191b\]:not([data-keep-dark="true"]),
+html.cr-light .bg-\[\#151822\]:not([data-keep-dark="true"]) {
   background-color: #ffffff !important;
   color: #0f172a !important;
   border-color: #e2e8f0 !important;
 }
 
+/* Header in Day Mode */
 html.cr-light header {
-  background-color: rgba(255, 255, 255, 0.96) !important;
+  background-color: rgba(255, 255, 255, 0.98) !important;
   border-bottom-color: #e2e8f0 !important;
-}
-
-html.cr-light .text-white {
   color: #0f172a !important;
 }
 
-html.cr-light .text-slate-200,
-html.cr-light .text-slate-300 {
-  color: #334155 !important;
+html.cr-light header nav a,
+html.cr-light header nav button {
+  color: #0f172a;
 }
 
-html.cr-light .text-slate-400 {
-  color: #475569 !important;
+/* Protect text-white inside dark buttons, navy badges, admin sidebar, and dark heroes */
+html.cr-light [data-keep-dark="true"] .text-white,
+html.cr-light aside .text-white,
+html.cr-light button.bg-\[\#06295c\],
+html.cr-light a.bg-\[\#06295c\],
+html.cr-light button.bg-slate-900,
+html.cr-light a.bg-slate-900,
+html.cr-light button.bg-slate-800,
+html.cr-light a.bg-slate-800,
+html.cr-light .bg-blue-600,
+html.cr-light .bg-blue-700,
+html.cr-light .bg-indigo-600,
+html.cr-light .bg-emerald-600,
+html.cr-light .bg-red-600,
+html.cr-light .bg-cyan-600,
+html.cr-light .bg-sky-600,
+html.cr-light .bg-amber-500 {
+  color: #ffffff !important;
 }
 
-html.cr-light .border-slate-800,
-html.cr-light .border-slate-800\/70,
-html.cr-light .border-slate-800\/80 {
+/* Keep amber CTA buttons crisp dark text */
+html.cr-light .bg-\[\#f5ad42\],
+html.cr-light button.bg-\[\#f5ad42\],
+html.cr-light a.bg-\[\#f5ad42\] {
+  color: #07131c !important;
+}
+
+/* Safe light-mode text flipping ONLY outside dark sections, buttons, and admin sidebar */
+html.cr-light :not([data-keep-dark="true"]):not(aside):not(button):not(a) > .text-white:not(.bg-\[\#06295c\]):not(.bg-blue-600):not(.bg-indigo-600):not(.bg-emerald-600):not(.bg-red-600) {
+  color: #0f172a;
+}
+
+html.cr-light .border-slate-800:not([data-keep-dark="true"]),
+html.cr-light .border-slate-800\/70:not([data-keep-dark="true"]),
+html.cr-light .border-slate-800\/80:not([data-keep-dark="true"]) {
   border-color: #e2e8f0 !important;
 }
 
-/* Keep buttons with amber/indigo fills readable in light mode */
-html.cr-light .bg-\[\#f5ad42\],
-html.cr-light .bg-indigo-600 {
-  color: #ffffff !important;
-}
-html.cr-light .bg-\[\#f5ad42\] {
-  color: #0f172a !important;
+/* Always keep dark-mode hero & verse text crisp white in Night Mode too */
+[data-keep-dark="true"],
+[data-keep-dark="true"] h1,
+[data-keep-dark="true"] h2,
+[data-keep-dark="true"] p,
+[data-keep-dark="true"] a {
+  --cr-keep-dark: 1;
 }
