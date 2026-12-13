@@ -7,7 +7,6 @@ import { useRouter } from 'next/navigation';
 const QUICK_LINKS = [
   { label: 'Tamil Songs', href: '/songs?language=Tamil' },
   { label: 'English Songs', href: '/songs?language=English' },
-  { label: 'Audio Bible', href: '/bible' },
   { label: '1000 Praises', href: '/praises' },
   { label: 'Daily Manna', href: '/daily-manna' },
   { label: 'Bible Quiz', href: '/quiz' },
@@ -35,7 +34,7 @@ export default function HomeHeroDark({ verse, reference }: { verse?: string; ref
         color: '#ffffff',
       }}
     >
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 space-y-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-5">
         <div
           className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold tracking-wide"
           style={{
@@ -50,7 +49,7 @@ export default function HomeHeroDark({ verse, reference }: { verse?: string; ref
 
         <div className="space-y-3 max-w-3xl">
           <h1
-            className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.08]"
+            className="text-2xl sm:text-4xl font-extrabold tracking-tight leading-snug"
             style={{ color: '#ffffff' }}
           >
             Lift your voice.{' '}
