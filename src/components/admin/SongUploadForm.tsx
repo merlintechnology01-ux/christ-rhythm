@@ -332,10 +332,10 @@ export default function SongUploadForm({
 
     setGenerating(true);
     setMessage('');
-    autoFillTitlesAndSeo(lyrics1, lyrics2, activeLang);
 
     const detected = detectLanguageFromText(lyrics1);
     const activeLang = detected !== 'English' ? detected : primaryLang;
+    autoFillTitlesAndSeo(lyrics1, lyrics2, activeLang);
     if (activeLang !== primaryLang) {
       setPrimaryLang(activeLang);
     }
