@@ -16,6 +16,23 @@ const TABS: { key: SectionTab; label: string; icon: string }[] = [
 ];
 
 export default function DailyDevotionClient({ entries }: { entries: DevotionEntry[] }) {
+  const [liveEntries, setLiveEntries] = useState<DevotionEntry[]>(entries);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('cr_devotions_v2');
+      if (raw) {
+        const parsed = JSON.parse(raw) as DevotionEntry[];
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const visible = parsed.filter((e) => !e.isHidden);
+          if (visible.length > 0) setLiveEntries(visible);
+        }
+      }
+    } catch {
+      // keep builtin entries
+    }
+  }, [entries]);
+
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [tab, setTab] = useState<SectionTab>('devotion');
   const [language, setLanguage] = useState<Lang>('Tamil');
@@ -26,7 +43,7 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopRef = useRef(false);
 
-  const entry = entries[selectedIdx] || entries[0];
+  const entry = liveEntries[selectedIdx] || liveEntries[0];
 
   const stopAudio = useCallback(() => {
     stopRef.current = true;
@@ -208,7 +225,7 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
 
         {/* Day selector */}
         <div className="flex flex-wrap gap-2">
-          {entries.map((e, idx) => (
+          {liveEntries.map((e, idx) => (
             <button
               key={e.id}
               type="button"
