@@ -1,0 +1,13 @@
+How to show Correction Form below every song:
+--------------------------------------------
+In src/app/song/[slug]/page.tsx:
+
+1. Add import at top:
+   import SongCorrectionForm from '@/components/songs/SongCorrectionForm';
+
+2. Place right below the song lyrics block:
+   <SongCorrectionForm songId={song.id} songTitle={song.title} slug={song.slug} />
+
+Admin page:
+   /admin/correction-forms
+   (Contains Correctionforms, Correctioncompletedforms, Creditforms tabs!)
