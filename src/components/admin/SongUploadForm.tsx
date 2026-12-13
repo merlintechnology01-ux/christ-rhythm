@@ -2,6 +2,13 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import * as XLSX from 'xlsx';
+import {
+  detectLanguageFromText,
+  getTranslitLabel,
+  interleaveLyrics,
+  transliterateLyrics,
+} from '@/lib/transliterate';
 
 const LANG_GROUPS: { group: string; options: string[] }[] = [
   { group: 'Tamil', options: ['Tamil', 'Tanglish', 'Tamil + Tanglish', 'Tamil + English', 'English'] },
@@ -31,6 +38,7 @@ export default function SongUploadForm({
   const [promoteSongs, setPromoteSongs] = useState(true);
   const [promoteQuotes, setPromoteQuotes] = useState(false);
   const [quoteBg, setQuoteBg] = useState('from-lime-200 via-white to-emerald-200');
+  const [section, setSection] = useState<string>(initialSong?.section || 'Recent');
   const [tags, setTags] = useState(initialSong?.tags || 'worship, praise');
 
   const [selectedLangs, setSelectedLangs] = useState<string[]>(
@@ -42,6 +50,7 @@ export default function SongUploadForm({
   const [lyrics3, setLyrics3] = useState(initialSong?.tamilTanglishLyrics || '');
   const [lyrics4, setLyrics4] = useState(initialSong?.tamilEnglishLyrics || '');
   const [lyrics5, setLyrics5] = useState(initialSong?.englishLyrics || '');
+  const [autoConvert, setAutoConvert] = useState(true);
 
   const [thumbnail, setThumbnail] = useState(initialSong?.thumbnail || '');
   const [pptUrl, setPptUrl] = useState(initialSong?.pptUrl || '');
@@ -56,12 +65,190 @@ export default function SongUploadForm({
   const [message, setMessage] = useState('');
   const [showHistory, setShowHistory] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [generating, setGenerating] = useState(false);
 
   const toggleLang = (group: string, option: string) => {
     setPrimaryLang(group);
     setSelectedLangs((prev) =>
       prev.includes(option) ? prev.filter((l) => l !== option) : [...prev, option]
     );
+  };
+
+  const applyInstantTransliteration = (rawText: string, currentEngText: string) => {
+    if (!rawText.trim()) {
+      setLyrics2('');
+      setLyrics3('');
+      setLyrics4('');
+      return;
+    }
+
+    const detected = detectLanguageFromText(rawText);
+    const activeLang = detected !== 'English' ? detected : primaryLang;
+    if (activeLang !== primaryLang) {
+      setPrimaryLang(activeLang);
+    }
+
+    if (activeLang === 'English') return;
+
+    const translitLabel = getTranslitLabel(activeLang);
+    const localTranslit = transliterateLyrics(rawText, activeLang);
+    const localBilingualTranslit = interleaveLyrics(rawText, localTranslit);
+
+    setLyrics2(localTranslit);
+    setLyrics3(localBilingualTranslit);
+
+    const nextSelected = new Set<string>(selectedLangs);
+    nextSelected.add(activeLang);
+    nextSelected.add(translitLabel);
+    nextSelected.add(`${activeLang} + ${translitLabel}`);
+
+    if (currentEngText.trim()) {
+      setLyrics4(interleaveLyrics(rawText, currentEngText));
+      nextSelected.add(`${activeLang} + English`);
+      nextSelected.add('English');
+    }
+
+    setSelectedLangs(Array.from(nextSelected));
+  };
+
+  const runFullApiGeneration = async (rawText: string, currentEngText: string) => {
+    if (!rawText.trim()) return;
+    const detected = detectLanguageFromText(rawText);
+    const activeLang = detected !== 'English' ? detected : primaryLang;
+    if (activeLang === 'English') return;
+    const translitLabel = getTranslitLabel(activeLang);
+
+    setGenerating(true);
+    try {
+      const res = await fetch('/api/admin/translate-lyrics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: rawText,
+          language: activeLang,
+          englishText: currentEngText.trim() || undefined,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.transliterated) setLyrics2(data.transliterated);
+        if (data.bilingualTranslit) setLyrics3(data.bilingualTranslit);
+        const next = new Set<string>([
+          activeLang,
+          translitLabel,
+          `${activeLang} + ${translitLabel}`,
+        ]);
+        if (data.english) {
+          setLyrics5(data.english);
+          next.add('English');
+        }
+        if (data.bilingualEnglish) {
+          setLyrics4(data.bilingualEnglish);
+          next.add(`${activeLang} + English`);
+        }
+        setSelectedLangs(Array.from(next));
+      }
+    } catch {
+      // instant local transliteration already applied
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const handlePrimaryLyricsChange = (val: string) => {
+    setLyrics1(val);
+    if (autoConvert) {
+      applyInstantTransliteration(val, lyrics5);
+    }
+  };
+
+  const handlePrimaryLyricsPaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    if (!autoConvert) return;
+    const pasted = e.clipboardData.getData('text');
+    if (pasted && pasted.trim()) {
+      setTimeout(() => {
+        const currentVal = (e.target as HTMLTextAreaElement)?.value || pasted;
+        applyInstantTransliteration(currentVal, lyrics5);
+        runFullApiGeneration(currentVal, lyrics5);
+      }, 50);
+    }
+  };
+
+  const handleEnglishLyricsChange = (val: string) => {
+    setLyrics5(val);
+    if (autoConvert && lyrics1.trim()) {
+      if (val.trim()) {
+        setLyrics4(interleaveLyrics(lyrics1, val));
+        setSelectedLangs((prev) =>
+          Array.from(new Set([...prev, `${primaryLang} + English`, 'English']))
+        );
+      } else {
+        setLyrics4('');
+      }
+    }
+  };
+
+  const handleAutoGenerateVariants = async () => {
+    if (!lyrics1.trim()) {
+      setMessage('Please paste the original lyrics in Box 1 first.');
+      return;
+    }
+
+    setGenerating(true);
+    setMessage('');
+
+    const detected = detectLanguageFromText(lyrics1);
+    const activeLang = detected !== 'English' ? detected : primaryLang;
+    if (activeLang !== primaryLang) {
+      setPrimaryLang(activeLang);
+    }
+
+    const translitLabel = getTranslitLabel(activeLang);
+    applyInstantTransliteration(lyrics1, lyrics5);
+
+    const nextSelected = new Set<string>(selectedLangs);
+    nextSelected.add(activeLang);
+    nextSelected.add(translitLabel);
+    nextSelected.add(`${activeLang} + ${translitLabel}`);
+
+    try {
+      const res = await fetch('/api/admin/translate-lyrics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: lyrics1,
+          language: activeLang,
+          englishText: lyrics5.trim() || undefined,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.transliterated) setLyrics2(data.transliterated);
+        if (data.bilingualTranslit) setLyrics3(data.bilingualTranslit);
+        if (data.english) {
+          setLyrics5(data.english);
+          nextSelected.add('English');
+        }
+        if (data.bilingualEnglish) {
+          setLyrics4(data.bilingualEnglish);
+          nextSelected.add(`${activeLang} + English`);
+        }
+        setSelectedLangs(Array.from(nextSelected));
+        setMessage(
+          data.englishNote
+            ? `Generated ${translitLabel} & ${activeLang} + ${translitLabel}! (${data.englishNote})`
+            : `All ${activeLang} variants (${translitLabel}, ${activeLang} + ${translitLabel}${data.english ? `, ${activeLang} + English, English` : ''}) generated!`
+        );
+      } else {
+        setSelectedLangs(Array.from(nextSelected));
+        setMessage(`Generated ${translitLabel} & ${activeLang} + ${translitLabel}!`);
+      }
+    } catch {
+      setSelectedLangs(Array.from(nextSelected));
+      setMessage(`Generated ${translitLabel} & ${activeLang} + ${translitLabel}!`);
+    } finally {
+      setGenerating(false);
+    }
   };
 
   const resetForm = () => {
@@ -109,6 +296,7 @@ export default function SongUploadForm({
           artistName,
           category,
           status,
+          section,
           tags,
           language: primaryLang,
           languageTypes: selectedLangs.join(','),
@@ -140,7 +328,7 @@ export default function SongUploadForm({
               body: JSON.stringify({ text: quoteText, bg: quoteBg }),
             });
           } catch {
-            // non-blocking quote promotion
+            // non-blocking
           }
         }
         if (action === 'add_another') {
@@ -178,6 +366,90 @@ export default function SongUploadForm({
     }
   };
 
+  const handleExcelOrCsvFile = async (file: File) => {
+    setMessage('');
+    try {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+
+      const cleanText = (v: any) =>
+        String(v ?? '')
+          .replace(/\r\n/g, '\n')
+          .replace(/\r/g, '\n')
+          .replace(/<br\s*\/?>/gi, '\n')
+          .trim();
+
+      const pick = (row: Record<string, any>, keys: string[]) => {
+        for (const k of keys) {
+          const found = Object.keys(row).find((rk) => rk.trim().toLowerCase() === k.toLowerCase());
+          if (found && String(row[found]).trim() !== '') return row[found];
+        }
+        return '';
+      };
+
+      const allRows: { row: Record<string, any>; sheetName: string }[] = [];
+      for (const sheetName of wb.SheetNames) {
+        const sheet = wb.Sheets[sheetName];
+        const sheetRows = XLSX.utils.sheet_to_json<Record<string, any>>(sheet, { defval: '' });
+        for (const row of sheetRows) {
+          allRows.push({ row, sheetName });
+        }
+      }
+
+      const mapped = allRows
+        .map(({ row: r, sheetName }) => {
+          const rawLyrics = cleanText(pick(r, ['lyrics', 'full lyrics', 'tamilLyrics', 'tamil lyrics']));
+          const rawRegional = cleanText(pick(r, ['tamilLyrics', 'tamil lyrics'])) || rawLyrics;
+          const sheetLang = ['Tamil', 'Malayalam', 'Hindi', 'Telugu', 'English'].find(
+            (l) => l.toLowerCase() === sheetName.trim().toLowerCase()
+          );
+          const lang =
+            cleanText(pick(r, ['language'])) ||
+            sheetLang ||
+            (rawRegional ? detectLanguageFromText(rawRegional) : 'Tamil');
+          const rawEng = cleanText(pick(r, ['englishLyrics', 'english lyrics']));
+          const autoTranslit =
+            cleanText(pick(r, ['tanglishLyrics', 'tanglish lyrics'])) ||
+            (rawRegional && lang !== 'English' ? transliterateLyrics(rawRegional, lang) : '');
+          const autoPairTranslit =
+            cleanText(pick(r, ['tamilTanglishLyrics', 'tamil + tanglish lyrics'])) ||
+            (rawRegional && autoTranslit ? interleaveLyrics(rawRegional, autoTranslit) : '');
+          const autoPairEng =
+            cleanText(pick(r, ['tamilEnglishLyrics', 'tamil + english lyrics'])) ||
+            (rawRegional && rawEng ? interleaveLyrics(rawRegional, rawEng) : '');
+
+          return {
+            title: cleanText(pick(r, ['title', 'song title', 'name'])),
+            tamilTitle: cleanText(pick(r, ['tamilTitle', 'tamil title', 'regional title'])),
+            artistName: cleanText(pick(r, ['artistName', 'artist', 'singer name', 'singer'])) || 'Christ Rhythm',
+            category: cleanText(pick(r, ['category', 'song category'])) || 'Worship',
+            language: lang,
+            section: cleanText(pick(r, ['section', 'song status'])) || 'Recent',
+            tags: cleanText(pick(r, ['tags'])),
+            seoTitle: cleanText(pick(r, ['seoTitle', 'seo title'])),
+            seoDescription: cleanText(pick(r, ['seoDescription', 'seo description'])),
+            seoKeywords: cleanText(pick(r, ['seoKeywords', 'seo keywords'])),
+            slug: cleanText(pick(r, ['slug'])),
+            status: cleanText(pick(r, ['status'])).toUpperCase() === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
+            lyrics: rawLyrics,
+            tamilLyrics: rawRegional,
+            tanglishLyrics: autoTranslit,
+            tamilTanglishLyrics: autoPairTranslit,
+            tamilEnglishLyrics: autoPairEng,
+            englishLyrics: rawEng,
+          };
+        })
+        .filter((s) => s.title && (s.lyrics || s.tamilLyrics || s.englishLyrics || s.tanglishLyrics));
+
+      setBulkJson(JSON.stringify(mapped, null, 2));
+      setMessage(
+        `Loaded ${mapped.length} song(s) from "${file.name}" with auto-generated transliteration & paragraph breaks! Click "Import All Songs" to publish.`
+      );
+    } catch {
+      setMessage('Could not read Excel/CSV file. Please check the file format.');
+    }
+  };
+
   const handleBulk = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -200,11 +472,11 @@ export default function SongUploadForm({
 
   const activeGroup = LANG_GROUPS.find((g) => g.group === primaryLang) || LANG_GROUPS[0];
   const lyricBoxes: [string, string, (v: string) => void][] = [
-    [`${activeGroup.options[0]} Lyrics`, lyrics1, setLyrics1],
+    [`${activeGroup.options[0]} Lyrics`, lyrics1, handlePrimaryLyricsChange],
     [`${activeGroup.options[1]} Lyrics`, lyrics2, setLyrics2],
     [`${activeGroup.options[2]} Lyrics`, lyrics3, setLyrics3],
     [`${activeGroup.options[3]} Lyrics`, lyrics4, setLyrics4],
-    [`${activeGroup.options[4]} Lyrics`, lyrics5, setLyrics5],
+    [`${activeGroup.options[4]} Lyrics`, lyrics5, handleEnglishLyricsChange],
   ];
 
   return (
@@ -223,7 +495,7 @@ export default function SongUploadForm({
             onClick={() => setMode('bulk')}
             className={`px-4 py-2 rounded-xl text-xs font-bold ${mode === 'bulk' ? 'bg-[#06295c] text-white' : 'bg-slate-100 text-slate-700'}`}
           >
-            Bulk Import (100+ Songs JSON)
+            Bulk Import (100+ Songs JSON / Excel)
           </button>
         </div>
       )}
@@ -259,9 +531,24 @@ export default function SongUploadForm({
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Song Status *</label>
-                <select value={status} onChange={(e) => setStatus(e.target.value as any)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white">
-                  <option value="PUBLISHED">Published (Recent Songs)</option>
-                  <option value="DRAFT">Draft</option>
+                <select
+                  value={`${status}:${section}`}
+                  onChange={(e) => {
+                    const [st, sec] = e.target.value.split(':');
+                    setStatus(st as any);
+                    setSection(sec);
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                >
+                  <option value="PUBLISHED:Recent">Recent (Published)</option>
+                  <option value="PUBLISHED:Songs">Songs (Published)</option>
+                  <option value="PUBLISHED:Paamalai">Paamalai (Published)</option>
+                  <option value="PUBLISHED:Keerthani">Keerthani (Published)</option>
+                  <option value="PUBLISHED:Christmas">Christmas (Published)</option>
+                  <option value="PUBLISHED:Good Friday Songs">Good Friday Songs (Published)</option>
+                  <option value="PUBLISHED:New Year">New Year (Published)</option>
+                  <option value="PUBLISHED:Promotion">Promotion (Published)</option>
+                  <option value="DRAFT:Recent">Draft</option>
                 </select>
               </div>
             </div>
@@ -327,7 +614,7 @@ export default function SongUploadForm({
             <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
               <label className="block text-xs font-extrabold uppercase tracking-wider text-[#06295c]">Language Type</label>
               {LANG_GROUPS.map(({ group, options }) => (
-                <div key={group} className="flex flex-wrap items-center gap-4 text-sm">
+                <div key={group} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm">
                   <span className="w-24 font-bold text-[#06295c]">{group}</span>
                   {options.map((opt) => (
                     <label key={`${group}-${opt}`} className="flex items-center gap-1.5 text-slate-700 cursor-pointer">
@@ -344,11 +631,40 @@ export default function SongUploadForm({
             </div>
 
             <div className="border-t border-slate-200 pt-5 space-y-4">
-              <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#06295c]">All Lyrics in One Page ({primaryLang})</h3>
-              {lyricBoxes.map(([label, val, setter]) => (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#06295c]">
+                    All Lyrics in One Page ({primaryLang})
+                  </h3>
+                  <label className="inline-flex items-center gap-1.5 text-[11px] text-slate-600 mt-1 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoConvert}
+                      onChange={(e) => setAutoConvert(e.target.checked)}
+                    />
+                    <span>Auto-generate {activeGroup.options[1]} &amp; {activeGroup.options[2]} automatically as you paste/type</span>
+                  </label>
+                </div>
+                <button
+                  type="button"
+                  disabled={generating}
+                  onClick={handleAutoGenerateVariants}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#06295c] hover:bg-[#0a3d88] text-white text-xs font-bold transition disabled:opacity-60"
+                >
+                  {generating ? 'Generating...' : 'Generate English + All Variants'}
+                </button>
+              </div>
+
+              {lyricBoxes.map(([label, val, setter], idx) => (
                 <div key={label}>
                   <label className="block text-xs font-bold text-slate-600 mb-1">{label}</label>
-                  <textarea rows={4} value={val} onChange={(e) => setter(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                  <textarea
+                    rows={4}
+                    value={val}
+                    onChange={(e) => setter(e.target.value)}
+                    onPaste={idx === 0 ? handlePrimaryLyricsPaste : undefined}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                  />
                 </div>
               ))}
             </div>
@@ -422,6 +738,20 @@ export default function SongUploadForm({
         </div>
       ) : (
         <form onSubmit={handleBulk} className="space-y-4">
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+            <label className="block text-xs font-extrabold uppercase text-[#06295c]">
+              Upload Excel (.xlsx / .xls) or CSV File (Auto-Converts with Transliteration &amp; Paragraph Breaks)
+            </label>
+            <input
+              type="file"
+              accept=".xlsx,.xls,.csv"
+              onChange={(e) => e.target.files?.[0] && handleExcelOrCsvFile(e.target.files[0])}
+              className="text-xs"
+            />
+            <p className="text-[11px] text-slate-500">
+              Columns supported: <code>title</code>, <code>tamilTitle</code>, <code>artist</code>, <code>category</code>, <code>language</code>, <code>lyrics</code>, <code>tamilLyrics</code>, <code>tanglishLyrics</code>, <code>englishLyrics</code>, <code>tags</code>, <code>status</code>.
+            </p>
+          </div>
           <textarea rows={12} value={bulkJson} onChange={(e) => setBulkJson(e.target.value)} className="w-full p-3.5 rounded-xl border border-slate-300 font-mono text-xs" />
           <button type="submit" disabled={loading} className="px-6 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700">
             {loading ? 'Importing...' : 'Import All Songs'}
