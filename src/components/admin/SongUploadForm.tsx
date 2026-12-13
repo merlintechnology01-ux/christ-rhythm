@@ -134,6 +134,7 @@ export default function SongUploadForm({
         if (data.transliterated) setLyrics2(data.transliterated);
         if (data.bilingualTranslit) setLyrics3(data.bilingualTranslit);
         autoFillTitlesAndSeo(lyrics1, data.transliterated || lyrics2, activeLang);
+        await generateAutoThumbnail(lyrics1, activeLang, false);
         const next = new Set<string>([
           activeLang,
           translitLabel,
@@ -187,6 +188,83 @@ export default function SongUploadForm({
         setLyrics4('');
       }
     }
+  };
+
+  const generateAutoThumbnail = async (rawLyrics: string, lang: string, force = false) => {
+    if (!force && thumbnail.trim()) return;
+    const stanzaLines = rawLyrics
+      .split(/\n\s*\n/)[0]
+      ?.split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .slice(0, 4);
+    if (!stanzaLines || stanzaLines.length === 0) return;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 720;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    // Deep Teal-Navy background
+    const grad = ctx.createLinearGradient(0, 0, 1280, 720);
+    grad.addColorStop(0, '#07131c');
+    grad.addColorStop(0.55, '#0b2230');
+    grad.addColorStop(1, '#134e4a');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1280, 720);
+
+    // Subtle gold glow
+    const glow = ctx.createRadialGradient(1050, 140, 40, 1050, 140, 420);
+    glow.addColorStop(0, 'rgba(245, 173, 66, 0.25)');
+    glow.addColorStop(1, 'rgba(245, 173, 66, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 1280, 720);
+
+    // Border frame
+    ctx.strokeStyle = 'rgba(245, 173, 66, 0.45)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(36, 36, 1208, 648);
+
+    // Top badge (Category + Language)
+    ctx.fillStyle = '#f5ad42';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${(category || 'WORSHIP').toUpperCase()}  •  ${(lang || 'TAMIL').toUpperCase()}`, 640, 125);
+
+    // First stanza lines centered
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 46px sans-serif';
+    const startY = stanzaLines.length <= 2 ? 320 : 265;
+    const lineHeight = 76;
+    stanzaLines.forEach((line, i) => {
+      const clipped = line.length > 42 ? `${line.slice(0, 40)}...` : line;
+      ctx.fillText(clipped, 640, startY + i * lineHeight, 1100);
+    });
+
+    // Bottom Christ Rhythm watermark
+    ctx.fillStyle = '#5eead4';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.fillText('✝  Christ Rhythm', 640, 620);
+
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    try {
+      const blob = await (await fetch(dataUrl)).blob();
+      const file = new File([blob], `song-thumb-${Date.now()}.jpg`, { type: 'image/jpeg' });
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      if (res.ok) {
+        const up = await res.json();
+        if (up?.url) {
+          setThumbnail(up.url);
+          return;
+        }
+      }
+    } catch {
+      // fall back to compact JPEG data URL
+    }
+    setThumbnail(dataUrl);
   };
 
   const autoFillTitlesAndSeo = (primaryLyrics: string, translitLyrics: string, lang: string) => {
@@ -731,9 +809,23 @@ export default function SongUploadForm({
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#06295c]">Files</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
                 <div>
-                  <label className="block font-bold text-slate-600 mb-1">Thumbnail Upload</label>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label className="font-bold text-slate-600">Thumbnail (Auto from 1st Stanza)</label>
+                    <button
+                      type="button"
+                      onClick={() => generateAutoThumbnail(lyrics1 || lyrics5, primaryLang, true)}
+                      className="px-2.5 py-1 rounded-lg bg-[#06295c] text-white text-[11px] font-bold hover:bg-blue-900"
+                    >
+                      Generate Thumb
+                    </button>
+                  </div>
                   <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && handleFileUpload(e.target.files[0], setThumbnail)} />
-                  {thumbnail && <p className="text-emerald-700 mt-1 truncate">{thumbnail}</p>}
+                  {thumbnail && (
+                    <div className="mt-2 space-y-1">
+                      <img src={thumbnail} alt="Song thumbnail preview" className="w-full max-w-[260px] rounded-lg border border-slate-300 shadow-sm" />
+                      <p className="text-emerald-700 text-[10px] truncate">{thumbnail.startsWith('data:') ? 'Auto-generated thumbnail ready' : thumbnail}</p>
+                    </div>
+                  )}
                 </div>
                 <div>
                   <label className="block font-bold text-slate-600 mb-1">PPT Upload</label>
