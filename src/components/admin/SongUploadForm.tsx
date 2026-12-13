@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import SongTagFolderPicker from '@/components/admin/SongTagFolderPicker';
 import * as XLSX from 'xlsx';
 import {
   detectLanguageFromText,
@@ -746,6 +747,14 @@ export default function SongUploadForm({
             <div>
               <label className="block text-xs font-bold text-slate-600 mb-1">Tags</label>
               <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="worship, praise" className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              <SongTagFolderPicker
+                tags={tags}
+                onChangeTags={setTags}
+                categoryNames={categories.map((c) => c.name)}
+                onSelectCategory={(catName) => setCategory(catName)}
+                onSelectArtist={(name) => setArtistName(name)}
+                onSelectSection={(sec) => setSection(sec)}
+              />
             </div>
 
             <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">

@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import { decodeCategoryMeta } from '@/lib/categoryMeta';
 import CategoriesManager from '@/components/admin/CategoriesManager';
+import TagFoldersManager from '@/components/admin/TagFoldersManager';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,5 +24,12 @@ export default async function AdminCategoriesPage() {
     };
   });
 
-  return <CategoriesManager initialCategories={rows} />;
+  const categoryNames = rows.map((r) => r.name);
+
+  return (
+    <div className="space-y-6">
+      <CategoriesManager initialCategories={rows} />
+      <TagFoldersManager categoryNames={categoryNames} />
+    </div>
+  );
 }
