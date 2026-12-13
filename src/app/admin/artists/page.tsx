@@ -1,5 +1,5 @@
 import { prisma } from '@/lib/prisma';
-import TopArtistsManager from '@/components/admin/TopArtistsManager';
+import ArtistsAndCollectionsClient from '@/components/admin/ArtistsAndCollectionsClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,13 +17,15 @@ export default async function AdminArtistsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-[#06295c]">Top Artists</h1>
+        <h1 className="text-2xl font-extrabold text-[#06295c]">
+          Top Artists &amp; Seasonal Collections
+        </h1>
         <p className="text-sm text-slate-500">
-          All worship leaders in one clean place with tiny copyright-safe emblem icons (or upload your own photos).
+          Manage all worship leaders and seasonal song collections with Edit, Publish/Hide, and Delete controls.
         </p>
       </div>
 
-      <TopArtistsManager dbArtists={artists} />
+      <ArtistsAndCollectionsClient dbArtists={artists} />
     </div>
   );
 }
