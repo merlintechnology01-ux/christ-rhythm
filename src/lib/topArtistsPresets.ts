@@ -202,6 +202,9 @@ export const POPULAR_TAMIL_ARTISTS: PresetArtist[] = [
   { name: "Vincent Samuel", slug: "vincent-samuel", color: "#7c3aed", gradient: "linear-gradient(135deg,#8b5cf6,#6d28d9)" },
   { name: "Vincy Bright", slug: "vincy-bright", color: "#0d9488", gradient: "linear-gradient(135deg,#14b8a6,#0f766e)" },
   { name: "Vinuth W Gideon", slug: "vinuth-w-gideon", color: "#4f46e5", gradient: "linear-gradient(135deg,#6366f1,#4338ca)" },
+  { name: "Selva Kumar Messia", slug: "selva-kumar-messia", color: "#4f46e5", gradient: "linear-gradient(135deg,#6366f1,#4338ca)" },
+  { name: "D Bennet Christopher", slug: "d-bennet-christopher", color: "#b45309", gradient: "linear-gradient(135deg,#d97706,#92400e)" },
+  { name: "Solomon Robert", slug: "solomon-robert", color: "#0d9488", gradient: "linear-gradient(135deg,#14b8a6,#0f766e)" },
 ];
 
 export function getBadgeLetter(name: string): string {
@@ -214,4 +217,76 @@ export function getInitials(name: string): string {
   const parts = clean.split(/\s+/).filter(Boolean);
   if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
   return (clean[0] || 'A').toUpperCase();
+}
+
+
+export type FeaturedItem = {
+  name: string;
+  query: string;
+  kind: 'artist' | 'category';
+  icon: string;
+  gradient: string;
+};
+
+export const FEATURED_CATEGORIES: FeaturedItem[] = [
+  { name: 'Tamil Christian Keerthanai', query: 'Keerthanai', kind: 'category', icon: '📖', gradient: 'linear-gradient(135deg,#d97706,#92400e)' },
+  { name: 'Tamil Christian Pamalai', query: 'Pamalai', kind: 'category', icon: '✝️', gradient: 'linear-gradient(135deg,#4f46e5,#312e81)' },
+  { name: 'Worship', query: 'Worship', kind: 'category', icon: '🙌', gradient: 'linear-gradient(135deg,#7c3aed,#4c1d95)' },
+  { name: 'Jesus Redeems', query: 'Jesus Redeems', kind: 'category', icon: '🔥', gradient: 'linear-gradient(135deg,#ea580c,#9a3412)' },
+  { name: 'Tamil Christmas', query: 'Christmas', kind: 'category', icon: '🎄', gradient: 'linear-gradient(135deg,#dc2626,#15803d)' },
+  { name: 'Tamil New Year', query: 'New Year', kind: 'category', icon: '✨', gradient: 'linear-gradient(135deg,#9333ea,#db2777)' },
+  { name: 'Tamil Wedding Songs', query: 'Wedding', kind: 'category', icon: '💍', gradient: 'linear-gradient(135deg,#ca8a04,#a16207)' },
+  { name: 'Tamil Good Friday Songs', query: 'Good Friday', kind: 'category', icon: '🕊️', gradient: 'linear-gradient(135deg,#475569,#1e293b)' },
+  { name: 'Tamil Birthday Songs', query: 'Birthday', kind: 'category', icon: '🎉', gradient: 'linear-gradient(135deg,#0891b2,#1d4ed8)' },
+  { name: 'Tamil Dedication', query: 'Dedication', kind: 'category', icon: '🙏', gradient: 'linear-gradient(135deg,#059669,#047857)' },
+  { name: 'Tamil Thanksgiving', query: 'Thanksgiving', kind: 'category', icon: '💛', gradient: 'linear-gradient(135deg,#f59e0b,#b45309)' },
+  { name: 'Telugu', query: 'Telugu', kind: 'category', icon: 'తె', gradient: 'linear-gradient(135deg,#b45309,#7c2d12)' },
+  { name: 'Malayalam', query: 'Malayalam', kind: 'category', icon: 'മ', gradient: 'linear-gradient(135deg,#10b981,#0f766e)' },
+  { name: 'Hindi', query: 'Hindi', kind: 'category', icon: 'हि', gradient: 'linear-gradient(135deg,#1e3a8a,#0f172a)' },
+];
+
+export const FEATURED_TOP_ARTISTS: FeaturedItem[] = [
+  { name: 'Fr. S. J. Berchmans', query: 'Berchmans', kind: 'artist', icon: 'FB', gradient: 'linear-gradient(135deg,#7c3aed,#5b21b6)' },
+  { name: 'Sarah Navaroji', query: 'Sarah Navaroji', kind: 'artist', icon: 'SN', gradient: 'linear-gradient(135deg,#0891b2,#0e7490)' },
+  { name: 'D.G.S Dhinakaran', query: 'Dhinakaran', kind: 'artist', icon: 'DG', gradient: 'linear-gradient(135deg,#b45309,#78350f)' },
+  { name: 'Moses Rajasekar', query: 'Moses Rajasekar', kind: 'artist', icon: 'MR', gradient: 'linear-gradient(135deg,#059669,#047857)' },
+  { name: 'John Jebaraj', query: 'John Jebaraj', kind: 'artist', icon: 'JJ', gradient: 'linear-gradient(135deg,#0d9488,#0f766e)' },
+  { name: 'Reegan Gomez', query: 'Reegan Gomez', kind: 'artist', icon: 'RG', gradient: 'linear-gradient(135deg,#4f46e5,#3730a3)' },
+  { name: 'Gersson Edinbaro', query: 'Gersson Edinbaro', kind: 'artist', icon: 'GE', gradient: 'linear-gradient(135deg,#0284c7,#0369a1)' },
+  { name: 'K. S. Wilson', query: 'Wilson', kind: 'artist', icon: 'KW', gradient: 'linear-gradient(135deg,#9333ea,#6b21a8)' },
+  { name: 'Alwin Thomas', query: 'Alwin Thomas', kind: 'artist', icon: 'AT', gradient: 'linear-gradient(135deg,#2563eb,#1d4ed8)' },
+  { name: 'Lucas Sekar', query: 'Lucas Sekar', kind: 'artist', icon: 'LS', gradient: 'linear-gradient(135deg,#be123c,#881337)' },
+  { name: 'Paul Thangiah', query: 'Paul Thangiah', kind: 'artist', icon: 'PT', gradient: 'linear-gradient(135deg,#ca8a04,#854d0e)' },
+  { name: 'Johnsam Joyson', query: 'Johnsam Joyson', kind: 'artist', icon: 'JJ', gradient: 'linear-gradient(135deg,#6d28d9,#4c1d95)' },
+  { name: 'Davidsam Joyson', query: 'Davidsam Joyson', kind: 'artist', icon: 'DJ', gradient: 'linear-gradient(135deg,#0f766e,#115e59)' },
+  { name: 'Joseph Aldrin', query: 'Joseph Aldrin', kind: 'artist', icon: 'JA', gradient: 'linear-gradient(135deg,#3b82f6,#1d4ed8)' },
+  { name: 'Selva Kumar Messia', query: 'Selva Kumar', kind: 'artist', icon: 'SK', gradient: 'linear-gradient(135deg,#4338ca,#312e81)' },
+  { name: 'Asborn Sam', query: 'Asborn Sam', kind: 'artist', icon: 'AS', gradient: 'linear-gradient(135deg,#475569,#1e293b)' },
+  { name: 'Jacinth David', query: 'Jacinth David', kind: 'artist', icon: 'JD', gradient: 'linear-gradient(135deg,#d97706,#92400e)' },
+  { name: 'Sam P. Chelladurai', query: 'Chelladurai', kind: 'artist', icon: 'SC', gradient: 'linear-gradient(135deg,#15803d,#14532d)' },
+  { name: 'Reenu Kumar', query: 'Reenu Kumar', kind: 'artist', icon: 'RK', gradient: 'linear-gradient(135deg,#0891b2,#155e75)' },
+  { name: 'Zac Robert', query: 'Zac Robert', kind: 'artist', icon: 'ZR', gradient: 'linear-gradient(135deg,#7e22ce,#581c87)' },
+  { name: 'Giftson Durai', query: 'Giftson Durai', kind: 'artist', icon: 'GD', gradient: 'linear-gradient(135deg,#991b1b,#450a0a)' },
+  { name: 'Vijay Aaron', query: 'Vijay Aaron', kind: 'artist', icon: 'VA', gradient: 'linear-gradient(135deg,#ea580c,#9a3412)' },
+  { name: 'Benny Joshua', query: 'Benny Joshua', kind: 'artist', icon: 'BJ', gradient: 'linear-gradient(135deg,#1d4ed8,#1e3a8a)' },
+  { name: 'Darwin Ebenezer', query: 'Darwin Ebenezer', kind: 'artist', icon: 'DE', gradient: 'linear-gradient(135deg,#db2777,#9d174d)' },
+  { name: 'Benny John Joseph', query: 'Benny John Joseph', kind: 'artist', icon: 'BJ', gradient: 'linear-gradient(135deg,#0e7490,#164e63)' },
+  { name: 'Albert Solomon', query: 'Albert Solomon', kind: 'artist', icon: 'AS', gradient: 'linear-gradient(135deg,#a16207,#713f12)' },
+  { name: 'Solomon Robert', query: 'Solomon Robert', kind: 'artist', icon: 'SR', gradient: 'linear-gradient(135deg,#0d9488,#0f766e)' },
+  { name: 'Ravi Bharath', query: 'Ravi Bharath', kind: 'artist', icon: 'RB', gradient: 'linear-gradient(135deg,#9f1239,#4c0519)' },
+  { name: 'Augustine Jebakumar', query: 'Augustine Jebakumar', kind: 'artist', icon: 'AJ', gradient: 'linear-gradient(135deg,#78350f,#451a03)' },
+  { name: 'Aaron Bala', query: 'Aaron Bala', kind: 'artist', icon: 'AB', gradient: 'linear-gradient(135deg,#e11d48,#be123c)' },
+  { name: 'Anita Kingsly', query: 'Anita Kingsly', kind: 'artist', icon: 'AK', gradient: 'linear-gradient(135deg,#06b6d4,#0e7490)' },
+  { name: 'Evg. David Stewart', query: 'David Stewart', kind: 'artist', icon: 'DS', gradient: 'linear-gradient(135deg,#334155,#0f172a)' },
+  { name: 'Robert Roy', query: 'Robert Roy', kind: 'artist', icon: 'RR', gradient: 'linear-gradient(135deg,#92400e,#451a03)' },
+  { name: 'D Bennet Christopher', query: 'Bennet Christopher', kind: 'artist', icon: 'BC', gradient: 'linear-gradient(135deg,#c2410c,#7c2d12)' },
+  { name: 'Ranjith Jeba', query: 'Ranjith Jeba', kind: 'artist', icon: 'RJ', gradient: 'linear-gradient(135deg,#4f46e5,#312e81)' },
+];
+
+export function getIconIndex(seed: string): number {
+  let hash = 0;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return hash % 8;
 }
