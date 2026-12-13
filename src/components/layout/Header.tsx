@@ -55,9 +55,9 @@ export default function Header() {
   return (
     <>
     <header className="sticky top-0 z-50 bg-[#0f1115]/95 backdrop-blur border-b border-slate-800/80 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2.5 shrink-0">
-          <div className="w-9 h-9 rounded-xl bg-[#f5ad42] text-[#0f1115] flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-[#f5ad42] text-[#0f1115] flex items-center justify-center font-extrabold text-xl shadow-sm">
             ✝
           </div>
           <div>
@@ -70,7 +70,7 @@ export default function Header() {
           </div>
         </Link>
 
-        <nav className="hidden lg:flex items-center gap-3.5 xl:gap-5 text-[13px] font-semibold text-slate-200 whitespace-nowrap">
+        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold text-slate-200">
           <Link
             href="/"
             className={`py-2 border-b-2 transition ${
@@ -88,7 +88,7 @@ export default function Header() {
             >
               <Link
                 href="/songs"
-                className={`py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
                   pathname?.startsWith('/songs') || pathname?.startsWith('/song')
                     ? 'border-[#f5ad42] text-[#f5ad42]'
                     : 'border-transparent hover:text-[#f5ad42]'
@@ -98,11 +98,11 @@ export default function Header() {
                 <span className="text-[10px]">▼</span>
               </Link>
               {songsOpen && (
-                <div className="absolute left-0 top-full w-44 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
+                <div data-keep-dark="true" style={{ backgroundColor: "#0f1d2b", color: "#f8fafc", borderColor: "#334155" }} className="absolute left-0 top-full w-44 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
                   <Link
                     href="/songs"
                     onClick={() => setSongsOpen(false)}
-                    className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
+                    style={{ color: "#f8c146" }} className="block px-4 py-2 text-sm font-bold hover:bg-slate-800 transition"
                   >
                     All Songs
                   </Link>
@@ -111,7 +111,7 @@ export default function Header() {
                       key={lang}
                       href={`/songs?language=${encodeURIComponent(lang)}`}
                       onClick={() => setSongsOpen(false)}
-                      className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                      style={{ color: "#f1f5f9" }} className="block px-4 py-2 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
                     >
                       {lang}
                     </Link>
@@ -129,7 +129,7 @@ export default function Header() {
             >
               <Link
                 href="/bible"
-                className={`py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
                   pathname?.startsWith('/bible')
                     ? 'border-[#f5ad42] text-[#f5ad42]'
                     : 'border-transparent hover:text-[#f5ad42]'
@@ -139,11 +139,11 @@ export default function Header() {
                 <span className="text-[10px]">▼</span>
               </Link>
               {bibleOpen && (
-                <div className="absolute left-0 top-full w-52 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
+                <div data-keep-dark="true" style={{ backgroundColor: "#0f1d2b", color: "#f8fafc", borderColor: "#334155" }} className="absolute left-0 top-full w-52 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
                   <Link
                     href="/bible"
                     onClick={() => setBibleOpen(false)}
-                    className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
+                    style={{ color: "#f8c146" }} className="block px-4 py-2 text-sm font-bold hover:bg-slate-800 transition"
                   >
                     All Bibles
                   </Link>
@@ -152,7 +152,7 @@ export default function Header() {
                       key={lang}
                       href={`/bible?lang=${encodeURIComponent(lang)}`}
                       onClick={() => setBibleOpen(false)}
-                      className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                      style={{ color: "#f1f5f9" }} className="block px-4 py-2 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
                     >
                       {lang} Bible
                     </Link>
@@ -161,7 +161,7 @@ export default function Header() {
                   <Link
                     href="/bible-plan"
                     onClick={() => setBibleOpen(false)}
-                    className="block px-4 py-2 text-xs font-bold text-amber-300 hover:bg-slate-800 transition"
+                    style={{ color: "#fcd34d" }} className="block px-4 py-2 text-xs font-bold hover:bg-slate-800 transition"
                   >
                     365 &amp; 90-Day Study Plans
                   </Link>
@@ -178,7 +178,7 @@ export default function Header() {
             >
               <Link
                 href="/quiz"
-                className={`py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
                   pathname?.startsWith('/quiz')
                     ? 'border-[#f5ad42] text-[#f5ad42]'
                     : 'border-transparent hover:text-[#f5ad42]'
@@ -188,11 +188,11 @@ export default function Header() {
                 <span className="text-[10px]">▼</span>
               </Link>
               {quizOpen && (
-                <div className="absolute left-0 top-full w-56 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
+                <div data-keep-dark="true" style={{ backgroundColor: "#0f1d2b", color: "#f8fafc", borderColor: "#334155" }} className="absolute left-0 top-full w-56 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
                   <Link
                     href="/quiz"
                     onClick={() => setQuizOpen(false)}
-                    className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
+                    style={{ color: "#f8c146" }} className="block px-4 py-2 text-sm font-bold hover:bg-slate-800 transition"
                   >
                     All Bible Quiz
                   </Link>
@@ -200,7 +200,7 @@ export default function Header() {
                     <Link
                       href="/quiz?type=children"
                       onClick={() => setQuizOpen(false)}
-                      className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                      style={{ color: "#f1f5f9" }} className="block px-4 py-2 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
                     >
                       🧒 Children&apos;s Bible Quiz
                     </Link>
@@ -209,7 +209,7 @@ export default function Header() {
                     <Link
                       href="/quiz?type=adult"
                       onClick={() => setQuizOpen(false)}
-                      className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                      style={{ color: "#f1f5f9" }} className="block px-4 py-2 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
                     >
                       🧑 Adult Bible Quiz
                     </Link>
@@ -227,7 +227,7 @@ export default function Header() {
             >
               <Link
                 href="/kids"
-                className={`py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                className={`py-2 border-b-2 transition inline-flex items-center gap-1 ${
                   pathname?.startsWith('/kids')
                     ? 'border-[#f5ad42] text-[#f5ad42]'
                     : 'border-transparent hover:text-[#f5ad42]'
@@ -237,11 +237,11 @@ export default function Header() {
                 <span className="text-[10px]">▼</span>
               </Link>
               {kidsOpen && (
-                <div className="absolute left-0 top-full w-56 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
+                <div data-keep-dark="true" style={{ backgroundColor: "#0f1d2b", color: "#f8fafc", borderColor: "#334155" }} className="absolute left-0 top-full w-56 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-1.5 z-50">
                   <Link
                     href="/kids"
                     onClick={() => setKidsOpen(false)}
-                    className="block px-4 py-2 text-sm font-bold text-[#f8c146] hover:bg-slate-800 transition"
+                    style={{ color: "#f8c146" }} className="block px-4 py-2 text-sm font-bold hover:bg-slate-800 transition"
                   >
                     All Christ Kids
                   </Link>
@@ -250,7 +250,7 @@ export default function Header() {
                       key={item.href}
                       href={item.href}
                       onClick={() => setKidsOpen(false)}
-                      className="block px-4 py-2 text-sm hover:bg-slate-800 transition"
+                      style={{ color: "#f1f5f9" }} className="block px-4 py-2 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
                     >
                       {item.label}
                     </Link>
@@ -288,40 +288,40 @@ export default function Header() {
               pathname === '/contact' ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
             }`}
           >
-            Contact
+            Contact Us
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+        <div className="flex items-center gap-3">
           <ThemeToggle />
           {!hidden.songs && (
-            <form onSubmit={handleSearch} className="hidden xl:flex items-center bg-[#171a21] rounded-full px-3 py-1.5 border border-slate-700/80 shrink-0">
+            <form onSubmit={handleSearch} data-keep-dark="true" style={{ backgroundColor: "#ffffff", borderColor: "#cbd5e1" }} className="hidden sm:flex items-center rounded-full px-3.5 py-2 border">
               <input
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search songs..."
-                className="bg-transparent text-xs text-slate-200 focus:outline-none w-28"
+                style={{ color: "#0f172a", backgroundColor: "transparent" }} className="text-sm focus:outline-none w-32 md:w-40 placeholder:text-slate-400"
               />
-              <button type="submit" className="text-slate-500 hover:text-[#f5ad42] text-xs font-bold pl-1">
+              <button type="submit" style={{ color: "#06295c" }} className="hover:text-amber-600 text-xs font-bold pl-1">
                 Go
               </button>
             </form>
           )}
 
           {session?.user ? (
-            <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+            <div className="flex items-center gap-2">
               {['ADMIN', 'EDITOR'].includes((session.user as any).role) && (
                 <Link
                   href="/admin"
-                  className="bg-[#f5ad42] text-[#0f1115] px-3 py-1.5 rounded-full text-xs font-bold hover:bg-amber-400 transition whitespace-nowrap shrink-0"
+                  className="bg-[#f8c146] text-[#06295c] px-3.5 py-2 rounded-full text-xs font-bold hover:bg-amber-400 transition"
                 >
                   Admin
                 </Link>
               )}
               <Link
                 href="/profile"
-                className="bg-[#1e293b] text-white px-3 py-1.5 rounded-full border border-slate-700 text-xs font-bold hover:bg-slate-700 transition whitespace-nowrap shrink-0"
+                className="bg-[#1e293b] text-white px-4 py-2 rounded-full border border-slate-700 text-xs font-bold hover:bg-amber-400 transition"
               >
                 Profile
               </Link>
@@ -335,7 +335,7 @@ export default function Header() {
           ) : (
             <Link
               href="/auth/login"
-              className="bg-[#f5ad42] text-[#0f1115] px-4 py-2 rounded-full text-xs font-bold hover:bg-amber-400 transition shadow-sm whitespace-nowrap shrink-0"
+              className="bg-[#f5ad42] text-[#0f1115] px-5 py-2.5 rounded-full text-xs sm:text-sm font-bold hover:bg-amber-400 transition shadow-sm whitespace-nowrap"
             >
               Login / Signup
             </Link>
