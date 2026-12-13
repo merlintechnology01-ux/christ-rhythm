@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import SongAutoPptBar from '@/components/songs/SongAutoPptBar';
 
 const formatText = (text: string) =>
@@ -12,6 +12,24 @@ const LABELS: Record<string, string[]> = {
   Hindi: ['Hindi', 'Hindish', 'Hindi + Hindish', 'Hindi + English', 'English'],
   Telugu: ['Telugu', 'Telugish', 'Telugu + Telugish', 'Telugu + English', 'English'],
 };
+
+const PRESENTER_THEMES = {
+  teal: { label: 'Teal Gold', bg: 'linear-gradient(135deg,#07131c,#0f3340)', text: '#ffffff', accent: '#f5ad42' },
+  navy: { label: 'Royal Navy', bg: 'linear-gradient(135deg,#06295c,#0b3d85)', text: '#ffffff', accent: '#f8c146' },
+  purple: { label: 'Violet', bg: 'linear-gradient(135deg,#2e1065,#4c1d95)', text: '#ffffff', accent: '#fbbf24' },
+  light: { label: 'Clean White', bg: '#ffffff', text: '#0f172a', accent: '#06295c' },
+} as const;
+
+type PresenterTheme = keyof typeof PRESENTER_THEMES;
+
+function splitSlides(text: string): string[] {
+  const cleaned = formatText(text || '').replace(/\r\n/g, '\n').trim();
+  const stanzas = cleaned
+    .split(/\n\s*\n+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  return stanzas.length > 0 ? stanzas : [cleaned || 'Worship Lyrics'];
+}
 
 export default function SongLyricsViewer({
   lyrics,
@@ -46,7 +64,35 @@ export default function SongLyricsViewer({
   ].filter((t) => t.text && t.text.trim().length > 0) as { label: string; text: string }[];
 
   const [active, setActive] = useState(0);
+  const [presenterOpen, setPresenterOpen] = useState(false);
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [theme, setTheme] = useState<PresenterTheme>('teal');
+  const [fontScale, setFontScale] = useState<'md' | 'lg' | 'xl'>('lg');
+
   const displayed = tabs.length > 0 ? tabs[active]?.text || lyrics : lyrics;
+  const slides = splitSlides(displayed);
+
+  useEffect(() => {
+    if (!presenterOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        setSlideIdx((i) => Math.min(slides.length - 1, i + 1));
+      } else if (e.key === 'ArrowLeft') {
+        setSlideIdx((i) => Math.max(0, i - 1));
+      } else if (e.key === 'Escape') {
+        setPresenterOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [presenterOpen, slides.length]);
+
+  const fontClass =
+    fontScale === 'xl'
+      ? 'text-3xl sm:text-5xl lg:text-6xl'
+      : fontScale === 'md'
+      ? 'text-xl sm:text-3xl lg:text-4xl'
+      : 'text-2xl sm:text-4xl lg:text-5xl';
 
   return (
     <div className="space-y-6">
@@ -65,21 +111,38 @@ export default function SongLyricsViewer({
         </div>
       )}
 
-      {tabs.length > 1 && (
-        <div className="flex flex-wrap gap-2">
-          {tabs.map((tab, i) => (
-            <button
-              key={tab.label}
-              onClick={() => setActive(i)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
-                active === i ? 'bg-[#06295c] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+      {/* 5 Language Tabs + Inline Presenter Button */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {tabs.length > 1 &&
+            tabs.map((tab, i) => (
+              <button
+                key={tab.label}
+                type="button"
+                onClick={() => setActive(i)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+                  active === i
+                    ? 'bg-[#06295c] text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
         </div>
-      )}
+
+        <button
+          type="button"
+          onClick={() => {
+            setSlideIdx(0);
+            setPresenterOpen(true);
+          }}
+          style={{ backgroundColor: '#f5ad42', color: '#07131c' }}
+          className="px-4 py-1.5 rounded-full text-xs font-extrabold shadow-sm hover:opacity-90 transition shrink-0"
+        >
+          ▶ Presenter
+        </button>
+      </div>
 
       {chords && (
         <div className="p-4 bg-slate-50 border-l-4 border-[#06295c] rounded-r-xl">
@@ -95,11 +158,69 @@ export default function SongLyricsViewer({
         </div>
       </div>
 
+      {/* Real .pptx Auto-Download Bar below Lyrics */}
       <SongAutoPptBar
         title={formatText(displayed).split('\n')[0]}
         lyrics={displayed}
         label={tabs[active]?.label || language}
       />
+
+      {/* Fullscreen Live Presenter Modal */}
+      {presenterOpen ? (
+        <div
+          className="fixed inset-0 z-[120] flex flex-col items-center justify-center p-8 text-center"
+          style={{
+            background: PRESENTER_THEMES[theme].bg,
+            color: PRESENTER_THEMES[theme].text,
+          }}
+        >
+          <div className="absolute top-5 left-6 text-xs font-bold opacity-80">
+            {tabs[active]?.label || language} · Slide {slideIdx + 1} / {slides.length}
+          </div>
+
+          <div className="absolute top-5 right-6 flex flex-wrap items-center gap-2">
+            <select
+              value={theme}
+              onChange={(e) => setTheme(e.target.value as PresenterTheme)}
+              className="px-2 py-1 rounded-lg text-xs font-bold bg-white text-slate-900"
+            >
+              {Object.entries(PRESENTER_THEMES).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={() => setFontScale('md')} className={`px-2 py-1 rounded text-xs font-bold ${fontScale === 'md' ? 'bg-[#f5ad42] text-[#07131c]' : 'bg-black/30 text-white'}`}>A-</button>
+            <button type="button" onClick={() => setFontScale('lg')} className={`px-2 py-1 rounded text-xs font-bold ${fontScale === 'lg' ? 'bg-[#f5ad42] text-[#07131c]' : 'bg-black/30 text-white'}`}>A</button>
+            <button type="button" onClick={() => setFontScale('xl')} className={`px-2 py-1 rounded text-xs font-bold ${fontScale === 'xl' ? 'bg-[#f5ad42] text-[#07131c]' : 'bg-black/30 text-white'}`}>A+</button>
+            <button type="button" onClick={() => setPresenterOpen(false)} className="px-3 py-1 rounded-lg bg-black/30 text-white text-xs font-bold">✕ Exit</button>
+          </div>
+
+          <p className={`${fontClass} font-extrabold leading-relaxed whitespace-pre-line max-w-5xl`}>
+            {slides[slideIdx]}
+          </p>
+
+          <div className="absolute bottom-6 flex items-center gap-3">
+            <button
+              type="button"
+              disabled={slideIdx <= 0}
+              onClick={() => setSlideIdx((i) => Math.max(0, i - 1))}
+              className="px-5 py-2 rounded-xl bg-black/30 text-white text-sm font-bold disabled:opacity-40"
+            >
+              ← Prev
+            </button>
+            <button
+              type="button"
+              disabled={slideIdx >= slides.length - 1}
+              onClick={() => setSlideIdx((i) => Math.min(slides.length - 1, i + 1))}
+              style={{ backgroundColor: '#f5ad42', color: '#07131c' }}
+              className="px-5 py-2 rounded-xl text-sm font-bold disabled:opacity-40"
+            >
+              Next →
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
