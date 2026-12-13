@@ -1,14 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
-interface DbVerse {
-  id: number;
-  verse: string;
+type VerseItem = {
+  id: string;
+  category: string;
   reference: string;
-  devotional?: string | null;
-  verseDate?: string | null;
-}
+  verse: string;
+  status: 'PUBLISHED' | 'HIDDEN';
+};
+
+const STORAGE_KEY = 'cr_daily_manna_verses_v1';
 
 const CATEGORIES = [
   { id: 'Popular', label: 'Popular' },
@@ -21,434 +23,423 @@ const CATEGORIES = [
   { id: 'Peace', label: 'Peace சமாதானம்' },
 ];
 
-const BUILTIN_VERSES = [
+const DEFAULT_VERSES: VerseItem[] = [
   {
+    id: 'v-1',
     category: 'Popular',
     reference: 'எரேமியா 17:7-8',
     verse: 'கர்த்தர்மேல் நம்பிக்கைவைத்து, கர்த்தரைத் தன் நம்பிக்கையாகக்கொண்டிருக்கிற மனுஷன் பாக்கியவான். அவன் தண்ணீரண்டையிலே நாட்டப்பட்டதும், கால்வாய் ஓரமாகத் தன்வேர்களை விடுகிறதுமான மரத்தைப்போலிருப்பான்.',
+    status: 'PUBLISHED',
   },
   {
+    id: 'v-2',
     category: 'Popular',
     reference: 'யோவான் 3:16',
     verse: 'தேவன், தம்முடைய ஒரேபேறான குமாரனை விசுவாசிக்கிறவன் எவனோ அவன் கெட்டுப்போகாமல் நித்தியஜீவனை அடையும்படிக்கு, அவரைத் தந்தருளி, இவ்வளவாய் உலகத்தில் அன்புகூர்ந்தார்.',
+    status: 'PUBLISHED',
   },
   {
+    id: 'v-3',
     category: 'Comfort',
     reference: 'சங்கீதம் 23:1',
     verse: 'கர்த்தர் என் மேய்ப்பராயிருக்கிறார்; நான் தாழ்ச்சியடையேன்.',
+    status: 'PUBLISHED',
   },
   {
-    category: 'Birthday',
-    reference: 'எண்ணாகமம் 6:24-25',
-    verse: 'கர்த்தர் உன்னை ஆசீர்வதித்து, உன்னைக் காக்கக்கடவர்; கர்த்தர் தம்முடைய முகத்தை உன்மேல் பிரகாசிக்கப்பண்ணி, உன்மேல் கிருபையாயிருக்கக்கடவர்.',
-  },
-  {
-    category: 'Love',
-    reference: '1 கொரிந்தியர் 13:4',
-    verse: 'அன்பு நீடிய சாந்தமும் தயவுமுள்ளது; அன்புக்குப் பொறாமையில்லை; அன்பு தன்னைப் புகழாது, இறுமாப்பாயிராது.',
-  },
-  {
+    id: 'v-4',
     category: 'Strength',
     reference: 'பிலிப்பியர் 4:13',
     verse: 'என்னைப் பெலப்படுத்துகிற கிறிஸ்துவினாலே எல்லாவற்றையுஞ்செய்ய எனக்குப் பெலனுண்டு.',
+    status: 'PUBLISHED',
   },
   {
-    category: 'Blessing',
-    reference: 'சங்கீதம் 121:8',
-    verse: 'கர்த்தர் உன் போக்கையும் உன் வரத்தையும் இதுமுதற்கொண்டு என்றைக்கும் காப்பார்.',
+    id: 'v-5',
+    category: 'Birthday',
+    reference: 'எண்ணாகமம் 6:24-25',
+    verse: 'கர்த்தர் உன்னை ஆசீர்வதித்து, உன்னைக் காக்கக்கடவர்; கர்த்தர் தம்முடைய முகத்தை உன்மேல் பிரகாசிக்கப்பண்ணி, உன்மேல் கிருபையாயிருக்கக்கடவர்.',
+    status: 'PUBLISHED',
   },
   {
-    category: 'Wedding',
-    reference: 'பிரசங்கி 4:9',
-    verse: 'ஒண்டியாயிருப்பதிலும் இருவர் கூடியிருப்பது நலம்; அவர்களுடைய பிரயாசத்தினால் அவர்களுக்கு நல்ல பலனுண்டாகும்.',
-  },
-  {
+    id: 'v-6',
     category: 'Peace',
     reference: 'யோவான் 14:27',
     verse: 'சமாதானத்தை உங்களுக்கு வைத்துப்போகிறேன், என்னுடைய சமாதானத்தையே உங்களுக்குக் கொடுக்கிறேன்.',
+    status: 'PUBLISHED',
   },
 ];
 
 const THEMES = [
-  { id: 'indigo', name: 'Royal Purple', bg1: '#1e1b4b', bg2: '#3730a3', text: '#ffffff', accent: '#f5ad42' },
-  { id: 'daylight', name: 'Clean Day', bg1: '#ffffff', bg2: '#f1f5f9', text: '#0f172a', accent: '#3b2a82' },
-  { id: 'obsidian', name: 'Night Dark', bg1: '#0f1115', bg2: '#1f2937', text: '#ffffff', accent: '#f5ad42' },
-  { id: 'gold', name: 'Sunset Gold', bg1: '#451a03', bg2: '#92400e', text: '#fef3c7', accent: '#fde68a' },
-  { id: 'emerald', name: 'Emerald', bg1: '#022c22', bg2: '#065f46', text: '#ecfdf5', accent: '#6ee7b7' },
-  { id: 'rose', name: 'Warm Rose', bg1: '#4c0519', bg2: '#881337', text: '#fff1f2', accent: '#fda4af' },
+  { id: 'navy', label: 'Royal Navy', bg: 'linear-gradient(135deg,#0f172a,#1e3a8a,#312e81)', color: '#ffffff' },
+  { id: 'gold', label: 'Warm Gold', bg: 'linear-gradient(135deg,#451a03,#92400e,#b45309)', color: '#fef3c7' },
+  { id: 'emerald', label: 'Forest Green', bg: 'linear-gradient(135deg,#064e3b,#047857,#0f766e)', color: '#ecfdf5' },
+  { id: 'rose', label: 'Dawn Rose', bg: 'linear-gradient(135deg,#4c0519,#9f1239,#be123c)', color: '#fff1f2' },
 ];
 
-export default function DailyMannaClient({ initialVerses }: { initialVerses: DbVerse[] }) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const first = initialVerses[0] || BUILTIN_VERSES[0];
+export default function DailyMannaClient() {
+  const [verses, setVerses] = useState<VerseItem[]>(DEFAULT_VERSES);
+  const [tab, setTab] = useState<'manage' | 'makeover'>('manage');
+  const [filterCat, setFilterCat] = useState<string>('All');
+  const [search, setSearch] = useState('');
 
-  const [tab, setTab] = useState<'verses' | 'image'>('verses');
-  const [dayMode, setDayMode] = useState(false);
-  const [selectedCat, setSelectedCat] = useState('Popular');
-  const [verseText, setVerseText] = useState(first.verse);
-  const [verseRef, setVerseRef] = useState(first.reference);
-  const [customInput, setCustomInput] = useState('');
-  const [themeId, setThemeId] = useState('indigo');
-  const [ratio, setRatio] = useState<'1:1' | '9:16'>('1:1');
-  const [fontSize, setFontSize] = useState(40);
-  const [showWatermark, setShowWatermark] = useState(true);
+  // Form state (Add / Edit)
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formCat, setFormCat] = useState('Popular');
+  const [formRef, setFormRef] = useState('');
+  const [formVerse, setFormVerse] = useState('');
+  const [formStatus, setFormStatus] = useState<'PUBLISHED' | 'HIDDEN'>('PUBLISHED');
+  const [notice, setNotice] = useState('');
 
-  const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
-  const filteredBuiltins = BUILTIN_VERSES.filter((v) => selectedCat === 'Popular' || v.category === selectedCat);
+  // Makeover state
+  const [selectedTheme, setSelectedTheme] = useState(THEMES[0]);
+  const [previewRef, setPreviewRef] = useState(DEFAULT_VERSES[0].reference);
+  const [previewVerse, setPreviewVerse] = useState(DEFAULT_VERSES[0].verse);
+  const formRefBox = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     try {
-      const saved = localStorage.getItem('cr-theme');
-      if (saved === 'light') setDayMode(true);
-    } catch {}
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setVerses(parsed);
+        }
+      }
+    } catch {
+      // ignore storage errors
+    }
   }, []);
 
-  const toggleMode = () => {
-    const next = !dayMode;
-    setDayMode(next);
-    document.documentElement.classList.toggle('cr-light', next);
-    document.documentElement.classList.toggle('cr-dark', !next);
+  const persist = (next: VerseItem[]) => {
+    setVerses(next);
     try {
-      localStorage.setItem('cr-theme', next ? 'light' : 'dark');
-    } catch {}
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore
+    }
   };
 
-  useEffect(() => {
-    if (tab !== 'image') return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const width = 1080;
-    const height = ratio === '1:1' ? 1080 : 1920;
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const grad = ctx.createLinearGradient(0, 0, width, height);
-    grad.addColorStop(0, theme.bg1);
-    grad.addColorStop(1, theme.bg2);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
-
-    ctx.strokeStyle = theme.accent + '55';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(48, 48, width - 96, height - 96);
-
-    ctx.fillStyle = theme.text;
-    ctx.font = `700 ${fontSize}px system-ui, "Noto Sans Tamil", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-
-    const maxWidth = width - 170;
-    const words = verseText.trim().split(/\s+/);
-    const lines: string[] = [];
-    let current = '';
-    for (const word of words) {
-      const test = current ? `${current} ${word}` : word;
-      if (ctx.measureText(test).width > maxWidth && current) {
-        lines.push(current);
-        current = word;
-      } else {
-        current = test;
-      }
-    }
-    if (current) lines.push(current);
-
-    const lh = fontSize * 1.5;
-    const startY = height / 2 - ((lines.length - 1) * lh) / 2 - 28;
-    lines.forEach((line, i) => ctx.fillText(line, width / 2, startY + i * lh));
-
-    ctx.fillStyle = theme.accent;
-    ctx.font = `800 32px system-ui, "Noto Sans Tamil", sans-serif`;
-    ctx.fillText(`— ${verseRef}`, width / 2, startY + lines.length * lh + 36);
-
-    if (showWatermark) {
-      ctx.fillStyle = theme.text + 'AA';
-      ctx.font = '600 24px system-ui, sans-serif';
-      ctx.fillText('✝ Christ Rhythm · Daily Manna', width / 2, height - 90);
-    }
-  }, [tab, verseText, verseRef, theme, ratio, fontSize, showWatermark]);
-
-  const openInMaker = (text: string, ref: string) => {
-    setVerseText(text);
-    setVerseRef(ref);
-    setTab('image');
+  const flash = (msg: string) => {
+    setNotice(msg);
+    setTimeout(() => setNotice(''), 2500);
   };
 
-  const handleOpenCustom = (e: React.FormEvent) => {
+  const resetForm = () => {
+    setEditingId(null);
+    setFormCat('Popular');
+    setFormRef('');
+    setFormVerse('');
+    setFormStatus('PUBLISHED');
+  };
+
+  const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
-    const val = customInput.trim();
-    if (!val) return;
-    if (val.length > 40) {
-      openInMaker(val, 'Holy Bible');
-    } else {
-      setVerseRef(val);
-      setTab('image');
+    if (!formRef.trim() || !formVerse.trim()) {
+      flash('Reference மற்றும் Verse text இரண்டையும் fill பண்ணுங்க.');
+      return;
     }
+
+    if (editingId) {
+      const next = verses.map((v) =>
+        v.id === editingId
+          ? { ...v, category: formCat, reference: formRef.trim(), verse: formVerse.trim(), status: formStatus }
+          : v
+      );
+      persist(next);
+      flash('Verse updated successfully!');
+    } else {
+      const item: VerseItem = {
+        id: 'v-' + Date.now(),
+        category: formCat,
+        reference: formRef.trim(),
+        verse: formVerse.trim(),
+        status: formStatus,
+      };
+      persist([item, ...verses]);
+      flash('New verse added successfully!');
+    }
+    resetForm();
   };
 
-  const handleDownload = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const link = document.createElement('a');
-    link.download = `daily-manna-${verseRef.replace(/[^a-zA-Z0-9]+/g, '-')}.png`;
-    link.href = canvas.toDataURL('image/png');
-    link.click();
+  const handleEdit = (v: VerseItem) => {
+    setEditingId(v.id);
+    setFormCat(v.category);
+    setFormRef(v.reference);
+    setFormVerse(v.verse);
+    setFormStatus(v.status);
+    setTab('manage');
+    formRefBox.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const pageBg = dayMode ? 'bg-[#f8f9fb] text-[#111827]' : 'bg-[#0f1115] text-white';
-  const cardBg = dayMode ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#14161c] border-slate-800';
-  const inputBg = dayMode ? 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400' : 'bg-[#14161c] border-slate-800 text-white placeholder:text-slate-500';
-  const subText = dayMode ? 'text-slate-500' : 'text-slate-400';
+  const toggleStatus = (id: string) => {
+    const next = verses.map((v) =>
+      v.id === id ? { ...v, status: v.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED' } : v
+    );
+    persist(next);
+  };
+
+  const handleDelete = (id: string) => {
+    if (!confirm('Delete this verse permanently?')) return;
+    persist(verses.filter((v) => v.id !== id));
+    if (editingId === id) resetForm();
+    flash('Verse deleted.');
+  };
+
+  const openMakeover = (v: VerseItem) => {
+    setPreviewRef(v.reference);
+    setPreviewVerse(v.verse);
+    setTab('makeover');
+  };
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return verses.filter((v) => {
+      const matchCat = filterCat === 'All' || v.category === filterCat;
+      const matchQ = !q || v.reference.toLowerCase().includes(q) || v.verse.toLowerCase().includes(q);
+      return matchCat && matchQ;
+    });
+  }, [verses, filterCat, search]);
 
   return (
-    <div className={`min-h-screen py-8 px-4 sm:px-6 lg:px-8 transition-colors ${pageBg}`}>
-      <div className="max-w-5xl mx-auto space-y-6">
-        {/* Header + Tabs + Day/Night Toggle */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#f5ad42]">Daily Manna</p>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Daily Manna Makeover
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className={`inline-flex rounded-xl p-1 border ${dayMode ? 'bg-slate-100 border-slate-200' : 'bg-[#171a21] border-slate-800'}`}>
-              <button
-                type="button"
-                onClick={() => setTab('verses')}
-                className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${
-                  tab === 'verses' ? 'bg-[#3b2a82] text-white' : subText
-                }`}
-              >
-                📖 Daily Verses
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('image')}
-                className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${
-                  tab === 'image' ? 'bg-[#3b2a82] text-white' : subText
-                }`}
-              >
-                🖼️ Daily Manna Makeover
-              </button>
-            </div>
-
-            <button
-              type="button"
-              onClick={toggleMode}
-              aria-label="Toggle Day / Night Mode"
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${
-                dayMode ? 'border-slate-300 bg-white text-slate-800' : 'border-slate-700 bg-[#14161c] text-slate-200'
-              }`}
-            >
-              {dayMode ? '🌙' : '☀️'}
-            </button>
-          </div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-wider text-amber-600">Daily Manna</p>
+          <h1 className="text-2xl font-extrabold text-[#06295c]">Daily Manna Manager &amp; Makeover</h1>
         </div>
-
-        {/* Today's Verse Card */}
-        <div className={`rounded-2xl border p-6 sm:p-8 space-y-4 ${cardBg}`}>
-          <p className={`text-xs font-bold tracking-wider uppercase ${subText}`}>
-            TODAY&apos;S MANNA · <span className="text-[#f5ad42]">{verseRef}</span>
-          </p>
-          <p className="text-lg sm:text-2xl font-extrabold leading-relaxed">{verseText}</p>
+        <div className="flex gap-2">
           <button
-            type="button"
-            onClick={() => setTab('image')}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#3b2a82] hover:bg-[#4c37a3] px-5 py-2.5 text-sm font-bold text-white transition"
+            onClick={() => setTab('manage')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold ${
+              tab === 'manage' ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 border border-slate-300'
+            }`}
           >
-            🖼️ Open in Daily Manna Makeover
+            Manage Verses ({verses.length})
+          </button>
+          <button
+            onClick={() => setTab('makeover')}
+            className={`px-4 py-2 rounded-xl text-xs font-bold ${
+              tab === 'makeover' ? 'bg-blue-600 text-white' : 'bg-white text-slate-700 border border-slate-300'
+            }`}
+          >
+            Daily Manna Makeover
           </button>
         </div>
+      </div>
 
-        {tab === 'verses' ? (
-          <div className="space-y-6">
-            {/* Uploaded Daily Verses from DB */}
-            {initialVerses.length > 0 && (
-              <div className="space-y-3">
-                <h2 className="text-base font-extrabold">Uploaded Daily Verses</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {initialVerses.map((v) => (
-                    <div key={v.id} className={`rounded-2xl border p-5 space-y-3 ${cardBg}`}>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#f5ad42]">{v.reference}</span>
-                        {v.verseDate && <span className={`text-[11px] ${subText}`}>{v.verseDate}</span>}
-                      </div>
-                      <p className="text-sm font-semibold leading-relaxed">{v.verse}</p>
-                      {v.devotional && <p className={`text-xs leading-relaxed ${subText}`}>{v.devotional}</p>}
-                      <button
-                        type="button"
-                        onClick={() => openInMaker(v.verse, v.reference)}
-                        className="rounded-lg bg-[#3b2a82]/15 hover:bg-[#3b2a82]/25 border border-[#3b2a82]/40 px-3 py-1.5 text-xs font-bold text-indigo-400 transition"
-                      >
-                        🖼️ Make Image
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+      {notice && (
+        <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">
+          {notice}
+        </div>
+      )}
 
-            {/* Quick Category Verses */}
-            <div className="space-y-3">
-              <h2 className="text-base font-extrabold">Or pick a verse</h2>
-              <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setSelectedCat(c.id)}
-                    className={`rounded-full px-4 py-1.5 text-xs font-bold border transition ${
-                      selectedCat === c.id
-                        ? dayMode
-                          ? 'bg-[#3b2a82]/10 border-[#3b2a82] text-[#3b2a82]'
-                          : 'bg-indigo-600/30 border-indigo-400 text-white'
-                        : dayMode
-                        ? 'bg-white border-slate-200 text-slate-700'
-                        : 'bg-[#14161c] border-slate-800 text-slate-300'
-                    }`}
-                  >
-                    {c.label}
-                  </button>
-                ))}
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                {filteredBuiltins.map((v) => (
-                  <button
-                    key={v.reference}
-                    type="button"
-                    onClick={() => openInMaker(v.verse, v.reference)}
-                    className={`text-left rounded-2xl border p-5 transition hover:border-[#3b2a82] ${cardBg}`}
-                  >
-                    <p className="text-xs font-bold text-[#f5ad42]">{v.reference}</p>
-                    <p className="text-sm font-semibold mt-1.5 leading-relaxed">{v.verse}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-5">
-            <form onSubmit={handleOpenCustom} className="flex flex-wrap items-center gap-3">
-              <input
-                type="text"
-                value={customInput}
-                onChange={(e) => setCustomInput(e.target.value)}
-                placeholder="Any verse: John 3:16, சங்கீதம் 23:1... or paste full verse"
-                className={`flex-1 min-w-[240px] rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#3b2a82] ${inputBg}`}
-              />
-              <button
-                type="submit"
-                className="rounded-xl bg-[#3b2a82] hover:bg-[#4c37a3] px-6 py-3 text-sm font-bold text-white transition"
-              >
-                🔍 Open
-              </button>
-            </form>
-
-            <div className={`rounded-2xl border p-6 grid grid-cols-1 lg:grid-cols-2 gap-8 items-start ${cardBg}`}>
-              <div className="flex flex-col items-center gap-4">
-                <canvas
-                  ref={canvasRef}
-                  className="w-full max-w-[380px] rounded-xl border border-slate-300/40 shadow-xl"
-                />
-                <button
-                  type="button"
-                  onClick={handleDownload}
-                  className="w-full max-w-[380px] rounded-xl bg-[#f5ad42] hover:bg-amber-400 text-[#0f1115] font-extrabold text-sm py-3 transition"
-                >
-                  ⬇ Download PNG Image
-                </button>
-              </div>
-
-              <div className="space-y-4">
+      {tab === 'manage' && (
+        <>
+          <div ref={formRefBox} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+            <h2 className="text-base font-extrabold text-[#06295c]">
+              {editingId ? 'Edit Verse' : '+ Add New Daily Manna Verse'}
+            </h2>
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <div>
-                  <label className={`text-xs font-bold uppercase ${subText}`}>Verse Text</label>
-                  <textarea
-                    value={verseText}
-                    onChange={(e) => setVerseText(e.target.value)}
-                    rows={4}
-                    className={`mt-1 w-full rounded-xl border p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#3b2a82] ${inputBg}`}
-                  />
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Category</label>
+                  <select
+                    value={formCat}
+                    onChange={(e) => setFormCat(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white text-slate-900"
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c.id} value={c.id}>{c.label}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
-                  <label className={`text-xs font-bold uppercase ${subText}`}>Reference</label>
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Reference</label>
                   <input
-                    type="text"
-                    value={verseRef}
-                    onChange={(e) => setVerseRef(e.target.value)}
-                    className={`mt-1 w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3b2a82] ${inputBg}`}
+                    value={formRef}
+                    onChange={(e) => setFormRef(e.target.value)}
+                    placeholder="e.g., சங்கீதம் 23:1"
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900"
                   />
                 </div>
                 <div>
-                  <label className={`text-xs font-bold uppercase ${subText}`}>Theme</label>
-                  <div className="mt-1 grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {THEMES.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => setThemeId(t.id)}
-                        className={`rounded-lg px-3 py-2 text-xs font-bold border transition ${
-                          themeId === t.id
-                            ? 'border-[#3b2a82] bg-[#3b2a82] text-white'
-                            : dayMode
-                            ? 'border-slate-200 bg-slate-50 text-slate-700'
-                            : 'border-slate-800 bg-[#0f1115] text-slate-300'
+                  <label className="block text-xs font-bold text-slate-600 mb-1">Status</label>
+                  <select
+                    value={formStatus}
+                    onChange={(e) => setFormStatus(e.target.value as 'PUBLISHED' | 'HIDDEN')}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white text-slate-900"
+                  >
+                    <option value="PUBLISHED">PUBLISHED</option>
+                    <option value="HIDDEN">HIDDEN</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Verse Text (வசனம்)</label>
+                <textarea
+                  rows={3}
+                  value={formVerse}
+                  onChange={(e) => setFormVerse(e.target.value)}
+                  placeholder="Enter Tamil / English Bible verse here..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-blue-600 text-white text-sm font-bold hover:bg-blue-700"
+                >
+                  {editingId ? 'Update Verse' : 'Save Verse'}
+                </button>
+                {editingId && (
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-100"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {[{ id: 'All', label: 'All' }, ...CATEGORIES].map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => setFilterCat(c.id)}
+                  className={`px-3 py-1.5 rounded-full text-xs font-bold ${
+                    filterCat === c.id
+                      ? 'bg-[#06295c] text-white'
+                      : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'
+                  }`}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search verse..."
+              className="px-3 py-1.5 rounded-xl border border-slate-300 text-sm text-slate-900 bg-white w-full sm:w-56"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {filtered.map((v) => (
+              <div
+                key={v.id}
+                className="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-extrabold text-amber-600">{v.reference}</span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">
+                        {v.category}
+                      </span>
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                          v.status === 'PUBLISHED'
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : 'bg-slate-200 text-slate-600'
                         }`}
                       >
-                        {t.name}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className={`text-xs font-bold uppercase ${subText}`}>Size</label>
-                    <div className="mt-1 flex gap-2">
-                      {(['1:1', '9:16'] as const).map((r) => (
-                        <button
-                          key={r}
-                          type="button"
-                          onClick={() => setRatio(r)}
-                          className={`flex-1 rounded-lg py-2 text-xs font-bold border ${
-                            ratio === r
-                              ? 'bg-[#3b2a82] border-[#3b2a82] text-white'
-                              : dayMode
-                              ? 'bg-slate-50 border-slate-200 text-slate-700'
-                              : 'bg-[#0f1115] border-slate-800 text-slate-300'
-                          }`}
-                        >
-                          {r === '1:1' ? '1:1 Post' : '9:16 Story'}
-                        </button>
-                      ))}
+                        {v.status}
+                      </span>
                     </div>
                   </div>
-                  <div>
-                    <label className={`text-xs font-bold uppercase ${subText}`}>Font ({fontSize}px)</label>
-                    <input
-                      type="range"
-                      min={28}
-                      max={64}
-                      value={fontSize}
-                      onChange={(e) => setFontSize(Number(e.target.value))}
-                      className="w-full accent-[#3b2a82] mt-3"
-                    />
-                  </div>
+                  <p className="text-sm text-slate-800 leading-relaxed">{v.verse}</p>
                 </div>
-                <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={showWatermark}
-                    onChange={(e) => setShowWatermark(e.target.checked)}
-                    className="accent-[#3b2a82]"
-                  />
-                  Show &quot;✝ Christ Rhythm · Daily Manna&quot; watermark
-                </label>
+
+                <div className="flex flex-wrap gap-1.5 pt-2 border-t border-slate-100">
+                  <button
+                    onClick={() => handleEdit(v)}
+                    className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-200"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => toggleStatus(v.id)}
+                    className={`px-2.5 py-1 rounded-lg text-white text-xs font-semibold ${
+                      v.status === 'PUBLISHED'
+                        ? 'bg-amber-500 hover:bg-amber-600'
+                        : 'bg-emerald-600 hover:bg-emerald-700'
+                    }`}
+                  >
+                    {v.status === 'PUBLISHED' ? 'Hide' : 'Publish'}
+                  </button>
+                  <button
+                    onClick={() => openMakeover(v)}
+                    className="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
+                  >
+                    Makeover
+                  </button>
+                  <button
+                    onClick={() => handleDelete(v.id)}
+                    className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      {tab === 'makeover' && (
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Reference</label>
+                <input
+                  value={previewRef}
+                  onChange={(e) => setPreviewRef(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">Verse Text</label>
+                <textarea
+                  rows={5}
+                  value={previewVerse}
+                  onChange={(e) => setPreviewVerse(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {THEMES.map((t) => (
+                  <button
+                    key={t.id}
+                    onClick={() => setSelectedTheme(t)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold border ${
+                      selectedTheme.id === t.id ? 'border-blue-600 ring-2 ring-blue-200' : 'border-slate-300'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
               </div>
             </div>
+
+            <div
+              className="rounded-2xl p-8 flex flex-col justify-center items-center text-center min-h-[280px] shadow-md"
+              style={{ background: selectedTheme.bg, color: selectedTheme.color }}
+            >
+              <p className="text-xs font-bold uppercase tracking-widest opacity-80 mb-3">Today&apos;s Manna</p>
+              <p className="text-lg font-bold leading-relaxed mb-4">{previewVerse}</p>
+              <p className="text-sm font-extrabold opacity-90">{previewRef}</p>
+              <p className="text-[11px] opacity-60 mt-6">Christ Rhythm</p>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
