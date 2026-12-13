@@ -458,3 +458,65 @@ html.cr-dark header form button[type="submit"] {
   color: #07131c !important;
   border: none !important;
 }
+
+/* ==================== UNIVERSAL DAY MODE BUTTON, QUIZ & PRAISES TAB FIX ==================== */
+/* Fixes dark-text-on-dark-button bug across Quiz options, Pagination, 1000 Praises language tabs & Audio Stop */
+html.cr-light body:not(:has(aside)) main button.bg-slate-800:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main a.bg-slate-800:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main button.bg-slate-900:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main a.bg-slate-900:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main button.bg-gray-800:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main button.bg-gray-900:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main button.bg-\[\#171a21\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main button.bg-\[\#161b22\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main button.bg-\[\#0f1c2a\]:not([data-keep-dark="true"]) {
+  background-color: #f1f5f9 !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html.cr-light body:not(:has(aside)) main button.bg-slate-800:not([data-keep-dark="true"]) *,
+html.cr-light body:not(:has(aside)) main button.bg-slate-900:not([data-keep-dark="true"]) * {
+  color: #0f172a !important;
+}
+
+/* Hover state for clean light Day Mode buttons */
+html.cr-light body:not(:has(aside)) main button.bg-slate-800:not([data-keep-dark="true"]):hover,
+html.cr-light body:not(:has(aside)) main button.bg-slate-900:not([data-keep-dark="true"]):hover {
+  background-color: #e2e8f0 !important;
+  border-color: #94a3b8 !important;
+}
+
+/* Fix dark-navy Audio pill (1000 Praises) so Play / Stop / Audio text are always bright */
+html.cr-light body:not(:has(aside)) main .bg-\[\#06295c\] button.bg-slate-800,
+html.cr-light body:not(:has(aside)) main .bg-\[\#06295c\] button.bg-slate-700,
+html.cr-light body:not(:has(aside)) main .bg-\[\#06295c\] button:disabled {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+}
+
+html.cr-light body:not(:has(aside)) main .bg-\[\#06295c\] button:disabled * {
+  color: #ffffff !important;
+}
+
+/* Fix washed-out light purple / violet / indigo badges (Quiz Score & Q1 badge) */
+html.cr-light body:not(:has(aside)) main .bg-purple-100,
+html.cr-light body:not(:has(aside)) main .bg-indigo-100,
+html.cr-light body:not(:has(aside)) main .bg-violet-100,
+html.cr-light body:not(:has(aside)) main .bg-purple-500\/20,
+html.cr-light body:not(:has(aside)) main .bg-indigo-500\/20 {
+  background-color: #ede9fe !important;
+  color: #4c1d95 !important;
+  border-color: #c4b5fd !important;
+}
+html.cr-light body:not(:has(aside)) main .bg-purple-100 *,
+html.cr-light body:not(:has(aside)) main .bg-indigo-100 *,
+html.cr-light body:not(:has(aside)) main .bg-violet-100 * {
+  color: #4c1d95 !important;
+}
+
+/* Disabled pagination Prev button in Day Mode */
+html.cr-light body:not(:has(aside)) main button:disabled {
+  opacity: 0.65 !important;
+}

@@ -137,7 +137,8 @@ export default function SongAutoPptBar({
     <div className="mt-6 pt-5 border-t border-slate-200/80">
       <div
         data-keep-dark="true"
-        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-500/25 bg-[#0b1f2c] px-4 py-3.5"
+        style={{ backgroundColor: '#0b1f2c', borderColor: 'rgba(45,212,191,0.45)', color: '#f8fafc' }}
+        className="cr-ppt-bar flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 shadow-md"
       >
         <div>
           <p

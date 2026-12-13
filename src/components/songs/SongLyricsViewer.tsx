@@ -182,10 +182,11 @@ export default function SongLyricsViewer({
             <select
               value={theme}
               onChange={(e) => setTheme(e.target.value as PresenterTheme)}
-              className="px-2 py-1 rounded-lg text-xs font-bold bg-white text-slate-900"
+              style={{ backgroundColor: '#ffffff', color: '#0f172a', borderColor: '#94a3b8' }}
+              className="px-2.5 py-1 rounded-lg border text-xs font-bold shadow-sm cursor-pointer"
             >
               {Object.entries(PRESENTER_THEMES).map(([k, v]) => (
-                <option key={k} value={k}>
+                <option key={k} value={k} style={{ backgroundColor: '#ffffff', color: '#0f172a' }}>
                   {v.label}
                 </option>
               ))}

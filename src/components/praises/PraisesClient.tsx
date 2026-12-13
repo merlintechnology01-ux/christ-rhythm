@@ -293,7 +293,7 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
           No praises found.
         </div>
       ) : (
-        <div className="divide-y divide-slate-800/50 rounded-2xl bg-[#0d1117] px-5 py-3">
+        <div className="divide-y divide-slate-800/50 rounded-2xl bg-[#0d1117] border border-slate-800 px-5 py-3 shadow-sm">
           {pageItems.map((p) => (
             <div
               key={p.id}
