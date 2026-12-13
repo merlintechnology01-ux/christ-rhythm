@@ -1,10 +1,12 @@
-/* Christ Rhythm — Day & Night Mode Styles (Safe High-Contrast) */
+/* Christ Rhythm — Day & Night Mode High-Contrast Fix */
+
+/* ===================== DAY MODE (html.cr-light) ===================== */
 html.cr-light body {
   background-color: #f8fafc;
   color: #0f172a;
 }
 
-/* Only flip dark page backgrounds to light (skip sections marked data-keep-dark="true") */
+/* Flip dark page surfaces to clean light surfaces (skip data-keep-dark) */
 html.cr-light main > .bg-\[\#0f1115\]:not([data-keep-dark="true"]),
 html.cr-light .bg-\[\#0f1115\]:not([data-keep-dark="true"]),
 html.cr-light .bg-\[\#0d1017\]:not([data-keep-dark="true"]),
@@ -31,12 +33,19 @@ html.cr-light header {
 }
 
 html.cr-light header nav a,
-html.cr-light header nav button {
+html.cr-light header nav button,
+html.cr-light header svg {
   color: #0f172a;
 }
 
-/* Protect text-white inside dark buttons, navy badges, admin sidebar, and dark heroes */
+/* Keep crisp white text inside dark heroes, cards, buttons, and admin sidebar */
+html.cr-light [data-keep-dark="true"],
 html.cr-light [data-keep-dark="true"] .text-white,
+html.cr-light [data-keep-dark="true"] span,
+html.cr-light [data-keep-dark="true"] p,
+html.cr-light [data-keep-dark="true"] h1,
+html.cr-light [data-keep-dark="true"] h2,
+html.cr-light [data-keep-dark="true"] a,
 html.cr-light aside .text-white,
 html.cr-light button.bg-\[\#06295c\],
 html.cr-light a.bg-\[\#06295c\],
@@ -55,14 +64,14 @@ html.cr-light .bg-amber-500 {
   color: #ffffff !important;
 }
 
-/* Keep amber CTA buttons crisp dark text */
+/* Amber CTA buttons always dark text for sharp contrast */
 html.cr-light .bg-\[\#f5ad42\],
 html.cr-light button.bg-\[\#f5ad42\],
 html.cr-light a.bg-\[\#f5ad42\] {
   color: #07131c !important;
 }
 
-/* Safe light-mode text flipping ONLY outside dark sections, buttons, and admin sidebar */
+/* Flip light text to dark ONLY on light surfaces */
 html.cr-light :not([data-keep-dark="true"]):not(aside):not(button):not(a) > .text-white:not(.bg-\[\#06295c\]):not(.bg-blue-600):not(.bg-indigo-600):not(.bg-emerald-600):not(.bg-red-600) {
   color: #0f172a;
 }
@@ -73,11 +82,71 @@ html.cr-light .border-slate-800\/80:not([data-keep-dark="true"]) {
   border-color: #e2e8f0 !important;
 }
 
-/* Always keep dark-mode hero & verse text crisp white in Night Mode too */
-[data-keep-dark="true"],
-[data-keep-dark="true"] h1,
-[data-keep-dark="true"] h2,
-[data-keep-dark="true"] p,
-[data-keep-dark="true"] a {
-  --cr-keep-dark: 1;
+/* ===================== NIGHT MODE (html.cr-dark) ===================== */
+html.cr-dark body {
+  background-color: #071018 !important;
+  color: #f1f5f9 !important;
+}
+
+/* Header & Navbar readable in Night Mode */
+html.cr-dark header {
+  background-color: rgba(7, 16, 24, 0.96) !important;
+  border-bottom-color: rgba(148, 163, 184, 0.2) !important;
+  color: #f8fafc !important;
+}
+
+html.cr-dark header nav a,
+html.cr-dark header nav button,
+html.cr-dark header a,
+html.cr-dark header button,
+html.cr-dark header svg {
+  color: #f1f5f9;
+}
+
+/* Keep Amber CTA & Admin pill crisp dark text in Night Mode */
+html.cr-dark header a.bg-amber-400,
+html.cr-dark header a.bg-amber-500,
+html.cr-dark .bg-\[\#f5ad42\],
+html.cr-dark button.bg-\[\#f5ad42\],
+html.cr-dark a.bg-\[\#f5ad42\] {
+  color: #07131c !important;
+}
+
+/* Protect white inputs & white cards inside Admin/forms in Night Mode */
+html.cr-dark .bg-white,
+html.cr-dark .bg-slate-50,
+html.cr-dark input:not([type="checkbox"]):not([type="radio"]),
+html.cr-dark select,
+html.cr-dark textarea {
+  color: #0f172a;
+}
+
+/* Dark header search bar stays readable in Night Mode */
+html.cr-dark header input[type="search"],
+html.cr-dark header input[type="text"] {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Keep admin sidebar bright & sharp in Night Mode */
+html.cr-dark aside,
+html.cr-dark aside a,
+html.cr-dark aside button,
+html.cr-dark aside svg {
+  color: #f1f5f9;
+}
+
+/* Protect bright text on dark sections */
+html.cr-dark [data-keep-dark="true"],
+html.cr-dark [data-keep-dark="true"] h1,
+html.cr-dark [data-keep-dark="true"] h2,
+html.cr-dark [data-keep-dark="true"] p,
+html.cr-dark [data-keep-dark="true"] span,
+html.cr-dark [data-keep-dark="true"] a {
+  color: #ffffff;
+}
+
+html.cr-dark .text-slate-900:not(.bg-white):not(.bg-white *):not(.bg-slate-50):not(.bg-slate-50 *):not(input):not(textarea):not(select),
+html.cr-dark .text-slate-800:not(.bg-white):not(.bg-white *):not(.bg-slate-50):not(.bg-slate-50 *):not(input):not(textarea):not(select) {
+  color: #f1f5f9;
 }

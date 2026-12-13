@@ -3,11 +3,36 @@
 import Link from 'next/link';
 
 const LANGS = [
-  { name: 'Tamil', native: 'தமிழ்', href: '/songs?language=Tamil', color: 'from-amber-500/20 to-orange-500/10 border-amber-400/30 hover:border-amber-400' },
-  { name: 'English', native: 'English', href: '/songs?language=English', color: 'from-sky-500/20 to-blue-500/10 border-sky-400/30 hover:border-sky-400' },
-  { name: 'Hindi', native: 'हिंदी', href: '/songs?language=Hindi', color: 'from-rose-500/20 to-pink-500/10 border-rose-400/30 hover:border-rose-400' },
-  { name: 'Telugu', native: 'తెలుగు', href: '/songs?language=Telugu', color: 'from-emerald-500/20 to-teal-500/10 border-emerald-400/30 hover:border-emerald-400' },
-  { name: 'Malayalam', native: 'മലയാളം', href: '/songs?language=Malayalam', color: 'from-violet-500/20 to-purple-500/10 border-violet-400/30 hover:border-violet-400' },
+  {
+    name: 'Tamil',
+    native: 'தமிழ்',
+    href: '/songs?language=Tamil',
+    bg: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
+  },
+  {
+    name: 'English',
+    native: 'English',
+    href: '/songs?language=English',
+    bg: 'linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%)',
+  },
+  {
+    name: 'Hindi',
+    native: 'हिंदी',
+    href: '/songs?language=Hindi',
+    bg: 'linear-gradient(135deg, #e11d48 0%, #be123c 100%)',
+  },
+  {
+    name: 'Telugu',
+    native: 'తెలుగు',
+    href: '/songs?language=Telugu',
+    bg: 'linear-gradient(135deg, #059669 0%, #0f766e 100%)',
+  },
+  {
+    name: 'Malayalam',
+    native: 'മലയാളം',
+    href: '/songs?language=Malayalam',
+    bg: 'linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%)',
+  },
 ];
 
 export default function LanguageShowcase() {
@@ -19,10 +44,22 @@ export default function LanguageShowcase() {
             <Link
               key={l.name}
               href={l.href}
-              className={`rounded-2xl bg-gradient-to-br ${l.color} border px-4 py-4 text-center transition hover:-translate-y-0.5`}
+              data-keep-dark="true"
+              style={{ background: l.bg, color: '#ffffff' }}
+              className="rounded-2xl px-4 py-4 text-center shadow-md ring-1 ring-white/15 transition hover:-translate-y-0.5 hover:shadow-lg"
             >
-              <span className="block text-lg font-extrabold text-white">{l.native}</span>
-              <span className="block text-xs font-semibold text-slate-300 mt-0.5">{l.name} Songs</span>
+              <span
+                className="block text-lg font-extrabold tracking-tight"
+                style={{ color: '#ffffff' }}
+              >
+                {l.native}
+              </span>
+              <span
+                className="block text-xs font-semibold mt-0.5"
+                style={{ color: 'rgba(255,255,255,0.92)' }}
+              >
+                {l.name} Songs
+              </span>
             </Link>
           ))}
         </div>
