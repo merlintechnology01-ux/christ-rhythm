@@ -329,13 +329,25 @@ export default function TopArtistsManager({ dbArtists }: { dbArtists: DbArtist[]
               Uses a tiny copyright-safe worship icon badge by default — upload your own photo anytime.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={resetAllPresets}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
-          >
-            Reload All Presets
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                persist(items);
+                flash('Saved all Top Artists! Public /artists page updated.');
+              }}
+              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition"
+            >
+              💾 Save Changes
+            </button>
+            <button
+              type="button"
+              onClick={resetAllPresets}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              Reload All Presets
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

@@ -172,13 +172,25 @@ export default function SeasonalCollectionsManager() {
               Show, hide, edit, or delete collections shown on the Home page.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={reloadDefaults}
-            className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
-          >
-            Reload Defaults
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                persist(items);
+                flash('Saved all Seasonal Collections! Home page updated.');
+              }}
+              className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition"
+            >
+              💾 Save Changes
+            </button>
+            <button
+              type="button"
+              onClick={reloadDefaults}
+              className="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
+            >
+              Reload Defaults
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -353,6 +365,22 @@ export default function SeasonalCollectionsManager() {
             </div>
           );
         })}
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-slate-50 border border-slate-200 px-5 py-3.5">
+        <p className="text-xs font-semibold text-slate-600">
+          {publishedCount} Published · {hiddenCount} Hidden
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            persist(items);
+            flash('Saved all Seasonal Collections! Home page updated.');
+          }}
+          className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition"
+        >
+          💾 Save Changes
+        </button>
       </div>
     </div>
   );
