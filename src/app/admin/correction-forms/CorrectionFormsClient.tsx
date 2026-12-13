@@ -3,11 +3,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
-type FormTab = 'pending' | 'completed' | 'credits';
+type TabKey = 'corrections' | 'completed' | 'credits';
 
-interface CorrectionRecord {
+type RecordItem = {
   id: number;
-  tab: FormTab;
   articleTitle: string;
   mainUrl: string;
   correctionDate: string;
@@ -17,53 +16,90 @@ interface CorrectionRecord {
   typeOfCorrection: string;
   correction: string;
   songId: string;
-  status: 'Pending' | 'Completed';
-}
+  correctionStatus: 'Pending' | 'Completed';
+  visibility: 'PUBLISHED' | 'HIDDEN';
+};
 
-const STORAGE_KEY = 'cr_correction_credit_forms_v1';
+const STORAGE_KEY = 'cr_admin_correction_credit_forms_v2';
 
-const EMPTY_FORM = (tab: FormTab): Omit<CorrectionRecord, 'id'> => ({
-  tab,
-  articleTitle: '',
-  mainUrl: '',
-  correctionDate: new Date().toISOString().slice(0, 10),
-  email: '',
-  url: '',
-  slug: '',
-  typeOfCorrection: tab === 'credits' ? 'Song Credit' : 'Stanza Correction',
-  correction: '',
-  songId: '',
-  status: tab === 'completed' ? 'Completed' : 'Pending',
-});
-
-const CORRECTION_TYPES = [
-  'Stanza Correction',
-  'PPt Mistake',
-  'Lyrics Mistake',
-  'Chords Mistake',
-  'Title Correction',
-  'Song Credit',
+const DEFAULT_RECORDS: RecordItem[] = [
+  {
+    id: 1,
+    articleTitle: 'Anaithaiyum arulidum Lyrics Song Chords PPT - அனைத்தையும் அருளிடும்',
+    mainUrl: 'https://www.christsquare.com/tamil-christian-songs/anaithaiyum-arulidum',
+    correctionDate: '2026-12-11',
+    email: 'pastor@cityrevivalagchurch.org',
+    url: 'Anaithaiyum arulidum Lyrics Song Chords PPT',
+    slug: 'anaithaiyum-arulidum',
+    typeOfCorrection: 'Stanza Correction',
+    correction: 'புல்லுள்ள இடங்களில் எந்தனை நித்தமும் சுகமாய் நடத்திடும்\nஅத்துமாவை தினம் தேற்றிடும் என் தேவனே',
+    songId: '972',
+    correctionStatus: 'Pending',
+    visibility: 'PUBLISHED',
+  },
+  {
+    id: 2,
+    articleTitle: 'Unnai Seerpaduthi Lyrics Song Chords PPT - உங்களைச் சீர்ப்படுத்தி',
+    mainUrl: 'https://www.christsquare.com/tamil-christian-songs/unnai-seerpaduthi-lyrics-song-chords-ppt',
+    correctionDate: '2026-12-10',
+    email: 'saathveekscare@gmail.com',
+    url: 'Unnai Seerpaduthi Lyrics Song Chords PPT',
+    slug: 'unnai-seerpaduthi-lyrics-song-chords-ppt',
+    typeOfCorrection: 'PPt Mistake',
+    correction: 'Nothing',
+    songId: '8707',
+    correctionStatus: 'Completed',
+    visibility: 'PUBLISHED',
+  },
 ];
 
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function emptyForm(tab: TabKey): Omit<RecordItem, 'id'> {
+  return {
+    articleTitle: '',
+    mainUrl: '',
+    correctionDate: todayStr(),
+    email: '',
+    url: '',
+    slug: '',
+    typeOfCorrection: tab === 'credits' ? 'Song Credit' : 'Stanza Correction',
+    correction: '',
+    songId: '',
+    correctionStatus: tab === 'completed' ? 'Completed' : 'Pending',
+    visibility: 'PUBLISHED',
+  };
+}
+
 export default function CorrectionFormsClient() {
-  const [tab, setTab] = useState<FormTab>('pending');
-  const [records, setRecords] = useState<CorrectionRecord[]>([]);
+  const [tab, setTab] = useState<TabKey>('corrections');
+  const [records, setRecords] = useState<RecordItem[]>(DEFAULT_RECORDS);
   const [editingId, setEditingId] = useState<number | null>(null);
-  const [form, setForm] = useState<Omit<CorrectionRecord, 'id'>>(EMPTY_FORM('pending'));
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState<Omit<RecordItem, 'id'>>(emptyForm('corrections'));
   const [notice, setNotice] = useState('');
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setRecords(JSON.parse(raw));
-    } catch {}
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setRecords(parsed);
+      }
+    } catch {
+      // ignore
+    }
   }, []);
 
-  const persist = (next: CorrectionRecord[]) => {
+  const persist = (next: RecordItem[]) => {
     setRecords(next);
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    } catch {}
+    } catch {
+      // ignore
+    }
   };
 
   const flash = (msg: string) => {
@@ -71,355 +107,356 @@ export default function CorrectionFormsClient() {
     setTimeout(() => setNotice(''), 2500);
   };
 
-  const handleTab = (nextTab: FormTab) => {
-    setTab(nextTab);
+  const visibleRows = records.filter((r) => {
+    if (tab === 'completed') return r.correctionStatus === 'Completed';
+    if (tab === 'credits') return r.typeOfCorrection.toLowerCase().includes('credit');
+    return r.correctionStatus === 'Pending' && !r.typeOfCorrection.toLowerCase().includes('credit');
+  });
+
+  const openNew = () => {
     setEditingId(null);
-    setForm(EMPTY_FORM(nextTab));
+    setForm(emptyForm(tab));
+    setShowForm(true);
   };
 
-  const handleSave = (mode: 'save' | 'add_another' | 'continue') => {
+  const openEdit = (r: RecordItem) => {
+    setEditingId(r.id);
+    setForm({
+      articleTitle: r.articleTitle,
+      mainUrl: r.mainUrl,
+      correctionDate: r.correctionDate,
+      email: r.email,
+      url: r.url,
+      slug: r.slug,
+      typeOfCorrection: r.typeOfCorrection,
+      correction: r.correction,
+      songId: r.songId,
+      correctionStatus: r.correctionStatus,
+      visibility: r.visibility || 'PUBLISHED',
+    });
+    setShowForm(true);
+  };
+
+  const saveRecord = (mode: 'close' | 'another' | 'continue') => {
     if (!form.articleTitle.trim()) {
-      flash('Please enter Article Title.');
+      flash('Article title required!');
       return;
     }
-    const targetTab: FormTab =
-      tab === 'credits' ? 'credits' : form.status === 'Completed' ? 'completed' : 'pending';
+
+    let nextId = editingId ?? (records.length ? Math.max(...records.map((r) => r.id)) + 1 : 1);
+    let next: RecordItem[];
 
     if (editingId !== null) {
-      const next = records.map((r) => (r.id === editingId ? { ...form, tab: targetTab, id: editingId } : r));
-      persist(next);
-      flash('Updated successfully.');
-      if (mode === 'add_another') {
-        setEditingId(null);
-        setForm(EMPTY_FORM(tab));
-      } else if (mode === 'save') {
-        setEditingId(null);
-        setTab(targetTab);
-        setForm(EMPTY_FORM(targetTab));
-      }
+      next = records.map((r) => (r.id === editingId ? { ...form, id: editingId } : r));
+      flash('Saved changes!');
     } else {
-      const id = Date.now();
-      const next = [{ ...form, tab: targetTab, id }, ...records];
-      persist(next);
-      flash('Saved successfully.');
-      if (mode === 'continue') {
-        setEditingId(id);
-      } else {
-        setTab(targetTab);
-        setForm(EMPTY_FORM(targetTab));
-      }
+      next = [{ ...form, id: nextId }, ...records];
+      flash('New form added!');
+    }
+    persist(next);
+
+    if (mode === 'close') {
+      setShowForm(false);
+      setEditingId(null);
+    } else if (mode === 'another') {
+      setEditingId(null);
+      setForm(emptyForm(tab));
+      setShowForm(true);
+    } else {
+      setEditingId(nextId);
+      setShowForm(true);
     }
   };
 
-  const handleDelete = (id?: number) => {
-    const target = id ?? editingId;
-    if (target === null) return;
-    if (!window.confirm('Delete this record?')) return;
-    persist(records.filter((r) => r.id !== target));
-    if (editingId === target) {
+  const deleteRecord = (id: number) => {
+    if (!confirm('Delete this form permanently?')) return;
+    persist(records.filter((r) => r.id !== id));
+    if (editingId === id) {
+      setShowForm(false);
       setEditingId(null);
-      setForm(EMPTY_FORM(tab));
     }
     flash('Deleted.');
   };
 
-  const handleEdit = (rec: CorrectionRecord) => {
-    setTab(rec.tab);
-    setEditingId(rec.id);
-    const { id: _id, ...rest } = rec;
-    setForm(rest);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleMarkComplete = (rec: CorrectionRecord) => {
+  const toggleVisibility = (id: number) => {
     const next = records.map((r) =>
-      r.id === rec.id ? { ...r, tab: 'completed' as FormTab, status: 'Completed' as const } : r
+      r.id === id
+        ? { ...r, visibility: (r.visibility === 'HIDDEN' ? 'PUBLISHED' : 'HIDDEN') as 'PUBLISHED' | 'HIDDEN' }
+        : r
     );
     persist(next);
-    flash('Moved to Correction Completed Forms.');
   };
 
-  const tabRecords = records.filter((r) => r.tab === tab);
-  const inputCls =
-    'w-full rounded-xl bg-[#0f1115] border border-slate-700/80 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#f5ad42]';
+  const toggleCompleted = (id: number) => {
+    const next = records.map((r) =>
+      r.id === id
+        ? {
+            ...r,
+            correctionStatus: (r.correctionStatus === 'Completed' ? 'Pending' : 'Completed') as
+              | 'Pending'
+              | 'Completed',
+          }
+        : r
+    );
+    persist(next);
+  };
 
   return (
-    <div className="min-h-screen bg-[#0f1115] text-white p-6 sm:p-8">
-      <div className="max-w-6xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-5">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-widest text-[#f5ad42]">
-              Admin Dashboard
-            </p>
-            <h1 className="text-2xl sm:text-3xl font-extrabold mt-0.5">
-              Correction &amp; Credit Forms
-            </h1>
-          </div>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#06295c]">Correction &amp; Credit Forms</h1>
+          <p className="text-xs text-slate-500">Edit, Delete, Publish, Hide &amp; Complete all forms inside Admin</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
           <Link
-            href="/admin"
-            className="rounded-xl bg-[#f5ad42] text-[#0f1115] px-4 py-2 text-xs font-bold hover:bg-amber-400 transition"
+            href="/admin/corrections"
+            className="px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-200"
           >
-            ← Back to Dashboard
+            &larr; Live DB Corrections
           </Link>
+          <button
+            onClick={openNew}
+            className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
+          >
+            + Add New Form
+          </button>
         </div>
+      </div>
 
-        {/* 3 Exact Tabs from Screenshot */}
-        <div className="flex flex-wrap items-center gap-2">
-          {[
-            { id: 'pending' as const, label: 'Correctionforms' },
-            { id: 'completed' as const, label: 'Correctioncompletedforms' },
-            { id: 'credits' as const, label: 'Creditforms' },
-          ].map((t) => {
-            const count = records.filter((r) => r.tab === t.id).length;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => handleTab(t.id)}
-                className={`rounded-full px-4 py-2 text-xs sm:text-sm font-bold border transition ${
-                  tab === t.id
-                    ? 'bg-[#f5ad42] border-[#f5ad42] text-[#0f1115]'
-                    : 'bg-[#171a21] border-slate-800 text-slate-300 hover:border-[#f5ad42]/60'
-                }`}
-              >
-                {t.label} ({count})
-              </button>
-            );
-          })}
-          {notice && (
-            <span className="ml-auto rounded-full bg-emerald-500/15 border border-emerald-500/40 px-3 py-1 text-xs font-bold text-emerald-300">
-              {notice}
-            </span>
-          )}
+      {notice && (
+        <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold">
+          {notice}
         </div>
+      )}
 
-        {/* Form + Right Action Sidebar */}
-        <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
-          <div className="lg:col-span-3 rounded-2xl bg-[#171a21] border border-slate-800 p-6 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-              <label className="text-xs font-bold text-slate-300">
-                Article title <span className="text-rose-400">*</span>
-              </label>
-              <input
-                className={`${inputCls} sm:col-span-2`}
-                value={form.articleTitle}
-                onChange={(e) => setForm({ ...form, articleTitle: e.target.value })}
-                placeholder="Song Lyrics Title - தமிழ் தலைப்பு"
-              />
-            </div>
+      <div className="flex flex-wrap gap-2">
+        {(
+          [
+            ['corrections', 'Correctionforms'],
+            ['completed', 'Correctioncompletedforms'],
+            ['credits', 'Creditforms'],
+          ] as [TabKey, string][]
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => {
+              setTab(key);
+              setShowForm(false);
+            }}
+            className={`px-4 py-2 rounded-xl text-xs font-bold ${
+              tab === key ? 'bg-[#06295c] text-white' : 'bg-white border border-slate-300 text-slate-700'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-              <label className="text-xs font-bold text-slate-300">
-                Main URL <span className="text-rose-400">*</span>
-              </label>
-              <input
-                className={`${inputCls} sm:col-span-2`}
-                value={form.mainUrl}
-                onChange={(e) => setForm({ ...form, mainUrl: e.target.value })}
-                placeholder="https://..."
-              />
-            </div>
+      {showForm && (
+        <div className="grid grid-cols-1 lg:grid-cols-4 gap-5">
+          <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 text-sm">
+            <h2 className="text-base font-extrabold text-[#06295c]">
+              {editingId ? `Edit Form #${editingId}` : 'Add New Form'}
+            </h2>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-              <label className="text-xs font-bold text-slate-300">Correction date</label>
-              <div className="sm:col-span-2 flex items-center gap-2">
+            {[
+              ['Article title *', 'articleTitle'],
+              ['Main URL *', 'mainUrl'],
+              ['Email *', 'email'],
+              ['Url *', 'url'],
+              ['Slug *', 'slug'],
+              ['Type of correction *', 'typeOfCorrection'],
+              ['Song ID *', 'songId'],
+            ].map(([label, key]) => (
+              <div key={key} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
+                <label className="font-bold text-slate-700 text-xs">{label}</label>
+                <input
+                  value={(form as Record<string, string>)[key]}
+                  onChange={(e) => setForm({ ...form, [key]: e.target.value })}
+                  className="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-300 text-slate-900"
+                />
+              </div>
+            ))}
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
+              <label className="font-bold text-slate-700 text-xs">Correction date</label>
+              <div className="sm:col-span-3 flex items-center gap-3">
                 <input
                   type="date"
-                  className={inputCls}
                   value={form.correctionDate}
                   onChange={(e) => setForm({ ...form, correctionDate: e.target.value })}
+                  className="px-3 py-2 rounded-lg border border-slate-300 text-slate-900"
                 />
                 <button
                   type="button"
-                  onClick={() => setForm({ ...form, correctionDate: new Date().toISOString().slice(0, 10) })}
-                  className="shrink-0 rounded-xl bg-slate-800 border border-slate-700 hover:border-[#f5ad42] px-3 py-2.5 text-xs font-bold text-[#f5ad42]"
+                  onClick={() => setForm({ ...form, correctionDate: todayStr() })}
+                  className="text-xs font-bold text-blue-600 hover:underline"
                 >
                   Today
                 </button>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-              <label className="text-xs font-bold text-slate-300">Email</label>
-              <input
-                type="email"
-                className={`${inputCls} sm:col-span-2`}
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="sender@email.com"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-              <label className="text-xs font-bold text-slate-300">Url</label>
-              <input
-                className={`${inputCls} sm:col-span-2`}
-                value={form.url}
-                onChange={(e) => setForm({ ...form, url: e.target.value })}
-                placeholder="Short URL label"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-              <label className="text-xs font-bold text-slate-300">Slug</label>
-              <input
-                className={`${inputCls} sm:col-span-2`}
-                value={form.slug}
-                onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                placeholder="song-slug"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-              <label className="text-xs font-bold text-slate-300">Type of correction</label>
-              <select
-                className={`${inputCls} sm:col-span-2`}
-                value={form.typeOfCorrection}
-                onChange={(e) => setForm({ ...form, typeOfCorrection: e.target.value })}
-              >
-                {CORRECTION_TYPES.map((t) => (
-                  <option key={t} value={t}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-start">
-              <label className="text-xs font-bold text-slate-300 pt-2">Correction</label>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-start">
+              <label className="font-bold text-slate-700 text-xs pt-2">Correction *</label>
               <textarea
                 rows={4}
-                className={`${inputCls} sm:col-span-2`}
                 value={form.correction}
                 onChange={(e) => setForm({ ...form, correction: e.target.value })}
-                placeholder="Enter corrected lyrics / PPT mistake / credit details..."
+                className="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-300 text-slate-900"
               />
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-              <label className="text-xs font-bold text-slate-300">Song ID</label>
-              <input
-                className={`${inputCls} sm:col-span-2`}
-                value={form.songId}
-                onChange={(e) => setForm({ ...form, songId: e.target.value })}
-                placeholder="e.g. 972"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 sm:items-center">
-              <label className="text-xs font-bold text-slate-300">Correction status</label>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
+              <label className="font-bold text-slate-700 text-xs">Correction status *</label>
               <select
-                className={`${inputCls} sm:col-span-2`}
-                value={form.status}
-                onChange={(e) => setForm({ ...form, status: e.target.value as 'Pending' | 'Completed' })}
+                value={form.correctionStatus}
+                onChange={(e) =>
+                  setForm({ ...form, correctionStatus: e.target.value as 'Pending' | 'Completed' })
+                }
+                className="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-300 text-slate-900 bg-white"
               >
                 <option value="Pending">Pending</option>
                 <option value="Completed">Completed</option>
               </select>
             </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
+              <label className="font-bold text-slate-700 text-xs">Visibility</label>
+              <select
+                value={form.visibility}
+                onChange={(e) =>
+                  setForm({ ...form, visibility: e.target.value as 'PUBLISHED' | 'HIDDEN' })
+                }
+                className="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-300 text-slate-900 bg-white"
+              >
+                <option value="PUBLISHED">PUBLISHED</option>
+                <option value="HIDDEN">HIDDEN</option>
+              </select>
+            </div>
           </div>
 
-          {/* Right Action Buttons (exact match to screenshots) */}
           <div className="space-y-2.5">
             <button
-              type="button"
-              onClick={() => handleSave('save')}
-              className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-500 py-3 text-sm font-extrabold text-white transition"
+              onClick={() => saveRecord('close')}
+              className="w-full py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-bold hover:bg-emerald-700"
             >
               Save
             </button>
+            {editingId !== null && (
+              <button
+                onClick={() => deleteRecord(editingId)}
+                className="w-full py-2.5 rounded-lg bg-red-600 text-white text-sm font-bold hover:bg-red-700"
+              >
+                Delete
+              </button>
+            )}
             <button
-              type="button"
-              disabled={editingId === null}
-              onClick={() => handleDelete()}
-              className="w-full rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 py-3 text-sm font-extrabold text-white transition"
-            >
-              Delete
-            </button>
-            <button
-              type="button"
-              onClick={() => handleSave('add_another')}
-              className="w-full rounded-xl bg-cyan-600 hover:bg-cyan-500 py-3 text-sm font-extrabold text-white transition"
+              onClick={() => saveRecord('another')}
+              className="w-full py-2.5 rounded-lg bg-cyan-600 text-white text-sm font-bold hover:bg-cyan-700"
             >
               Save and add another
             </button>
             <button
-              type="button"
-              onClick={() => handleSave('continue')}
-              className="w-full rounded-xl bg-teal-600 hover:bg-teal-500 py-3 text-sm font-extrabold text-white transition"
+              onClick={() => saveRecord('continue')}
+              className="w-full py-2.5 rounded-lg bg-sky-600 text-white text-sm font-bold hover:bg-sky-700"
             >
               Save and continue editing
             </button>
+            <button
+              onClick={() => setShowForm(false)}
+              className="w-full py-2.5 rounded-lg bg-slate-500 text-white text-sm font-bold hover:bg-slate-600"
+            >
+              Cancel
+            </button>
           </div>
         </div>
+      )}
 
-        {/* Saved List */}
-        <div className="rounded-2xl bg-[#171a21] border border-slate-800 overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-800 text-xs font-bold uppercase tracking-wider text-slate-400">
-            Saved {tab === 'pending' ? 'Correctionforms' : tab === 'completed' ? 'Correctioncompletedforms' : 'Creditforms'} ({tabRecords.length})
-          </div>
-          {tabRecords.length === 0 ? (
-            <div className="p-6 text-center text-sm text-slate-500">
-              No records in this tab yet.
-            </div>
-          ) : (
-            <div className="divide-y divide-slate-800">
-              {tabRecords.map((rec) => (
-                <div
-                  key={rec.id}
-                  className="p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
-                >
-                  <div className="min-w-0 space-y-0.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-extrabold text-white">{rec.articleTitle}</span>
-                      <span className="rounded-full bg-slate-800 px-2.5 py-0.5 text-[10px] font-bold text-[#f5ad42]">
-                        {rec.typeOfCorrection}
-                      </span>
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
-                          rec.status === 'Completed'
-                            ? 'bg-emerald-500/15 text-emerald-300'
-                            : 'bg-amber-500/15 text-amber-300'
-                        }`}
-                      >
-                        {rec.status}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-400 truncate">
-                      Song ID: {rec.songId || '-'} · {rec.correctionDate} · {rec.email || 'no email'}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    {rec.tab === 'pending' && (
-                      <button
-                        type="button"
-                        onClick={() => handleMarkComplete(rec)}
-                        className="rounded-lg bg-emerald-600/20 border border-emerald-500/40 px-3 py-1.5 text-xs font-bold text-emerald-300"
-                      >
-                        ✓ Complete
-                      </button>
-                    )}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table className="w-full text-left text-sm min-w-[780px]">
+          <thead>
+            <tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
+              <th className="p-4">Article Title</th>
+              <th className="p-4">Date</th>
+              <th className="p-4">Type</th>
+              <th className="p-4">Status</th>
+              <th className="p-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {visibleRows.map((r) => (
+              <tr key={r.id}>
+                <td className="p-4">
+                  <p className="font-bold text-[#06295c]">{r.articleTitle}</p>
+                  <p className="text-xs text-slate-500">{r.email}</p>
+                </td>
+                <td className="p-4 text-xs text-slate-600">{r.correctionDate}</td>
+                <td className="p-4 text-xs font-semibold text-slate-700">{r.typeOfCorrection}</td>
+                <td className="p-4 space-x-1">
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                      r.correctionStatus === 'Completed'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : 'bg-amber-100 text-amber-700'
+                    }`}
+                  >
+                    {r.correctionStatus}
+                  </span>
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[11px] font-bold ${
+                      r.visibility === 'HIDDEN'
+                        ? 'bg-slate-200 text-slate-600'
+                        : 'bg-blue-100 text-blue-700'
+                    }`}
+                  >
+                    {r.visibility || 'PUBLISHED'}
+                  </span>
+                </td>
+                <td className="p-4 text-right">
+                  <div className="flex flex-wrap justify-end gap-1.5">
                     <button
-                      type="button"
-                      onClick={() => handleEdit(rec)}
-                      className="rounded-lg bg-sky-600/20 border border-sky-500/40 px-3 py-1.5 text-xs font-bold text-sky-300"
+                      onClick={() => openEdit(r)}
+                      className="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-200"
                     >
-                      ✏️ Edit
+                      Edit
                     </button>
                     <button
-                      type="button"
-                      onClick={() => handleDelete(rec.id)}
-                      className="rounded-lg bg-rose-600/20 border border-rose-500/40 px-3 py-1.5 text-xs font-bold text-rose-300"
+                      onClick={() => toggleVisibility(r.id)}
+                      className={`px-2.5 py-1 rounded-lg text-white text-xs font-semibold ${
+                        r.visibility === 'HIDDEN'
+                          ? 'bg-emerald-600 hover:bg-emerald-700'
+                          : 'bg-amber-500 hover:bg-amber-600'
+                      }`}
                     >
-                      🗑️ Delete
+                      {r.visibility === 'HIDDEN' ? 'Publish' : 'Hide'}
+                    </button>
+                    <button
+                      onClick={() => toggleCompleted(r.id)}
+                      className="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-xs font-semibold hover:bg-blue-700"
+                    >
+                      {r.correctionStatus === 'Completed' ? 'Mark Pending' : 'Complete'}
+                    </button>
+                    <button
+                      onClick={() => deleteRecord(r.id)}
+                      className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-xs font-semibold hover:bg-red-700"
+                    >
+                      Delete
                     </button>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                </td>
+              </tr>
+            ))}
+            {visibleRows.length === 0 && (
+              <tr>
+                <td colSpan={5} className="p-8 text-center text-slate-400">
+                  No forms in this tab yet. Click &ldquo;+ Add New Form&rdquo;.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
     </div>
   );
