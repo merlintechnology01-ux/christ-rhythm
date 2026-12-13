@@ -172,7 +172,7 @@ export default function DailyMannaClient() {
 
   const toggleStatus = (id: string) => {
     const next = verses.map((v) =>
-      v.id === id ? { ...v, status: v.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED' } : v
+      v.id === id ? { ...v, status: (v.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED') as 'PUBLISHED' | 'HIDDEN' } : v
     );
     persist(next);
   };

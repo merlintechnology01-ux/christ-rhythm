@@ -1,9 +1,5 @@
-import CorrectionFormsClient from './CorrectionFormsClient';
+import { redirect } from 'next/navigation';
 
-export const metadata = {
-  title: 'Admin - Correction & Credit Forms | Christ Rhythm',
-};
-
-export default function AdminCorrectionFormsPage() {
-  return <CorrectionFormsClient />;
+export default function AdminCorrectionFormsRedirect() {
+  redirect('/admin/corrections');
 }

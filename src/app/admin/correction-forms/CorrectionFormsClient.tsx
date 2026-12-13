@@ -209,12 +209,6 @@ export default function CorrectionFormsClient() {
           <p className="text-xs text-slate-500">Edit, Delete, Publish, Hide &amp; Complete all forms inside Admin</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link
-            href="/admin/corrections"
-            className="px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-200"
-          >
-            &larr; Live DB Corrections
-          </Link>
           <button
             onClick={openNew}
             className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
@@ -260,7 +254,7 @@ export default function CorrectionFormsClient() {
               {editingId ? `Edit Form #${editingId}` : 'Add New Form'}
             </h2>
 
-            {[
+            {([
               ['Article title *', 'articleTitle'],
               ['Main URL *', 'mainUrl'],
               ['Email *', 'email'],
@@ -268,11 +262,11 @@ export default function CorrectionFormsClient() {
               ['Slug *', 'slug'],
               ['Type of correction *', 'typeOfCorrection'],
               ['Song ID *', 'songId'],
-            ].map(([label, key]) => (
+            ] as const).map(([label, key]) => (
               <div key={key} className="grid grid-cols-1 sm:grid-cols-4 gap-2 items-center">
                 <label className="font-bold text-slate-700 text-xs">{label}</label>
                 <input
-                  value={(form as Record<string, string>)[key]}
+                  value={String(form[key as keyof typeof form] ?? '')}
                   onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                   className="sm:col-span-3 px-3 py-2 rounded-lg border border-slate-300 text-slate-900"
                 />
