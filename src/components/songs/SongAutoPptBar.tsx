@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import PptxGenJS from 'pptxgenjs';
 
 type SlideTheme = 'teal' | 'navy' | 'purple' | 'light';
 
@@ -45,10 +46,8 @@ export default function SongAutoPptBar({
   const handleDownloadPptx = async () => {
     setBuilding(true);
     try {
-      const mod = await import('pptxgenjs');
-      const PptxGenJS = mod.default || mod;
       const pptx = new PptxGenJS();
-      pptx.layout = 'LAYOUT_WIDE';
+      pptx.layout = 'LAYOUT_16x9';
       pptx.title = displayTitle;
       pptx.author = 'Christ Rhythm';
 
@@ -62,8 +61,8 @@ export default function SongAutoPptBar({
           // Title Slide
           slide.addText(displayTitle, {
             x: 0.7,
-            y: 2.3,
-            w: 11.9,
+            y: 1.6,
+            w: 8.6,
             h: 2.2,
             align: 'center',
             valign: 'middle',
@@ -73,8 +72,8 @@ export default function SongAutoPptBar({
           });
           slide.addText(`${label || 'Worship'} · ${slides.length - 1} Slides`, {
             x: 1,
-            y: 4.5,
-            w: 11.3,
+            y: 3.7,
+            w: 8.0,
             h: 0.6,
             align: 'center',
             fontSize: 18,
@@ -85,8 +84,8 @@ export default function SongAutoPptBar({
           slide.addText(content, {
             x: 0.8,
             y: 0.9,
-            w: 11.7,
-            h: 5.2,
+            w: 8.4,
+            h: 3.7,
             align: 'center',
             valign: 'middle',
             fontSize: content.length > 180 ? 24 : 30,
@@ -95,7 +94,7 @@ export default function SongAutoPptBar({
             color: th.text,
           });
           slide.addText(`${idx} / ${slides.length - 1}`, {
-            x: 11.2,
+            x: 8.1,
             y: 0.25,
             w: 1.6,
             h: 0.4,
@@ -108,8 +107,8 @@ export default function SongAutoPptBar({
         // Brand footer
         slide.addText('CHRIST RHYTHM', {
           x: 0.5,
-          y: 6.85,
-          w: 12.3,
+          y: 5.15,
+          w: 9.0,
           h: 0.35,
           align: 'center',
           fontSize: 11,
