@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import SongAutoPptBar from '@/components/songs/SongAutoPptBar';
 
 const formatText = (text: string) =>
   text.replace(/<br\s*\/?>/gi, '\n').replace(/\\n/g, '\n');
@@ -93,6 +94,12 @@ export default function SongLyricsViewer({
           {formatText(displayed)}
         </div>
       </div>
+
+      <SongAutoPptBar
+        title={formatText(displayed).split('\n')[0]}
+        lyrics={displayed}
+        label={tabs[active]?.label || language}
+      />
     </div>
   );
 }
