@@ -133,6 +133,7 @@ export default function SongUploadForm({
         const data = await res.json();
         if (data.transliterated) setLyrics2(data.transliterated);
         if (data.bilingualTranslit) setLyrics3(data.bilingualTranslit);
+        autoFillTitlesAndSeo(lyrics1, data.transliterated || lyrics2, activeLang);
         const next = new Set<string>([
           activeLang,
           translitLabel,
@@ -185,6 +186,63 @@ export default function SongUploadForm({
       } else {
         setLyrics4('');
       }
+    }
+  };
+
+  const autoFillTitlesAndSeo = (primaryLyrics: string, translitLyrics: string, lang: string) => {
+    const firstPrimary =
+      primaryLyrics
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .find(Boolean) || '';
+    const firstTranslit =
+      translitLyrics
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .find(Boolean) || '';
+
+    const cleanReg = firstPrimary.replace(/[.,!?;:"'()\[\]]+/g, '').trim();
+    const cleanEng = firstTranslit.replace(/[.,!?;:"'()\[\]]+/g, '').trim();
+
+    const finalReg = tamilTitle.trim() || cleanReg;
+    const finalEng = title.trim() || cleanEng || cleanReg;
+
+    if (!tamilTitle.trim() && cleanReg) setTamilTitle(cleanReg);
+    if (!title.trim() && finalEng) setTitle(finalEng);
+
+    if (finalEng) {
+      const builtSlug = `${finalEng} lyrics`
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .trim()
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-');
+      if (!slug.trim() && builtSlug) setSlug(builtSlug);
+
+      const builtSeoTitle = finalReg && finalReg !== finalEng
+        ? `${finalEng} Lyrics Song Chords PPT - ${finalReg} | Christ Rhythm`
+        : `${finalEng} Lyrics Song Chords PPT | Christ Rhythm`;
+      if (!seoTitle.trim()) setSeoTitle(builtSeoTitle);
+
+      const builtDesc = finalReg && finalReg !== finalEng
+        ? `${finalEng} (${finalReg}) ${lang} Christian worship song lyrics, chords, PPT slides & English translation on Christ Rhythm.`
+        : `${finalEng} ${lang} Christian worship song lyrics, chords, PPT slides on Christ Rhythm.`;
+      if (!seoDescription.trim()) setSeoDescription(builtDesc);
+
+      const builtKeywords = [
+        finalEng,
+        finalReg && finalReg !== finalEng ? finalReg : '',
+        `${lang.toLowerCase()} christian songs`,
+        `${finalEng} lyrics`,
+        `${finalEng} ppt`,
+        category,
+        artistName,
+        'worship songs',
+        'christ rhythm',
+      ]
+        .filter(Boolean)
+        .join(', ');
+      if (!seoKeywords.trim()) setSeoKeywords(builtKeywords);
     }
   };
 
@@ -693,6 +751,15 @@ export default function SongUploadForm({
             <div className="border-t border-slate-200 pt-5 space-y-3">
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#06295c]">SEO</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="sm:col-span-2 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => autoFillTitlesAndSeo(lyrics1, lyrics2, primaryLang)}
+                    className="px-3 py-1 rounded-lg bg-[#06295c] text-white text-xs font-bold hover:bg-blue-900"
+                  >
+                    Auto-Fill Regional Title &amp; SEO
+                  </button>
+                </div>
                 <input value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} placeholder="SEO Title" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
                 <input value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="Slug (auto if blank)" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
                 <input value={seoDescription} onChange={(e) => setSeoDescription(e.target.value)} placeholder="SEO Description" className="px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />

@@ -15,7 +15,21 @@ const LANG_ISO: Record<string, string> = {
   Telugu: 'te',
 };
 
-async function translateViaFreeEndpoint(text: string, sourceLang: string): Promise<string> {
+async function translateLineMyMemory(line: string, sl: string): Promise<string> {
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(
+    line
+  )}&langpair=${encodeURIComponent(sl)}|en`;
+  const res = await fetch(url, { headers: { 'User-Agent': 'ChristRhythm/1.0' } });
+  if (!res.ok) return '';
+  const data = await res.json();
+  const translated = data?.responseData?.translatedText;
+  if (typeof translated === 'string' && translated.trim() && !translated.includes('MYMEMORY WARNING')) {
+    return translated.trim();
+  }
+  return '';
+}
+
+async function translateViaGoogleFree(text: string, sourceLang: string): Promise<string> {
   const sl = LANG_ISO[sourceLang] || 'auto';
   const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
   const nonEmptyIndices: number[] = [];
@@ -27,36 +41,55 @@ async function translateViaFreeEndpoint(text: string, sourceLang: string): Promi
       linesToTranslate.push(line.trim());
     }
   });
-
   if (linesToTranslate.length === 0) return '';
 
-  const joined = linesToTranslate.join('\n');
-  const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
-    sl
-  )}&tl=en&dt=t&q=${encodeURIComponent(joined)}`;
-
-  const res = await fetch(url, {
-    headers: { 'User-Agent': 'Mozilla/5.0' },
-  });
-  if (!res.ok) return '';
-
-  const data = await res.json();
-  if (!Array.isArray(data?.[0])) return '';
-
-  const translatedJoined = data[0].map((seg: any) => seg?.[0] || '').join('');
-  const translatedLines = translatedJoined.split('\n');
-
+  // Chunk into small groups of 12 lines to avoid URL length / rate errors
   const resultLines = [...lines];
-  nonEmptyIndices.forEach((origIdx, i) => {
-    resultLines[origIdx] = (translatedLines[i] || '').trim();
-  });
+  for (let start = 0; start < linesToTranslate.length; start += 12) {
+    const chunk = linesToTranslate.slice(start, start + 12);
+    const joined = chunk.join('\n');
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=${encodeURIComponent(
+      sl
+    )}&tl=en&dt=t&q=${encodeURIComponent(joined)}`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+    if (!res.ok) continue;
+    const data = await res.json();
+    if (!Array.isArray(data?.[0])) continue;
+    const translatedJoined = data[0].map((seg: unknown) => (Array.isArray(seg) ? String(seg[0] || '') : '')).join('');
+    const tLines = translatedJoined.split('\n');
+    chunk.forEach((_, offset) => {
+      const origIdx = nonEmptyIndices[start + offset];
+      if (tLines[offset]) {
+        resultLines[origIdx] = tLines[offset].trim();
+      }
+    });
+  }
 
-  return resultLines.join('\n').trim();
+  const out = resultLines.join('\n').trim();
+  return out === text.trim() ? '' : out;
+}
+
+async function translateViaMyMemory(text: string, sourceLang: string): Promise<string> {
+  const sl = LANG_ISO[sourceLang] || 'ta';
+  const lines = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n');
+  const out = await Promise.all(
+    lines.map(async (line) => {
+      if (!line.trim()) return '';
+      try {
+        const t = await translateLineMyMemory(line.trim(), sl);
+        return t || line.trim();
+      } catch {
+        return line.trim();
+      }
+    })
+  );
+  const joined = out.join('\n').trim();
+  return joined === text.trim() ? '' : joined;
 }
 
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
-  if (!session || !['ADMIN', 'EDITOR'].includes((session.user as any)?.role)) {
+  if (!session || !['ADMIN', 'EDITOR'].includes((session.user as { role?: string })?.role || '')) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -83,6 +116,7 @@ export async function POST(req: Request) {
       .trim();
     let englishNote = '';
 
+    // 1. Try Gemini API if key is configured
     const apiKey = process.env.GEMINI_API_KEY;
     if (!finalEnglish && apiKey && detectedLang !== 'English') {
       try {
@@ -114,15 +148,25 @@ ${primaryText}`;
           }
         }
       } catch {
-        // fall through to free endpoint
+        // fall through
       }
     }
 
+    // 2. Fallback: MyMemory free translation (reliable on Vercel serverless IPs)
     if (!finalEnglish && detectedLang !== 'English') {
       try {
-        finalEnglish = await translateViaFreeEndpoint(primaryText, detectedLang);
+        finalEnglish = await translateViaMyMemory(primaryText, detectedLang);
       } catch {
-        englishNote = 'Auto-English translation unavailable; transliteration succeeded.';
+        // fall through
+      }
+    }
+
+    // 3. Fallback: Google free translate endpoint (chunked)
+    if (!finalEnglish && detectedLang !== 'English') {
+      try {
+        finalEnglish = await translateViaGoogleFree(primaryText, detectedLang);
+      } catch {
+        englishNote = 'Auto-English translation temporarily unavailable.';
       }
     }
 
