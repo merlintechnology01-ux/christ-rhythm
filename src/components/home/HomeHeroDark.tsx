@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -13,9 +13,61 @@ const QUICK_LINKS = [
   { label: 'Christ Kids', href: '/kids' },
 ];
 
+const DAILY_MANNA_STORAGE_KEY = 'cr_daily_manna_365_v1';
+
+type StoredVerse = {
+  id?: string;
+  date?: string;
+  reference?: string;
+  verse?: string;
+  status?: 'PUBLISHED' | 'HIDDEN';
+};
+
+function getTodayIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export default function HomeHeroDark({ verse, reference }: { verse?: string; reference?: string }) {
   const router = useRouter();
   const [query, setQuery] = useState('');
+  const [liveVerse, setLiveVerse] = useState<string>(verse || '');
+  const [liveReference, setLiveReference] = useState<string>(reference || '');
+
+  useEffect(() => {
+    setLiveVerse(verse || '');
+    setLiveReference(reference || '');
+  }, [verse, reference]);
+
+  useEffect(() => {
+    const syncFromCalendar = () => {
+      try {
+        const raw = localStorage.getItem(DAILY_MANNA_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length === 0) return;
+
+        const published = (parsed as StoredVerse[]).filter(
+          (item) => item && item.status !== 'HIDDEN' && item.verse && item.verse.trim()
+        );
+        if (published.length === 0) return;
+
+        const today = getTodayIso();
+        const match = published.find((item) => item.date === today) || published[0];
+        if (match.verse) setLiveVerse(match.verse.trim());
+        if (match.reference) setLiveReference(match.reference.trim());
+      } catch {
+        // Ignore malformed localStorage data and keep prop fallback
+      }
+    };
+
+    syncFromCalendar();
+    window.addEventListener('storage', syncFromCalendar);
+    return () => window.removeEventListener('storage', syncFromCalendar);
+  }, []);
 
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -23,6 +75,11 @@ export default function HomeHeroDark({ verse, reference }: { verse?: string; ref
     if (!q) return;
     router.push(`/songs?q=${encodeURIComponent(q)}`);
   };
+
+  const verseParts = liveVerse
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
   return (
     <section
@@ -102,38 +159,58 @@ export default function HomeHeroDark({ verse, reference }: { verse?: string; ref
           ))}
         </div>
 
-        {verse && (
+        {liveVerse && (
           <div
-            className="max-w-3xl rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+            className="max-w-4xl rounded-2xl px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
             style={{
               backgroundColor: 'rgba(13,31,45,0.88)',
               border: '1px solid rgba(94,234,212,0.28)',
             }}
           >
-            <p className="text-xs sm:text-sm leading-relaxed" style={{ color: '#e2e8f0' }}>
-              <span
-                className="font-bold uppercase tracking-wider text-[10px] mr-2"
-                style={{ color: '#f5ad42' }}
-              >
-                Daily Manna
-              </span>
-              “{verse}”
-              {reference && (
-                <span className="font-semibold ml-1.5" style={{ color: '#5eead4' }}>
-                  — {reference}
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span
+                  className="font-bold uppercase tracking-wider text-[10px]"
+                  style={{ color: '#f5ad42' }}
+                >
+                  Daily Manna
                 </span>
+                {liveReference && (
+                  <span
+                    className="text-xs font-semibold whitespace-nowrap"
+                    style={{ color: '#5eead4' }}
+                  >
+                    — {liveReference}
+                  </span>
+                )}
+              </div>
+
+              {verseParts.length > 1 ? (
+                <div className="space-y-1">
+                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: '#f8fafc' }}>
+                    {verseParts[0]}
+                  </p>
+                  <p className="text-xs leading-relaxed" style={{ color: '#cbd5e1' }}>
+                    “{verseParts.slice(1).join(' ')}”
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs sm:text-sm leading-relaxed" style={{ color: '#e2e8f0' }}>
+                  “{liveVerse}”
+                </p>
               )}
-            </p>
+            </div>
+
             <Link
               href="/daily-manna"
-              className="shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-bold whitespace-nowrap transition hover:opacity-90"
+              className="shrink-0 rounded-lg px-3.5 py-2 text-xs font-bold whitespace-nowrap transition hover:opacity-90"
               style={{
                 backgroundColor: 'rgba(20,184,166,0.22)',
                 border: '1px solid rgba(94,234,212,0.35)',
                 color: '#99f6e4',
               }}
             >
-              Daily Manna Makeover →
+              Daily Manna →
             </Link>
           </div>
         )}
