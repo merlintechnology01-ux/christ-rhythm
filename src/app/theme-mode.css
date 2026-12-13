@@ -1,176 +1,232 @@
-/* Christ Rhythm — Complete Global Day & Night Mode High-Contrast Fix */
+/* =====================================================================
+   Christ Rhythm — Universal Full-Site Day & Night Mode System
+   Applies consistently across Home, Songs, Bible, Quiz, Kids, Praises,
+   Daily Manna, Artists, Contact, Login, Profile, Header & Footer.
+   ===================================================================== */
 
-/* ===================== DAY MODE (html.cr-light) ===================== */
-html.cr-light body {
-  background-color: #f8fafc;
-  color: #0f172a;
+:root {
+  --cr-bg: #071018;
+  --cr-surface: #0f1c2a;
+  --cr-surface-2: #152638;
+  --cr-border: rgba(148, 163, 184, 0.24);
+  --cr-text: #f8fafc;
+  --cr-text-muted: #cbd5e1;
+  --cr-accent: #f5ad42;
+  --cr-accent-ink: #07131c;
 }
 
-/* Flip dark page bands to clean light surfaces (skip data-keep-dark) */
-html.cr-light main > .bg-\[\#0f1115\]:not([data-keep-dark="true"]),
-html.cr-light .bg-\[\#0f1115\]:not([data-keep-dark="true"]),
-html.cr-light .bg-\[\#0d1017\]:not([data-keep-dark="true"]),
-html.cr-light .bg-\[\#111214\]:not([data-keep-dark="true"]),
-html.cr-light .bg-\[\#11131a\]:not([data-keep-dark="true"]) {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
+html.cr-light {
+  color-scheme: light;
+  --cr-bg: #f8fafc;
+  --cr-surface: #ffffff;
+  --cr-surface-2: #f1f5f9;
+  --cr-border: #e2e8f0;
+  --cr-text: #0f172a;
+  --cr-text-muted: #475569;
 }
 
-html.cr-light .bg-\[\#171a21\]:not([data-keep-dark="true"]),
-html.cr-light .bg-\[\#161b22\]:not([data-keep-dark="true"]),
-html.cr-light .bg-\[\#18191b\]:not([data-keep-dark="true"]),
-html.cr-light .bg-\[\#151822\]:not([data-keep-dark="true"]) {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #e2e8f0 !important;
+html.cr-dark {
+  color-scheme: dark;
+  --cr-bg: #071018;
+  --cr-surface: #0f1c2a;
+  --cr-surface-2: #152638;
+  --cr-border: rgba(148, 163, 184, 0.24);
+  --cr-text: #f8fafc;
+  --cr-text-muted: #cbd5e1;
 }
 
-/* Header & dropdowns in Day Mode */
+/* Global canvas */
+html.cr-light,
+html.cr-light body,
+html.cr-dark,
+html.cr-dark body {
+  background-color: var(--cr-bg) !important;
+  color: var(--cr-text) !important;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Header & Footer */
 html.cr-light header {
   background-color: rgba(255, 255, 255, 0.98) !important;
-  border-bottom-color: #e2e8f0 !important;
+  border-bottom: 1px solid #e2e8f0 !important;
   color: #0f172a !important;
 }
-
-html.cr-light header nav a,
-html.cr-light header nav button,
+html.cr-light header a,
+html.cr-light header button,
 html.cr-light header svg {
   color: #0f172a;
 }
 
-/* Keep crisp white text inside dark heroes, language cards, buttons, and admin sidebar */
-html.cr-light [data-keep-dark="true"],
-html.cr-light [data-keep-dark="true"] .text-white,
-html.cr-light [data-keep-dark="true"] span,
-html.cr-light [data-keep-dark="true"] p,
-html.cr-light [data-keep-dark="true"] h1,
-html.cr-light [data-keep-dark="true"] h2,
-html.cr-light [data-keep-dark="true"] a,
-html.cr-light aside .text-white,
-html.cr-light button.bg-\[\#06295c\],
-html.cr-light a.bg-\[\#06295c\],
-html.cr-light button.bg-slate-900,
-html.cr-light a.bg-slate-900,
-html.cr-light button.bg-slate-800,
-html.cr-light a.bg-slate-800,
-html.cr-light .bg-blue-600,
-html.cr-light .bg-blue-700,
-html.cr-light .bg-indigo-600,
-html.cr-light .bg-emerald-600,
-html.cr-light .bg-red-600,
-html.cr-light .bg-cyan-600,
-html.cr-light .bg-sky-600,
-html.cr-light .bg-amber-500 {
-  color: #ffffff !important;
-}
-
-html.cr-light .bg-\[\#f5ad42\],
-html.cr-light button.bg-\[\#f5ad42\],
-html.cr-light a.bg-\[\#f5ad42\] {
-  color: #07131c !important;
-}
-
-html.cr-light :not([data-keep-dark="true"]):not(aside):not(button):not(a) > .text-white:not(.bg-\[\#06295c\]):not(.bg-blue-600):not(.bg-indigo-600):not(.bg-emerald-600):not(.bg-red-600) {
-  color: #0f172a;
-}
-
-html.cr-light .border-slate-800:not([data-keep-dark="true"]),
-html.cr-light .border-slate-800\/70:not([data-keep-dark="true"]),
-html.cr-light .border-slate-800\/80:not([data-keep-dark="true"]) {
-  border-color: #e2e8f0 !important;
-}
-
-/* ===================== NIGHT MODE (html.cr-dark) ===================== */
-html.cr-dark,
-html.cr-dark body {
-  background-color: #071018 !important;
-  color: #f1f5f9 !important;
-}
-
-/* Header & Navbar in Night Mode */
 html.cr-dark header {
   background-color: rgba(7, 16, 24, 0.98) !important;
-  border-bottom-color: rgba(148, 163, 184, 0.22) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
   color: #f8fafc !important;
 }
-
 html.cr-dark header a,
 html.cr-dark header button,
-html.cr-dark header span,
 html.cr-dark header svg {
-  color: #f1f5f9 !important;
+  color: #f8fafc;
 }
 
-/* Header dropdown menus in Night Mode */
+/* Header Dropdown Menus — crisp in BOTH modes */
+html.cr-light header .absolute,
+html.cr-light header [role="menu"] {
+  background-color: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14) !important;
+}
+html.cr-light header .absolute a,
+html.cr-light header .absolute button,
+html.cr-light header [role="menu"] a,
+html.cr-light header [role="menu"] button {
+  color: #0f172a !important;
+}
+html.cr-light header .absolute a:hover,
+html.cr-light header .absolute button:hover {
+  background-color: #f1f5f9 !important;
+  color: #b45309 !important;
+}
+
 html.cr-dark header .absolute,
-html.cr-dark header .fixed,
 html.cr-dark header [role="menu"] {
   background-color: #0f1d2b !important;
-  border-color: rgba(148, 163, 184, 0.28) !important;
+  border: 1px solid #334155 !important;
   color: #f8fafc !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45) !important;
 }
-
 html.cr-dark header .absolute a,
 html.cr-dark header .absolute button,
 html.cr-dark header [role="menu"] a,
 html.cr-dark header [role="menu"] button {
   color: #f1f5f9 !important;
 }
-
 html.cr-dark header .absolute a:hover,
 html.cr-dark header .absolute button:hover {
-  background-color: #193044 !important;
+  background-color: #1a3044 !important;
   color: #f5ad42 !important;
 }
 
-/* Amber / Gold CTA buttons always crisp dark text in Night Mode */
-html.cr-dark header a.bg-amber-400,
-html.cr-dark header a.bg-amber-500,
-html.cr-dark header a.bg-\[\#f5ad42\],
-html.cr-dark .bg-\[\#f5ad42\],
-html.cr-dark .bg-amber-400,
-html.cr-dark .bg-amber-500,
-html.cr-dark button.bg-\[\#f5ad42\],
-html.cr-dark a.bg-\[\#f5ad42\] {
-  color: #07131c !important;
+/* ==================== FULL DAY MODE (Public Pages) ==================== */
+html.cr-light body:not(:has(aside)) main,
+html.cr-light body:not(:has(aside)) footer {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
 }
 
-/* Public pages (NOT Admin sidebar layout): flip white cards to deep teal-slate */
-html.cr-dark body:not(:has(aside)) main .bg-white:not(input):not(select):not(textarea),
+html.cr-light body:not(:has(aside)) main .bg-\[\#0f1115\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-\[\#0d1017\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-\[\#111214\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-\[\#11131a\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-\[\#071018\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-slate-950:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-slate-900:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-gray-950:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-gray-900:not([data-keep-dark="true"]) {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html.cr-light body:not(:has(aside)) main .bg-\[\#171a21\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-\[\#161b22\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-\[\#18191b\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-\[\#151822\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-\[\#0d1f2d\]:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-\[\#0d1f2d\]\/80:not([data-keep-dark="true"]),
+html.cr-light body:not(:has(aside)) main .bg-slate-800:not([data-keep-dark="true"]):not(button):not(a) {
+  background-color: #ffffff !important;
+  border-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+
+html.cr-light body:not(:has(aside)) main :not([data-keep-dark="true"]):not([data-keep-dark="true"] *):not(button):not(a).text-white,
+html.cr-light body:not(:has(aside)) main :not([data-keep-dark="true"]):not([data-keep-dark="true"] *).text-slate-100,
+html.cr-light body:not(:has(aside)) main :not([data-keep-dark="true"]):not([data-keep-dark="true"] *).text-slate-200,
+html.cr-light body:not(:has(aside)) main :not([data-keep-dark="true"]):not([data-keep-dark="true"] *).text-slate-300 {
+  color: #0f172a !important;
+}
+
+html.cr-light body:not(:has(aside)) main :not([data-keep-dark="true"]):not([data-keep-dark="true"] *).text-slate-400,
+html.cr-light body:not(:has(aside)) footer .text-slate-400,
+html.cr-light body:not(:has(aside)) footer .text-slate-300 {
+  color: #475569 !important;
+}
+
+html.cr-light body:not(:has(aside)) footer .text-white {
+  color: #0f172a !important;
+}
+
+/* ==================== FULL NIGHT MODE (Public Pages) ==================== */
+html.cr-dark body:not(:has(aside)) main,
+html.cr-dark body:not(:has(aside)) footer {
+  background-color: #071018 !important;
+  color: #f8fafc !important;
+}
+
+html.cr-dark body:not(:has(aside)) main .bg-white:not(input):not(select):not(textarea):not([data-keep-light="true"]),
 html.cr-dark body:not(:has(aside)) main .bg-slate-50:not(input):not(select):not(textarea),
-html.cr-dark body:not(:has(aside)) main .bg-gray-50:not(input):not(select):not(textarea) {
+html.cr-dark body:not(:has(aside)) main .bg-gray-50:not(input):not(select):not(textarea),
+html.cr-dark body:not(:has(aside)) footer .bg-white {
   background-color: #0f1c2a !important;
-  border-color: rgba(148, 163, 184, 0.22) !important;
-  color: #f1f5f9 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #f8fafc !important;
 }
 
 html.cr-dark body:not(:has(aside)) main .bg-slate-100:not(input):not(select):not(textarea),
-html.cr-dark body:not(:has(aside)) main .bg-gray-100:not(input):not(select):not(textarea) {
-  background-color: #162638 !important;
-  border-color: rgba(148, 163, 184, 0.22) !important;
+html.cr-dark body:not(:has(aside)) main .bg-gray-100:not(input):not(select):not(textarea),
+html.cr-dark body:not(:has(aside)) main .bg-slate-200:not(input):not(select):not(textarea) {
+  background-color: #152638 !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
   color: #f1f5f9 !important;
 }
 
-/* Public pages (Bible, Quiz, Songs, Kids, Praises, Daily Manna): force readable light text */
+html.cr-dark body:not(:has(aside)) main .text-black,
 html.cr-dark body:not(:has(aside)) main .text-slate-900,
 html.cr-dark body:not(:has(aside)) main .text-slate-800,
 html.cr-dark body:not(:has(aside)) main .text-slate-700,
 html.cr-dark body:not(:has(aside)) main .text-gray-900,
 html.cr-dark body:not(:has(aside)) main .text-gray-800,
 html.cr-dark body:not(:has(aside)) main .text-gray-700,
-html.cr-dark body:not(:has(aside)) main .text-black,
-html.cr-dark body:not(:has(aside)) main .text-\[\#06295c\] {
+html.cr-dark body:not(:has(aside)) main .text-\[\#06295c\],
+html.cr-dark body:not(:has(aside)) footer .text-slate-900,
+html.cr-dark body:not(:has(aside)) footer .text-slate-800,
+html.cr-dark body:not(:has(aside)) footer .text-\[\#06295c\] {
   color: #f1f5f9 !important;
 }
 
 html.cr-dark body:not(:has(aside)) main .text-slate-600,
 html.cr-dark body:not(:has(aside)) main .text-slate-500,
 html.cr-dark body:not(:has(aside)) main .text-gray-600,
-html.cr-dark body:not(:has(aside)) main .text-gray-500 {
+html.cr-dark body:not(:has(aside)) main .text-gray-500,
+html.cr-dark body:not(:has(aside)) footer .text-slate-600,
+html.cr-dark body:not(:has(aside)) footer .text-slate-500 {
   color: #cbd5e1 !important;
 }
 
-/* Keep form inputs crisp white with dark text in Night Mode everywhere */
+html.cr-dark body:not(:has(aside)) main svg:not([data-keep-color="true"]),
+html.cr-dark body:not(:has(aside)) footer svg {
+  color: currentColor;
+}
+
+/* Borders adapt cleanly */
+html.cr-light .border-slate-800:not([data-keep-dark="true"]),
+html.cr-light .border-slate-800\/70:not([data-keep-dark="true"]),
+html.cr-light .border-slate-800\/80:not([data-keep-dark="true"]),
+html.cr-light .border-slate-700:not([data-keep-dark="true"]) {
+  border-color: #e2e8f0 !important;
+}
+
+html.cr-dark .border-slate-200,
+html.cr-dark .border-slate-300,
+html.cr-dark .border-gray-200,
+html.cr-dark .border-gray-300 {
+  border-color: rgba(148, 163, 184, 0.25) !important;
+}
+
+/* Form controls ALWAYS crisp & readable */
+html.cr-light input:not([type="checkbox"]):not([type="radio"]),
+html.cr-light select,
+html.cr-light textarea,
 html.cr-dark input:not([type="checkbox"]):not([type="radio"]),
 html.cr-dark select,
 html.cr-dark textarea {
@@ -179,31 +235,56 @@ html.cr-dark textarea {
   border-color: #94a3b8 !important;
 }
 
-html.cr-dark input::placeholder,
-html.cr-dark textarea::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: #64748b !important;
 }
 
-/* Admin pages stay clean light-card + dark-text so forms/tables are always sharp */
-html.cr-dark body:has(aside) .bg-white,
-html.cr-dark body:has(aside) .bg-slate-50 {
+/* Protected rich dark surfaces (Hero, Language Cards, Seasonal Pills, Badges, Buttons) */
+[data-keep-dark="true"],
+[data-keep-dark="true"] h1,
+[data-keep-dark="true"] h2,
+[data-keep-dark="true"] p,
+[data-keep-dark="true"] span,
+[data-keep-dark="true"] a,
+button.bg-\[\#06295c\],
+a.bg-\[\#06295c\],
+button.bg-slate-900,
+a.bg-slate-900,
+.bg-blue-600,
+.bg-indigo-600,
+.bg-emerald-600,
+.bg-red-600 {
+  color: #ffffff !important;
+}
+
+/* Amber / Gold CTA buttons ALWAYS sharp dark ink */
+.bg-\[\#f5ad42\],
+.bg-amber-400,
+.bg-amber-500,
+button.bg-\[\#f5ad42\],
+a.bg-\[\#f5ad42\],
+header a.bg-amber-400,
+header a.bg-amber-500,
+header a.bg-\[\#f5ad42\] {
+  color: #07131c !important;
+}
+
+/* Admin Dashboard: clean white workspace + dark navy bright-text sidebar in BOTH modes */
+html.cr-dark body:has(aside) main,
+html.cr-light body:has(aside) main {
+  background-color: #f8fafc !important;
   color: #0f172a !important;
 }
-
-html.cr-dark aside,
-html.cr-dark aside a,
-html.cr-dark aside button,
-html.cr-dark aside span,
-html.cr-dark aside svg {
-  color: #f1f5f9 !important;
+html.cr-dark body:has(aside) main .bg-white,
+html.cr-light body:has(aside) main .bg-white {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
 }
-
-/* Protect explicit dark sections */
-html.cr-dark [data-keep-dark="true"],
-html.cr-dark [data-keep-dark="true"] h1,
-html.cr-dark [data-keep-dark="true"] h2,
-html.cr-dark [data-keep-dark="true"] p,
-html.cr-dark [data-keep-dark="true"] span,
-html.cr-dark [data-keep-dark="true"] a {
-  color: #ffffff;
+aside,
+aside a,
+aside button,
+aside span,
+aside svg {
+  color: #f1f5f9 !important;
 }

@@ -1,4 +1,5 @@
 import './globals.css';
+import './theme-mode.css';
 import type { Metadata, Viewport } from 'next';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
