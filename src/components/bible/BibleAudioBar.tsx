@@ -215,11 +215,9 @@ export default function BibleAudioBar() {
     const rawVersesText = extractOnlyChapterVerses();
     // Strip leading verse numbers (e.g. "1. ", "2) ") so audio reads verses naturally without numbers
     const versesText = rawVersesText
-      .split(/\n+|(?<=\.)\s+(?=\d{1,3}[\s.:)]+)/)
-      .map((line) => line.replace(/^\d{1,3}[\s.:)]+/, '').trim())
-      .filter(Boolean)
-      .join('. ')
-      .replace(/\.\s*\./g, '.');
+      .replace(/(?:^|[\s\n])\.?\d{1,3}(?:\.\d{1,3})?[\s.:)\]-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
     if (!versesText) {
       setStatusMsg('No verses found on screen');
       setTimeout(() => setStatusMsg(''), 2500);
