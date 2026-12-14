@@ -18,6 +18,17 @@ const LANG_GROUPS: { group: string; options: string[] }[] = [
   { group: 'Telugu', options: ['Telugu', 'Telugish', 'Telugu + Telugish', 'Telugu + English', 'English'] },
 ];
 
+const SECTION_CATEGORY_MAP: Record<string, { category: string; tags: string }> = {
+  Christmas: { category: 'Christmas', tags: 'christmas, worship' },
+  Worship: { category: 'Worship', tags: 'worship, praise' },
+  'New Year': { category: 'New Year', tags: 'new year, blessing, worship' },
+  'Good Friday Songs': { category: 'Good Friday Songs', tags: 'good friday, cross, worship' },
+  Paamalai: { category: 'Paamalai', tags: 'paamalai, hymn' },
+  Keerthani: { category: 'Keerthani', tags: 'keerthani, worship' },
+  Recent: { category: 'Worship', tags: 'worship, praise' },
+  Songs: { category: 'Worship', tags: 'worship, praise' },
+};
+
 export default function SongUploadForm({
   categories,
   initialSong,
@@ -675,8 +686,10 @@ export default function SongUploadForm({
                     const [st, sec] = e.target.value.split(':');
                     setStatus(st as any);
                     setSection(sec);
-                    if (sec === 'Christmas' || sec === 'Good Friday Songs' || sec === 'New Year') {
-                      setCategory(sec);
+                    const mapped = SECTION_CATEGORY_MAP[sec];
+                    if (mapped) {
+                      setCategory(mapped.category);
+                      setTags(mapped.tags);
                     }
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
@@ -686,6 +699,7 @@ export default function SongUploadForm({
                   <option value="PUBLISHED:Paamalai">Paamalai (Published)</option>
                   <option value="PUBLISHED:Keerthani">Keerthani (Published)</option>
                   <option value="PUBLISHED:Christmas">Christmas (Published)</option>
+                  <option value="PUBLISHED:Worship">Worship (Published)</option>
                   <option value="PUBLISHED:Good Friday Songs">Good Friday Songs (Published)</option>
                   <option value="PUBLISHED:New Year">New Year (Published)</option>
                   <option value="PUBLISHED:Promotion">Promotion (Published)</option>
