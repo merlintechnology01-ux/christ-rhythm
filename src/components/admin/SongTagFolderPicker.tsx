@@ -34,9 +34,11 @@ export default function SongTagFolderPicker({
     };
     sync();
     window.addEventListener('storage', sync);
+    window.addEventListener('focus', sync);
     window.addEventListener('cr-master-tags-updated', sync);
     return () => {
       window.removeEventListener('storage', sync);
+      window.removeEventListener('focus', sync);
       window.removeEventListener('cr-master-tags-updated', sync);
     };
   }, [categoryNames]);

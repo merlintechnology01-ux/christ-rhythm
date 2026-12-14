@@ -127,27 +127,9 @@ export function loadMasterTags(extraCategoryNames: string[] = []): MasterTagItem
     const raw = window.localStorage.getItem(MASTER_TAGS_STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        // Ensure newly added DB categories are still included once
-        const items = parsed as MasterTagItem[];
-        const existingCat = new Set(
-          items
-            .filter((t) => t.folder === 'categories')
-            .map((t) => t.label.toLowerCase())
-        );
-        const merged = [...items];
-        for (const name of extraCategoryNames) {
-          const clean = name.trim();
-          if (clean && !existingCat.has(clean.toLowerCase())) {
-            merged.push({
-              id: `cat-db-${clean.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-              label: clean,
-              folder: 'categories',
-              status: 'PUBLISHED',
-            });
-          }
-        }
-        return merged;
+      if (Array.isArray(parsed)) {
+        // Strictly respect the exact list & PUBLISHED/HIDDEN state saved in Tag Folders
+        return parsed as MasterTagItem[];
       }
     }
   } catch {}

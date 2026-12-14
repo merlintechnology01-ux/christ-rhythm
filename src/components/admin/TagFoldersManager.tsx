@@ -96,6 +96,18 @@ export default function TagFoldersManager({
     persist(next, 'Tag updated');
   };
 
+  const handleSetFolderStatus = (nextStatus: 'PUBLISHED' | 'HIDDEN') => {
+    const next = items.map((it) =>
+      it.folder === openFolder ? { ...it, status: nextStatus } : it
+    );
+    persist(
+      next,
+      nextStatus === 'HIDDEN'
+        ? `Hidden all tags in ${openFolder}`
+        : `Published all tags in ${openFolder}`
+    );
+  };
+
   const handleToggle = (id: string) => {
     const next = items.map((it) =>
       it.id === id
@@ -212,6 +224,22 @@ export default function TagFoldersManager({
             + Add Tag
           </button>
         </form>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => handleSetFolderStatus('PUBLISHED')}
+              className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+            >
+              Publish All in Folder
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSetFolderStatus('HIDDEN')}
+              className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-800 hover:bg-amber-100"
+            >
+              Hide All in Folder
+            </button>
+          </div>
 
         <input
           type="text"
