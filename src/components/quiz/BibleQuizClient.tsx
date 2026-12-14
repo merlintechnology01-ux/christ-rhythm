@@ -81,16 +81,8 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
 
   useEffect(() => {
     try {
-      const params = new URLSearchParams(window.location.search);
-      const urlLang = params.get('lang') || params.get('language');
       const savedLang = localStorage.getItem('christ_kids_lang');
-      if (urlLang && LANGS.some((l) => l.key.toLowerCase() === urlLang.toLowerCase())) {
-        const matched = LANGS.find((l) => l.key.toLowerCase() === urlLang.toLowerCase())!;
-        setLanguage(matched.key);
-        localStorage.setItem('christ_kids_lang', matched.key);
-      } else if (savedLang && LANGS.some((l) => l.key === savedLang)) {
-        setLanguage(savedLang);
-      }
+      if (savedLang && LANGS.some((l) => l.key === savedLang)) setLanguage(savedLang);
       const savedCache = localStorage.getItem('christ_kids_tr_cache');
       if (savedCache) {
         const parsed = JSON.parse(savedCache);
@@ -139,10 +131,7 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
       const langBucket = cacheRef.current[language] || {};
       const missing: string[] = [];
       for (const t of texts) {
-        const cached = langBucket[t];
-        if (t.trim() && (!cached || cached.trim() === t.trim()) && !missing.includes(t)) {
-          missing.push(t);
-        }
+        if (t.trim() && !langBucket[t] && !missing.includes(t)) missing.push(t);
       }
       if (missing.length === 0) return;
 
@@ -157,10 +146,7 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
           const data = await res.json();
           if (Array.isArray(data?.translations)) {
             for (let j = 0; j < chunk.length; j++) {
-              const trVal = data.translations[j];
-              if (trVal && trVal.trim() && trVal.trim() !== chunk[j].trim()) {
-                langBucket[chunk[j]] = trVal;
-              }
+              if (data.translations[j]) langBucket[chunk[j]] = data.translations[j];
             }
           }
         } catch {
@@ -184,10 +170,9 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
       dbItems.filter(
         (i) =>
           i.type === activeTypeCode &&
-          !hidden[`kids_item_${i.id}`] &&
           (language === 'English' || i.language === language || i.language === 'English')
       ),
-    [dbItems, activeTypeCode, hidden, language]
+    [dbItems, activeTypeCode, language]
   );
 
   const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));

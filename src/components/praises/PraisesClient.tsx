@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'] as const;
+const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
 type Lang = (typeof LANGS)[number];
 
 interface PraiseRow {

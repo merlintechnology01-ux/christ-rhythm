@@ -9,11 +9,13 @@ const LANG_CODE: Record<string, string> = {
   Malayalam: 'ml',
   Telugu: 'te',
   Hindi: 'hi',
+  Kannada: 'kn',
 };
 
 const SCRIPT_RE: Record<string, RegExp> = {
   ta: /[\u0B80-\u0BFF]/,
   ml: /[\u0D00-\u0D7F]/,
+  kn: /[\u0C80-\u0CFF]/,
   te: /[\u0C00-\u0C7F]/,
   hi: /[\u0900-\u097F]/,
   en: /[A-Za-z]/,

@@ -1,6 +1,18 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
+type Lang = (typeof LANGS)[number];
+
+const LANG_NATIVE: Record<Lang, string> = {
+  Tamil: 'தமிழ்',
+  English: 'English',
+  Malayalam: 'മലയാളം',
+  Telugu: 'తెలుగు',
+  Hindi: 'हिन्दी',
+  Kannada: 'ಕನ್ನಡ',
+};
 
 interface DbVerse {
   id: number | string;
@@ -26,30 +38,33 @@ const PAGE_SIZE = 20;
 
 const CATEGORIES = [
   { id: 'Popular', label: 'All' },
-  { id: 'Birthday', label: 'Birthday பிறந்தநாள்' },
-  { id: 'Love', label: 'Love அன்பு' },
-  { id: 'Comfort', label: 'Comfort ஆறுதல்' },
-  { id: 'Strength', label: 'Strength பெலன்' },
-  { id: 'Blessing', label: 'Blessing ஆசீர்வாதம்' },
-  { id: 'Wedding', label: 'Wedding திருமணம்' },
-  { id: 'Peace', label: 'Peace சமாதானம்' },
+  { id: 'Birthday', label: 'Birthday' },
+  { id: 'Love', label: 'Love' },
+  { id: 'Comfort', label: 'Comfort' },
+  { id: 'Strength', label: 'Strength' },
+  { id: 'Blessing', label: 'Blessing' },
+  { id: 'Wedding', label: 'Wedding' },
+  { id: 'Peace', label: 'Peace' },
 ];
 
 const BUILTIN_VERSES = [
   {
     category: 'Popular',
     reference: 'மத்தேயு 7:11 | Matthew 7:11',
-    verse: 'ஆகையால், பொல்லாதவர்களாகிய நீங்கள் உங்கள் பிள்ளைகளுக்கு நல்ல ஈவுகளைக் கொடுக்க அறிந்திருக்கும்போது, பரலோகத்திலிருக்கிற உங்கள் பிதா தம்மிடத்தில் வேண்டிக்கொள்ளுகிறவர்களுக்கு நன்மையானவைகளைக் கொடுப்பது அதிக நிச்சயம் அல்லவா?\n\nIf you, then, though you are evil, know how to give good gifts to your children, how much more will your Father in heaven give good gifts to those who ask him!',
+    verse:
+      'ஆகையால், பொல்லாதவர்களாகிய நீங்கள் உங்கள் பிள்ளைகளுக்கு நல்ல ஈவுகளைக் கொடுக்க அறிந்திருக்கும்போது, பரலோகத்திலிருக்கிற உங்கள் பிதா தம்மிடத்தில் வேண்டிக்கொள்ளுகிறவர்களுக்கு நன்மையானவைகளைக் கொடுப்பது அதிக நிச்சயம் அல்லவா?\n\nIf you, then, though you are evil, know how to give good gifts to your children, how much more will your Father in heaven give good gifts to those who ask him!',
   },
   {
     category: 'Comfort',
-    reference: 'சங்கீதம் 23:1',
-    verse: 'கர்த்தர் என் மேய்ப்பராயிருக்கிறார்; நான் தாழ்ச்சியடையேன்.',
+    reference: 'சங்கீதம் 23:1 | Psalm 23:1',
+    verse:
+      'கர்த்தர் என் மேய்ப்பராயிருக்கிறார்; நான் தாழ்ச்சியடையேன்.\n\nThe Lord is my shepherd, I lack nothing.',
   },
   {
     category: 'Strength',
-    reference: 'பிலிப்பியர் 4:13',
-    verse: 'என்னைப் பெலப்படுத்துகிற கிறிஸ்துவினாலே எல்லாவற்றையுஞ்செய்ய எனக்குப் பெலனுண்டு.',
+    reference: 'பிலிப்பியர் 4:13 | Philippians 4:13',
+    verse:
+      'என்னைப் பெலப்படுத்துகிற கிறிஸ்துவினாலே எல்லாவற்றையுஞ்செய்ய எனக்குப் பெலனுண்டு.\n\nI can do all this through him who gives me strength.',
   },
 ];
 
@@ -77,11 +92,31 @@ function splitBilingual(text: string): string[] {
     .filter(Boolean);
 }
 
+function pickPartForLang(text: string, ref: string, lang: Lang): { verse: string; ref: string; isNative: boolean } {
+  const parts = splitBilingual(text);
+  const refParts = (ref || '').split('|').map((s) => s.trim()).filter(Boolean);
+
+  if (lang === 'Tamil' && parts.length >= 1) {
+    return { verse: parts[0], ref: refParts[0] || ref, isNative: true };
+  }
+  if (lang === 'English' && parts.length >= 2) {
+    return { verse: parts.slice(1).join(' '), ref: refParts[1] || refParts[0] || ref, isNative: true };
+  }
+  // Base source text for live translation to Malayalam / Telugu / Hindi / Kannada (use English if present for crisp accuracy!)
+  const sourceVerse = parts.length >= 2 ? parts.slice(1).join(' ') : parts[0] || text;
+  const sourceRef = refParts.length >= 2 ? refParts[1] : refParts[0] || ref;
+  return { verse: sourceVerse, ref: sourceRef, isNative: false };
+}
+
 export default function DailyMannaClient({ initialVerses }: { initialVerses: DbVerse[] }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fallbackFirst = initialVerses[0] || BUILTIN_VERSES[0];
 
   const [tab, setTab] = useState<'verses' | 'makeover'>('verses');
+  const [language, setLanguage] = useState<Lang>('Tamil');
+  const [translating, setTranslating] = useState(false);
+  const [trMap, setTrMap] = useState<Record<string, string>>({});
+
   const [dayMode, setDayMode] = useState(false);
   const [calendarVerses, setCalendarVerses] = useState<DbVerse[]>([]);
   const [selectedCat, setSelectedCat] = useState('Popular');
@@ -100,7 +135,6 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
   const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
 
   useEffect(() => {
-    // Open Makeover tab directly if linked with ?tab=makeover
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('tab') === 'makeover') setTab('makeover');
@@ -205,6 +239,78 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
     setPage(1);
   }, [selectedCat, searchQuery]);
 
+  const translateTexts = useCallback(
+    async (pairs: { key: string; text: string }[], targetLang: Lang) => {
+      const missing = pairs.filter((p) => p.text.trim() && !trMap[`${targetLang}::${p.key}`]);
+      if (missing.length === 0) return;
+      setTranslating(true);
+      try {
+        const res = await fetch('/api/praises/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            targetLang,
+            items: missing.map((m) => ({ id: m.key, text: m.text })),
+          }),
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const results = data.translations || data.items || {};
+        setTrMap((prev) => {
+          const next = { ...prev };
+          missing.forEach((m) => {
+            const val = Array.isArray(results)
+              ? results.find((r: any) => String(r.id) === m.key)?.text
+              : results[m.key];
+            if (typeof val === 'string' && val.trim()) {
+              next[`${targetLang}::${m.key}`] = val.trim();
+            }
+          });
+          return next;
+        });
+      } catch {
+        // Silent fallback to source text
+      } finally {
+        setTranslating(false);
+      }
+    },
+    [trMap]
+  );
+
+  // Auto-translate Today's Manna + visible page when language changes
+  useEffect(() => {
+    if (language === 'Tamil' || language === 'English') return;
+    const pairs: { key: string; text: string }[] = [];
+
+    const todayPick = pickPartForLang(verseText, verseRef, language);
+    pairs.push({ key: `today-v-${verseRef}`, text: todayPick.verse });
+    pairs.push({ key: `today-r-${verseRef}`, text: todayPick.ref });
+
+    pagedVerses.forEach((v) => {
+      const pick = pickPartForLang(v.verse, v.reference, language);
+      pairs.push({ key: `v-${v.id}`, text: pick.verse });
+      pairs.push({ key: `r-${v.id}`, text: pick.ref });
+    });
+
+    translateTexts(pairs, language);
+  }, [language, verseText, verseRef, pagedVerses, translateTexts]);
+
+  const getDisplayVerse = (v: { id?: number | string; verse: string; reference: string }, isToday = false) => {
+    const pick = pickPartForLang(v.verse, v.reference, language);
+    if (language === 'Tamil' || language === 'English') {
+      return { verse: pick.verse, ref: pick.ref };
+    }
+    const vKey = isToday ? `${language}::today-v-${v.reference}` : `${language}::v-${v.id}`;
+    const rKey = isToday ? `${language}::today-r-${v.reference}` : `${language}::r-${v.id}`;
+    return {
+      verse: trMap[vKey] || pick.verse,
+      ref: trMap[rKey] || pick.ref,
+    };
+  };
+
+  const todayDisplay = getDisplayVerse({ verse: verseText, reference: verseRef }, true);
+
+  // Canvas Makeover Drawing in the chosen language
   useEffect(() => {
     if (tab !== 'makeover') return;
     const canvas = canvasRef.current;
@@ -227,12 +333,13 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
     ctx.strokeRect(48, 48, width - 96, height - 96);
 
     ctx.fillStyle = theme.text;
-    ctx.font = `700 ${fontSize}px system-ui, "Noto Sans Tamil", sans-serif`;
+    ctx.font = `700 ${fontSize}px system-ui, "Noto Sans Tamil", "Noto Sans Malayalam", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
     const maxWidth = width - 170;
-    const paragraphs = splitBilingual(verseText);
+    const drawVerse = language === 'Tamil' || language === 'English' ? todayDisplay.verse : todayDisplay.verse;
+    const paragraphs = splitBilingual(drawVerse);
     const lines: string[] = [];
 
     paragraphs.forEach((para, pIdx) => {
@@ -259,14 +366,14 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
 
     ctx.fillStyle = theme.accent;
     ctx.font = `800 30px system-ui, "Noto Sans Tamil", sans-serif`;
-    ctx.fillText(`— ${verseRef}`, width / 2, startY + lines.length * lh + 34);
+    ctx.fillText(`— ${todayDisplay.ref}`, width / 2, startY + lines.length * lh + 34);
 
     if (showWatermark) {
       ctx.fillStyle = theme.text + 'AA';
       ctx.font = '600 24px system-ui, sans-serif';
-      ctx.fillText('✝ Christ Rhythm · Daily Manna', width / 2, height - 90);
+      ctx.fillText(`✝ Christ Rhythm · Daily Manna (${language})`, width / 2, height - 90);
     }
-  }, [tab, verseText, verseRef, theme, ratio, fontSize, showWatermark]);
+  }, [tab, todayDisplay.verse, todayDisplay.ref, language, theme, ratio, fontSize, showWatermark]);
 
   const openInMakeover = (text: string, ref: string) => {
     setVerseText(text);
@@ -291,12 +398,11 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
     const canvas = canvasRef.current;
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = `daily-manna-${verseRef.replace(/[^a-zA-Z0-9]+/g, '-')}.png`;
+    link.download = `daily-manna-${language.toLowerCase()}-${verseRef.replace(/[^a-zA-Z0-9]+/g, '-')}.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
   };
 
-  const todayParts = splitBilingual(verseText);
   const pageBg = dayMode ? 'bg-[#f8f9fb] text-[#111827]' : 'bg-[#0f1115] text-white';
   const cardBg = dayMode ? 'bg-white border-slate-200 shadow-sm' : 'bg-[#14161c] border-slate-800';
   const inputBg = dayMode
@@ -306,7 +412,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
 
   return (
     <div className={`min-h-screen py-8 px-4 sm:px-6 lg:px-8 transition-colors ${pageBg}`}>
-      <div className="max-w-5xl mx-auto space-y-6">
+      <div className="max-w-5xl mx-auto space-y-5">
         {/* Header + Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -342,12 +448,45 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
           </div>
         </div>
 
+        {/* 6-Language Switcher Bar (Tamil · English · Malayalam · Telugu · Hindi · Kannada) */}
+        <div className="flex flex-wrap items-center gap-2">
+          {LANGS.map((l) => {
+            const active = language === l;
+            return (
+              <button
+                key={l}
+                type="button"
+                onClick={() => setLanguage(l)}
+                style={
+                  active
+                    ? { backgroundColor: '#f5ad42', color: '#07131c', borderColor: '#f5ad42' }
+                    : undefined
+                }
+                className={`rounded-full px-4 py-1.5 text-xs font-extrabold border transition ${
+                  active
+                    ? 'shadow-sm'
+                    : dayMode
+                    ? 'bg-white border-slate-300 text-slate-800 hover:border-[#3b2a82]'
+                    : 'bg-[#14161c] border-slate-700 text-slate-200 hover:border-[#f5ad42]'
+                }`}
+              >
+                {LANG_NATIVE[l]} {l !== 'English' ? `(${l})` : ''}
+              </button>
+            );
+          })}
+          {translating && (
+            <span className="text-xs font-semibold text-[#f5ad42] ml-1">
+              Translating to {language}...
+            </span>
+          )}
+        </div>
+
         {/* Today's Verse Card */}
         <div className={`rounded-2xl border p-6 sm:p-8 space-y-4 ${cardBg}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className={`text-xs font-bold tracking-wider uppercase ${subText}`}>
               TODAY&apos;S MANNA ·{' '}
-              <span className="text-[#f5ad42] whitespace-nowrap">{verseRef}</span>
+              <span className="text-[#f5ad42] whitespace-nowrap">{todayDisplay.ref}</span>
             </p>
             {todayDate && (
               <span className={`text-xs font-semibold whitespace-nowrap ${subText}`}>
@@ -355,22 +494,13 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
               </span>
             )}
           </div>
-          {todayParts.length > 1 ? (
-            <div className="space-y-2.5">
-              <p className="text-lg sm:text-2xl font-extrabold leading-relaxed">{todayParts[0]}</p>
-              <p className={`text-sm sm:text-base font-medium leading-relaxed ${subText}`}>
-                “{todayParts.slice(1).join(' ')}”
-              </p>
-            </div>
-          ) : (
-            <p className="text-lg sm:text-2xl font-extrabold leading-relaxed">{verseText}</p>
-          )}
+          <p className="text-lg sm:text-2xl font-extrabold leading-relaxed">{todayDisplay.verse}</p>
           <button
             type="button"
             onClick={() => setTab('makeover')}
             className="inline-flex items-center gap-2 rounded-xl bg-[#3b2a82] hover:bg-[#4c37a3] px-5 py-2.5 text-sm font-bold text-white transition"
           >
-            🖼️ Open in Daily Manna Makeover
+            🖼️ Open in Daily Manna Makeover ({language})
           </button>
         </div>
 
@@ -386,7 +516,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search Tamil, English, or date..."
+                placeholder="Search verse, reference, or date..."
                 className={`w-full sm:w-72 rounded-xl border px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#3b2a82] ${inputBg}`}
               />
             </div>
@@ -414,7 +544,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {pagedVerses.map((v) => {
-                const parts = splitBilingual(v.verse);
+                const disp = getDisplayVerse(v, false);
                 return (
                   <div
                     key={String(v.id)}
@@ -422,24 +552,14 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#f5ad42]">{v.reference}</span>
+                        <span className="text-xs font-bold text-[#f5ad42]">{disp.ref}</span>
                         {v.verseDate && (
                           <span className={`text-[11px] font-semibold whitespace-nowrap ${subText}`}>
                             {v.verseDate}
                           </span>
                         )}
                       </div>
-                      {parts.length > 1 ? (
-                        <div className="space-y-1.5">
-                          <p className="text-sm font-semibold leading-relaxed">{parts[0]}</p>
-                          <p className={`text-xs leading-relaxed ${subText}`}>
-                            “{parts.slice(1).join(' ')}”
-                          </p>
-                        </div>
-                      ) : (
-                        <p className="text-sm font-semibold leading-relaxed">{v.verse}</p>
-                      )}
-                      {v.devotional && <p className={`text-xs leading-relaxed ${subText}`}>{v.devotional}</p>}
+                      <p className="text-sm font-semibold leading-relaxed">{disp.verse}</p>
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-1">
@@ -512,7 +632,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
                   onClick={handleDownload}
                   className="w-full max-w-[380px] rounded-xl bg-[#f5ad42] hover:bg-amber-400 text-[#0f1115] font-extrabold text-sm py-3 transition"
                 >
-                  ⬇ Download PNG Image
+                  ⬇ Download PNG Image ({language})
                 </button>
               </div>
 
@@ -520,7 +640,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
                 <div>
                   <label className={`text-xs font-bold uppercase ${subText}`}>Verse Text</label>
                   <textarea
-                    value={verseText}
+                    value={todayDisplay.verse}
                     onChange={(e) => setVerseText(e.target.value)}
                     rows={5}
                     className={`mt-1 w-full rounded-xl border p-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#3b2a82] ${inputBg}`}
@@ -530,7 +650,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
                   <label className={`text-xs font-bold uppercase ${subText}`}>Reference</label>
                   <input
                     type="text"
-                    value={verseRef}
+                    value={todayDisplay.ref}
                     onChange={(e) => setVerseRef(e.target.value)}
                     className={`mt-1 w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3b2a82] ${inputBg}`}
                   />

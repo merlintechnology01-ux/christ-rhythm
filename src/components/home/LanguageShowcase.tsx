@@ -34,13 +34,19 @@ const LANGS = [
     href: '/songs?language=Malayalam',
     bg: 'linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%)',
   },
+  {
+    name: 'Kannada',
+    native: 'ಕನ್ನಡ',
+    href: '/songs?language=Kannada',
+    bg: 'linear-gradient(135deg, #0891b2 0%, #0369a1 100%)',
+  },
 ];
 
 export default function LanguageShowcase() {
   return (
     <section className="w-full bg-[#0d1017] py-7 px-4 sm:px-6 lg:px-8 border-b border-slate-800/70">
       <div className="max-w-6xl mx-auto">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {LANGS.map((l) => (
             <Link
               key={l.name}

@@ -262,6 +262,7 @@ export default function BibleAudioBar() {
           Malayalam: 'ml-IN',
           Telugu: 'te-IN',
           Hindi: 'hi-IN',
+  Kannada: 'kn-IN',
           English: 'en-US',
         };
         u.lang = codeMap[activeLang];

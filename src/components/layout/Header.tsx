@@ -8,8 +8,8 @@ import BibleAudioBar from '@/components/bible/BibleAudioBar';
 import BibleHeroShortcuts from '@/components/bible/BibleHeroShortcuts';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 
-const LANGUAGES = ['Tamil', 'English', 'Hindi', 'Telugu', 'Malayalam'];
-const BIBLE_LANGUAGES = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'];
+const LANGUAGES = ['Tamil', 'English', 'Hindi', 'Telugu', 'Malayalam', 'Kannada'];
+const BIBLE_LANGUAGES = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'];
 const KIDS_MENU = [
   { label: '📖 Bible Stories', href: '/kids?tab=stories' },
   { label: '🎵 Kids Songs', href: '/kids?tab=songs' },

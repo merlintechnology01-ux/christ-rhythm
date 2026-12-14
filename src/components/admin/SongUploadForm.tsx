@@ -16,6 +16,7 @@ const LANG_GROUPS: { group: string; options: string[] }[] = [
   { group: 'Malayalam', options: ['Malayalam', 'Manglish', 'Malayalam + Manglish', 'Malayalam + English', 'English'] },
   { group: 'Hindi', options: ['Hindi', 'Hindish', 'Hindi + Hindish', 'Hindi + English', 'English'] },
   { group: 'Telugu', options: ['Telugu', 'Telugish', 'Telugu + Telugish', 'Telugu + English', 'English'] },
+  { group: 'Kannada', options: ['Kannada', 'Kanglish', 'Kannada + Kanglish', 'Kannada + English', 'English'] },
 ];
 
 export default function SongUploadForm({

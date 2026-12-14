@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DevotionEntry } from '@/lib/dailyDevotionData';
 
-const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'] as const;
+const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
 type Lang = (typeof LANGS)[number];
 
 type SectionTab = 'devotion' | 'poem' | 'story' | 'commentary';
