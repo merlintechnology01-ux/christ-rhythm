@@ -35,7 +35,7 @@ function getFirstLines(text: string, maxLines = 4): string {
     .join('\n');
 }
 
-function SongSectionBox({
+function SongColumn({
   title,
   songs,
   viewAllHref,
@@ -46,15 +46,13 @@ function SongSectionBox({
   viewAllHref: string;
   offset?: number;
 }) {
-  if (!songs || songs.length === 0) return null;
-
   return (
-    <div className="pt-8 border-t border-slate-200/70 space-y-4">
+    <div className="flex flex-col space-y-4">
       <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
         {title}
       </h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div className="space-y-3 flex-1">
         {songs.map((song, idx) => {
           const thumb = THUMB_STYLES[(idx + offset) % THUMB_STYLES.length];
           const thumbLines = getFirstLines(song.tamilTitle || song.lyrics || song.title, 4);
@@ -63,11 +61,11 @@ function SongSectionBox({
             <Link
               key={`${title}-${song.id}`}
               href={`/song/${song.slug}`}
-              className="group flex items-center gap-4 rounded-2xl bg-[#161b22] border border-slate-800 hover:border-[#f5ad42] p-3.5 shadow-sm transition"
+              className="group flex items-center gap-4 rounded-2xl bg-[#161b22] border border-slate-800 hover:border-[#f5ad42] p-3 shadow-sm transition"
             >
               <div
                 data-keep-dark="true"
-                className="w-24 h-24 rounded-xl shrink-0 p-2 flex items-center justify-center text-center shadow-md overflow-hidden"
+                className="w-20 h-20 rounded-xl shrink-0 p-2 flex items-center justify-center text-center shadow-md overflow-hidden"
                 style={{
                   background: thumb.bg,
                   border: `1px solid ${thumb.border}`,
@@ -75,7 +73,7 @@ function SongSectionBox({
                 }}
               >
                 <p
-                  className="text-[10px] font-extrabold leading-snug whitespace-pre-line line-clamp-5"
+                  className="text-[10px] font-extrabold leading-snug whitespace-pre-line line-clamp-4"
                   style={{ color: thumb.text }}
                 >
                   {thumbLines}
@@ -100,7 +98,7 @@ function SongSectionBox({
         })}
       </div>
 
-      {/* View All at bottom-right corner */}
+      {/* View All at bottom of each column */}
       <div className="flex justify-end pt-1">
         <Link
           href={viewAllHref}
@@ -113,27 +111,25 @@ function SongSectionBox({
   );
 }
 
-export default function HomePopularTrendingRows() {
-  const [allSongs, setAllSongs] = useState<SongItem[]>([]);
+export default function HomePopularTrendingRows({ fallbackSongs = [] }: { fallbackSongs?: SongItem[] }) {
+  const [allSongs, setAllSongs] = useState<SongItem[]>(fallbackSongs);
 
   useEffect(() => {
     fetch('/api/songs', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : []))
       .then((data) => {
         const list = Array.isArray(data) ? data : Array.isArray(data?.songs) ? data.songs : [];
-        setAllSongs(list);
+        if (list.length > 0) setAllSongs(list);
       })
       .catch(() => {});
   }, []);
 
   if (allSongs.length === 0) return null;
 
-  // Popular Songs: sorted by views (descending)
   const popularSongs = [...allSongs]
     .sort((a, b) => Number(b.views || 0) - Number(a.views || 0))
     .slice(0, 6);
 
-  // Trending Songs: recently viewed / tagged Trending, else latest distinct songs
   const trendingTagged = allSongs.filter((s) =>
     (s.section || '').toLowerCase().includes('trending')
   );
@@ -150,19 +146,24 @@ export default function HomePopularTrendingRows() {
           .slice(0, 6);
 
   return (
-    <div className="space-y-8">
-      <SongSectionBox
-        title="Popular Songs"
-        songs={popularSongs}
-        viewAllHref="/songs"
-        offset={2}
-      />
-      <SongSectionBox
-        title="Trending Songs"
-        songs={trendingSongs}
-        viewAllHref="/songs?section=Trending"
-        offset={4}
-      />
+    <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-slate-300/70 gap-8 md:gap-0">
+      <div className="md:pr-8">
+        <SongColumn
+          title="Popular Songs"
+          songs={popularSongs}
+          viewAllHref="/songs"
+          offset={0}
+        />
+      </div>
+
+      <div className="border-t border-slate-300/70 pt-8 md:border-t-0 md:pt-0 md:pl-8">
+        <SongColumn
+          title="Trending Songs"
+          songs={trendingSongs}
+          viewAllHref="/songs?section=Trending"
+          offset={3}
+        />
+      </div>
     </div>
   );
 }
