@@ -199,6 +199,29 @@ export default function HomeHeroDark({ verse, reference }: { verse?: string; ref
                   “{liveVerse}”
                 </p>
               )}
+              <div className="flex flex-wrap items-center gap-1.5 pt-2">
+                {[
+                  { label: 'தமிழ்', lang: 'Tamil' },
+                  { label: 'English', lang: 'English' },
+                  { label: 'മലയാളം', lang: 'Malayalam' },
+                  { label: 'తెలుగు', lang: 'Telugu' },
+                  { label: 'हिन्दी', lang: 'Hindi' },
+                  { label: 'ಕನ್ನಡ', lang: 'Kannada' },
+                ].map((lp) => (
+                  <Link
+                    key={lp.lang}
+                    href={`/daily-manna?lang=${lp.lang}`}
+                    className="rounded-full px-2.5 py-0.5 text-[10px] font-bold transition hover:opacity-90"
+                    style={{
+                      backgroundColor: 'rgba(255,255,255,0.08)',
+                      border: '1px solid rgba(94,234,212,0.28)',
+                      color: '#cbd5e1',
+                    }}
+                  >
+                    {lp.label}
+                  </Link>
+                ))}
+              </div>
             </div>
 
             <Link

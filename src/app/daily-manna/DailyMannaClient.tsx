@@ -138,6 +138,11 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
     try {
       const params = new URLSearchParams(window.location.search);
       if (params.get('tab') === 'makeover') setTab('makeover');
+      const urlLang = params.get('lang');
+      if (urlLang) {
+        const matched = LANGS.find((l) => l.toLowerCase() === urlLang.toLowerCase());
+        if (matched) setLanguage(matched);
+      }
     } catch {}
 
     const syncTheme = () => {
@@ -249,19 +254,17 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            targetLang,
-            items: missing.map((m) => ({ id: m.key, text: m.text })),
+            targetLanguage: targetLang,
+            texts: missing.map((m) => m.text),
           }),
         });
         if (!res.ok) return;
         const data = await res.json();
-        const results = data.translations || data.items || {};
+        const results: string[] = Array.isArray(data?.translations) ? data.translations : [];
         setTrMap((prev) => {
           const next = { ...prev };
-          missing.forEach((m) => {
-            const val = Array.isArray(results)
-              ? results.find((r: any) => String(r.id) === m.key)?.text
-              : results[m.key];
+          missing.forEach((m, idx) => {
+            const val = results[idx];
             if (typeof val === 'string' && val.trim()) {
               next[`${targetLang}::${m.key}`] = val.trim();
             }
