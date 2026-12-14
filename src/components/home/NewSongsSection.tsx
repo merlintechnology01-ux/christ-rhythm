@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import LanguageSongRows from '@/components/home/LanguageSongRows';
 
 interface SongItem {
   id: number;
@@ -32,70 +33,74 @@ export default function NewSongsSection({ songs }: { songs: SongItem[] }) {
   if (!songs || songs.length === 0) return null;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-5">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#f5ad42]">
-            Latest Uploads
-          </p>
-          <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
-            New Songs
-          </h2>
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-extrabold uppercase tracking-widest text-[#f5ad42]">
+              Latest Uploads
+            </p>
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+              New Songs
+            </h2>
+          </div>
+          <Link
+            href="/songs"
+            className="text-xs font-bold text-blue-600 hover:underline whitespace-nowrap"
+          >
+            View All →
+          </Link>
         </div>
-        <Link
-          href="/songs"
-          className="text-xs font-bold text-blue-600 hover:underline whitespace-nowrap"
-        >
-          View All →
-        </Link>
-      </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {songs.map((song, idx) => {
-          const thumb = THUMB_STYLES[idx % THUMB_STYLES.length];
-          const thumbLines = getFirstLines(song.tamilTitle || song.lyrics || song.title, 4);
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {songs.map((song, idx) => {
+            const thumb = THUMB_STYLES[idx % THUMB_STYLES.length];
+            const thumbLines = getFirstLines(song.tamilTitle || song.lyrics || song.title, 4);
 
-          return (
-            <Link
-              key={song.id}
-              href={`/song/${song.slug}`}
-              className="group flex items-center gap-4 rounded-2xl bg-[#161b22] border border-slate-800 hover:border-[#f5ad42] p-3.5 shadow-sm transition"
-            >
-              {/* Vivid Song Thumbnail — always bright & sharp in Day & Night mode */}
-              <div
-                data-keep-dark="true"
-                className="w-24 h-24 rounded-xl shrink-0 p-2 flex items-center justify-center text-center shadow-md overflow-hidden"
-                style={{
-                  background: thumb.bg,
-                  border: `1px solid ${thumb.border}`,
-                  color: thumb.text,
-                }}
+            return (
+              <Link
+                key={song.id}
+                href={`/song/${song.slug}`}
+                className="group flex items-center gap-4 rounded-2xl bg-[#161b22] border border-slate-800 hover:border-[#f5ad42] p-3.5 shadow-sm transition"
               >
-                <p
-                  className="text-[10px] font-extrabold leading-snug whitespace-pre-line line-clamp-5"
-                  style={{ color: thumb.text }}
+                <div
+                  data-keep-dark="true"
+                  className="w-24 h-24 rounded-xl shrink-0 p-2 flex items-center justify-center text-center shadow-md overflow-hidden"
+                  style={{
+                    background: thumb.bg,
+                    border: `1px solid ${thumb.border}`,
+                    color: thumb.text,
+                  }}
                 >
-                  {thumbLines}
-                </p>
-              </div>
-
-              <div className="min-w-0 flex-1 space-y-1">
-                <h3 className="text-sm font-extrabold text-white group-hover:text-[#f5ad42] line-clamp-1 transition">
-                  {song.title}
-                </h3>
-                {song.tamilTitle && (
-                  <p className="text-xs font-semibold text-slate-300 line-clamp-1">
-                    {song.tamilTitle}
+                  <p
+                    className="text-[10px] font-extrabold leading-snug whitespace-pre-line line-clamp-5"
+                    style={{ color: thumb.text }}
+                  >
+                    {thumbLines}
                   </p>
-                )}
-                <p className="text-[11px] font-medium text-slate-400 line-clamp-1">
-                  {song.artist?.name || 'Christ Rhythm'}
-                </p>
-              </div>
-            </Link>
-          );
-        })}
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-1">
+                  <h3 className="text-sm font-extrabold text-white group-hover:text-[#f5ad42] line-clamp-1 transition">
+                    {song.title}
+                  </h3>
+                  {song.tamilTitle && (
+                    <p className="text-xs font-semibold text-slate-300 line-clamp-1">
+                      {song.tamilTitle}
+                    </p>
+                  )}
+                  <p className="text-[11px] font-medium text-slate-400 line-clamp-1">
+                    {song.artist?.name || 'Christ Rhythm'}
+                  </p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       </div>
+
+      {/* Blinkit-style 4-song rows per language with "see all" */}
+      <LanguageSongRows />
     </section>
   );
 }
