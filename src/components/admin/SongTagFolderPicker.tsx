@@ -23,8 +23,7 @@ export default function SongTagFolderPicker({
   onSelectArtist: (artistName: string) => void;
   onSelectSection: (sectionName: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [folder, setFolder] = useState<TagFolderKey>('categories');
+  const [folder, setFolder] = useState<'all' | TagFolderKey>('all');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<MasterTagItem[]>([]);
 
@@ -54,7 +53,7 @@ export default function SongTagFolderPicker({
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return items.filter((it) => {
-      if (it.folder !== folder) return false;
+      if (folder !== 'all' && it.folder !== folder) return false;
       if (!q) return true;
       return it.label.toLowerCase().includes(q);
     });
@@ -89,99 +88,83 @@ export default function SongTagFolderPicker({
     <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#06295c]">
-          Quick Tag Folders (Categories · Sections · Artists · A–Z)
+          Quick Tags — Click to Select ({items.length})
         </span>
-        <button
-          type="button"
-          onClick={() => setOpen((v) => !v)}
-          className="text-[11px] font-bold text-blue-600 hover:underline"
-        >
-          {open ? 'Hide Folders ▲' : 'Open Tag Folders ▼'}
-        </button>
       </div>
 
-      {/* Always show compact Worship/Category quick pills */}
-      {!open && (
-        <div className="flex flex-wrap gap-1.5">
-          {items
-            .filter((it) => it.folder === 'categories')
-            .slice(0, 8)
-            .map((it) => {
-              const active = selectedSet.has(it.label.toLowerCase());
-              return (
-                <button
-                  key={it.id}
-                  type="button"
-                  onClick={() => toggleTag(it)}
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold border transition ${
-                    active
-                      ? 'bg-[#06295c] border-[#06295c] text-white'
-                      : 'bg-white border-slate-300 text-slate-700 hover:border-[#06295c]'
-                  }`}
-                >
-                  {active ? '✓ ' : '+ '}
-                  {it.label}
-                </button>
-              );
-            })}
-        </div>
-      )}
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            setFolder('all');
+            setSearch('');
+          }}
+          className={`rounded-lg px-3 py-1 text-[11px] font-bold border transition ${
+            folder === 'all'
+              ? 'bg-[#06295c] border-[#06295c] text-white'
+              : 'bg-white border-slate-300 text-slate-700'
+          }`}
+        >
+          All ({items.length})
+        </button>
+        {TAG_FOLDERS.map((f) => {
+          const active = folder === f.key;
+          return (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => {
+                setFolder(f.key);
+                setSearch('');
+              }}
+              className={`rounded-lg px-3 py-1 text-[11px] font-bold border transition ${
+                active
+                  ? 'bg-[#06295c] border-[#06295c] text-white'
+                  : 'bg-white border-slate-300 text-slate-700'
+              }`}
+            >
+              {f.title}
+            </button>
+          );
+        })}
+      </div>
 
-      {open && (
-        <div className="space-y-2.5">
-          <div className="flex flex-wrap gap-1.5">
-            {TAG_FOLDERS.map((f) => {
-              const active = folder === f.key;
-              return (
-                <button
-                  key={f.key}
-                  type="button"
-                  onClick={() => {
-                    setFolder(f.key);
-                    setSearch('');
-                  }}
-                  className={`rounded-lg px-3 py-1 text-[11px] font-bold border transition ${
-                    active
-                      ? 'bg-[#06295c] border-[#06295c] text-white'
-                      : 'bg-white border-slate-300 text-slate-700'
-                  }`}
-                >
-                  📁 {f.title}
-                </button>
-              );
-            })}
-          </div>
+      <input
+        type="text"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder={
+          folder === 'all'
+            ? 'Search all tags (Category, Season, Artist, A–Z)...'
+            : `Search ${folder} tags...`
+        }
+        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
+      />
 
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={`Search ${folder} tags...`}
-            className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900"
-          />
-
-          <div className="max-h-48 overflow-y-auto flex flex-wrap gap-1.5 p-1">
-            {visible.map((it) => {
-              const active = selectedSet.has(it.label.toLowerCase());
-              return (
-                <button
-                  key={it.id}
-                  type="button"
-                  onClick={() => toggleTag(it)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold border transition ${
-                    active
-                      ? 'bg-emerald-600 border-emerald-600 text-white'
-                      : 'bg-white border-slate-300 text-slate-700 hover:border-[#06295c]'
-                  }`}
-                >
-                  {active ? '✓ ' : '+ '}
-                  {it.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <div className="max-h-72 overflow-y-auto flex flex-wrap gap-1.5 p-2 rounded-lg border border-slate-200 bg-white">
+        {visible.length === 0 ? (
+          <span className="text-xs text-slate-400">No matching tags.</span>
+        ) : (
+          visible.map((it) => {
+            const active = selectedSet.has(it.label.toLowerCase());
+            return (
+              <button
+                key={it.id}
+                type="button"
+                onClick={() => toggleTag(it)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-bold border transition ${
+                  active
+                    ? 'bg-emerald-600 border-emerald-600 text-white'
+                    : 'bg-slate-50 border-slate-300 text-slate-700 hover:border-[#06295c]'
+                }`}
+              >
+                {active ? '✓ ' : '+ '}
+                {it.label}
+              </button>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }
