@@ -26,8 +26,6 @@ const GRADIENTS = [
   'linear-gradient(135deg,#047857,#064e3b)',
 ];
 
-const STORAGE_KEY = 'cr_quotes_marquee_enabled';
-
 function buildSongHref(q: QuoteItem): string {
   if (q.href && q.href.trim()) return q.href.trim();
   const firstLine = q.text.split(/\r?\n|—/)[0]?.trim() || q.text.trim();
@@ -37,17 +35,7 @@ function buildSongHref(q: QuoteItem): string {
 
 export default function QuoteMarquee() {
   const [quotes, setQuotes] = useState<QuoteItem[]>(DEFAULT_QUOTES);
-  const [enabled, setEnabled] = useState(true);
-  const [ready, setReady] = useState(false);
-
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === '0') setEnabled(false);
-    } catch {
-      // keep enabled
-    }
-    setReady(true);
 
     fetch('/api/quotes', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
@@ -70,31 +58,6 @@ export default function QuoteMarquee() {
       })
       .catch(() => {});
   }, []);
-
-  const toggleEnabled = (next: boolean) => {
-    setEnabled(next);
-    try {
-      localStorage.setItem(STORAGE_KEY, next ? '1' : '0');
-    } catch {
-      // ignore
-    }
-  };
-
-  if (!ready) return null;
-
-  if (!enabled) {
-    return (
-      <div className="pt-3 flex justify-end">
-        <button
-          type="button"
-          onClick={() => toggleEnabled(true)}
-          className="text-xs font-bold text-[#f5ad42] hover:underline"
-        >
-          Show Worship Quote Cards
-        </button>
-      </div>
-    );
-  }
 
   const loopQuotes = [...quotes, ...quotes];
 
@@ -131,14 +94,7 @@ export default function QuoteMarquee() {
             Tap any card to open its lyrics
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => toggleEnabled(false)}
-          title="Hide scrolling quotes"
-          className="text-xs font-semibold text-slate-400 hover:text-rose-400 transition"
-        >
-          Hide ✕
-        </button>
+
       </div>
 
       <div className="cr-marquee-cards-wrap overflow-hidden py-1">
