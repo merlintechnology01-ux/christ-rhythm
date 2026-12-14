@@ -18,6 +18,7 @@ type StoredArtist = {
 };
 
 const STORAGE_KEY = 'cr_top_artists_v2';
+const MAX_VISIBLE = 18; // 6 per row x 3 rows
 
 const DEFAULT_GRADIENTS = [
   'linear-gradient(135deg,#7c3aed,#4c1d95)',
@@ -41,11 +42,11 @@ export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
         }
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) {
-          // STRICTLY show ONLY artists selected as Featured & PUBLISHED in Admin -> Artists
+          // Show ONLY artists selected as Featured & PUBLISHED in Admin -> Artists
           const onlySelected = (parsed as StoredArtist[]).filter(
             (a) => a && a.name && a.featured === true && a.status === 'PUBLISHED'
           );
-          setSelected(onlySelected);
+          setSelected(onlySelected.slice(0, MAX_VISIBLE));
         } else {
           setSelected([]);
         }
@@ -66,9 +67,9 @@ export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
   if (selected.length === 0) return null;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-4">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900">
+        <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
           Top Artists
         </h2>
         <Link
@@ -79,7 +80,8 @@ export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
         </Link>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {/* Compact 6 columns x 3 rows grid */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
         {selected.map((artist, idx) => {
           const slug =
             artist.slug ||
@@ -89,7 +91,7 @@ export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
             <Link
               key={artist.id || slug}
               href={`/songs?q=${encodeURIComponent(artist.name)}`}
-              className="flex items-center gap-3 rounded-2xl bg-white border border-slate-200 hover:border-[#f5ad42] px-3.5 py-2.5 shadow-sm transition"
+              className="flex flex-col items-center text-center gap-1.5 rounded-2xl bg-white border border-slate-200 hover:border-[#f5ad42] px-2.5 py-3 shadow-sm transition group"
             >
               <ArtistEmblem
                 gradient={grad}
@@ -99,12 +101,12 @@ export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
                 size="md"
                 shape="circle"
               />
-              <div className="min-w-0 flex-1">
-                <div className="text-sm font-extrabold text-slate-900 line-clamp-1">
+              <div className="min-w-0 w-full">
+                <div className="text-xs font-extrabold text-slate-900 group-hover:text-[#b45309] line-clamp-1 leading-tight">
                   {artist.name}
                 </div>
                 {artist.tamilName && (
-                  <div className="text-xs text-slate-500 line-clamp-1">
+                  <div className="text-[10px] text-slate-500 line-clamp-1 mt-0.5">
                     {artist.tamilName}
                   </div>
                 )}

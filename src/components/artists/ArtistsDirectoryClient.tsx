@@ -31,13 +31,13 @@ type StoredArtist = {
 };
 
 const STORAGE_KEY = 'cr_top_artists_v2';
+const MAX_FEATURED = 18; // 6 per row x 3 rows
 
 export default function ArtistsDirectoryClient({
   artists,
 }: {
   artists: PublicArtistRow[];
 }) {
-  const [query, setQuery] = useState('');
   const [synced, setSynced] = useState<StoredArtist[] | null>(null);
 
   useEffect(() => {
@@ -88,44 +88,34 @@ export default function ArtistsDirectoryClient({
   }, [synced, artists, dbCountMap]);
 
   const featuredList = useMemo(
-    () => visibleAll.filter((it) => it.featured),
+    () => visibleAll.filter((it) => it.featured).slice(0, MAX_FEATURED),
     [visibleAll]
   );
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return visibleAll;
-    return visibleAll.filter(
-      (a) =>
-        a.name.toLowerCase().includes(q) ||
-        (a.tamilName && a.tamilName.toLowerCase().includes(q))
-    );
-  }, [visibleAll, query]);
-
   return (
-    <div className="space-y-10">
-      {/* Featured Worship Leaders */}
+    <div className="space-y-8">
+      {/* Featured Worship Leaders — 6 per row x 3 rows */}
       {featuredList.length > 0 ? (
         <section className="space-y-4">
           <div className="flex items-end justify-between gap-2">
             <div>
               <h2 className="text-lg font-extrabold text-white">Featured Worship Leaders</h2>
               <p className="text-xs text-slate-400">
-                Original badge icons — tap any leader to open their lyrics
+                Tap any leader to open their lyrics
               </p>
             </div>
             <span className="text-xs font-bold text-[#f5ad42]">
-              {featuredList.length} featured
+              {featuredList.length} artists
             </span>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
             {featuredList.map((item) => (
               <Link
                 key={item.slug}
                 href={`/songs?q=${encodeURIComponent(item.name)}`}
                 data-keep-dark="true"
-                className="group flex items-center gap-3 rounded-2xl border border-teal-500/20 bg-gradient-to-br from-[#0b1f2c] to-[#081520] hover:border-[#f5ad42]/70 px-3 py-3 transition shadow-sm"
+                className="group flex flex-col items-center text-center gap-1.5 rounded-2xl border border-teal-500/20 bg-gradient-to-br from-[#0b1f2c] to-[#081520] hover:border-[#f5ad42]/70 px-2.5 py-3 transition shadow-sm"
               >
                 <ArtistEmblem
                   iconIndex={item.iconIndex}
@@ -135,11 +125,13 @@ export default function ArtistsDirectoryClient({
                   size="md"
                   shape="circle"
                 />
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-white group-hover:text-[#f5ad42] leading-snug line-clamp-2 transition">
+                <div className="min-w-0 w-full">
+                  <p className="text-xs font-bold text-white group-hover:text-[#f5ad42] leading-tight line-clamp-1 transition">
                     {item.name}
                   </p>
-                  <p className="text-[10px] text-teal-300/70">Lyrics</p>
+                  <p className="text-[10px] text-teal-300/70 mt-0.5">
+                    {item.tamilName || 'Lyrics'}
+                  </p>
                 </div>
               </Link>
             ))}
@@ -168,59 +160,6 @@ export default function ArtistsDirectoryClient({
               <span className="text-xs font-semibold text-slate-100 group-hover:text-[#f5ad42] transition">
                 {cat.name}
               </span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-      {/* Full Searchable Directory */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-extrabold text-white">All Top Artists</h2>
-            <p className="text-xs text-slate-400">
-              Showing {filtered.length} of {visibleAll.length} worship leaders
-            </p>
-          </div>
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search worship leaders..."
-            className="w-full sm:max-w-xs rounded-xl border border-slate-700/70 bg-white px-4 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#f5ad42]"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-1.5">
-          {filtered.map((a) => (
-            <Link
-              key={a.slug}
-              href={`/songs?q=${encodeURIComponent(a.name)}`}
-              className="flex items-center justify-between gap-3 py-2.5 px-3 rounded-xl border border-transparent hover:border-teal-500/30 hover:bg-[#0d1f2d]/80 transition group"
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <ArtistEmblem
-                  iconIndex={a.iconIndex}
-                  gradient={a.gradient}
-                  imageUrl={a.imageUrl}
-                  alt={a.name}
-                  size="sm"
-                  shape="rounded"
-                />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-white group-hover:text-[#f5ad42] truncate transition">
-                    {a.name}
-                  </p>
-                  {a.tamilName ? (
-                    <p className="text-xs text-slate-400 truncate">{a.tamilName}</p>
-                  ) : null}
-                </div>
-              </div>
-              {a.songCount > 0 ? (
-                <span className="text-xs font-semibold text-teal-300/80 tabular-nums shrink-0">
-                  {a.songCount}
-                </span>
-              ) : null}
             </Link>
           ))}
         </div>
