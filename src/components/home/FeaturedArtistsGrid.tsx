@@ -12,6 +12,7 @@ type StoredArtist = {
   songCount?: number;
   gradient?: string;
   iconIndex?: number;
+  imageUrl?: string;
   featured?: boolean;
   status?: 'PUBLISHED' | 'HIDDEN';
 };
@@ -93,6 +94,10 @@ export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
               <ArtistEmblem
                 gradient={grad}
                 iconIndex={typeof artist.iconIndex === 'number' ? artist.iconIndex : idx}
+                imageUrl={artist.imageUrl}
+                alt={artist.name}
+                size="md"
+                shape="circle"
               />
               <div className="min-w-0 flex-1">
                 <div className="text-sm font-extrabold text-slate-900 line-clamp-1">
