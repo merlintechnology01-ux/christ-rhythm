@@ -18,7 +18,7 @@ type StoredArtist = {
 };
 
 const STORAGE_KEY = 'cr_top_artists_v2';
-const MAX_VISIBLE = 16; // 2 columns x 8 rows
+const MAX_VISIBLE = 8; // 1 single row x 8 artists
 
 const DEFAULT_GRADIENTS = [
   'linear-gradient(135deg,#7c3aed,#4c1d95)',
@@ -27,6 +27,8 @@ const DEFAULT_GRADIENTS = [
   'linear-gradient(135deg,#be123c,#881337)',
   'linear-gradient(135deg,#b45309,#78350f)',
   'linear-gradient(135deg,#047857,#064e3b)',
+  'linear-gradient(135deg,#4338ca,#312e81)',
+  'linear-gradient(135deg,#0369a1,#0c4a6e)',
 ];
 
 export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
@@ -67,15 +69,15 @@ export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
   if (selected.length === 0) return null;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-3">
+    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
           Top Artists
         </h2>
       </div>
 
-      {/* Classic small horizontal rows: 2 columns x 8 rows */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {/* Single compact horizontal row: 8 artists */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2">
         {selected.map((artist, idx) => {
           const slug =
             artist.slug ||
@@ -85,7 +87,7 @@ export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
             <Link
               key={artist.id || slug}
               href={`/songs?q=${encodeURIComponent(artist.name)}`}
-              className="flex items-center gap-3 rounded-xl bg-white border border-slate-200 hover:border-[#f5ad42] px-3 py-2 shadow-sm transition group"
+              className="flex flex-col items-center text-center gap-1.5 rounded-xl bg-white border border-slate-200 hover:border-[#f5ad42] px-2 py-2.5 shadow-sm transition group"
             >
               <ArtistEmblem
                 gradient={grad}
@@ -95,26 +97,19 @@ export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
                 size="sm"
                 shape="circle"
               />
-              <div className="min-w-0 flex-1">
-                <div className="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-[#b45309] line-clamp-1 leading-snug">
-                  {artist.name}
-                </div>
-                {artist.tamilName && (
-                  <div className="text-[11px] text-slate-500 line-clamp-1">
-                    {artist.tamilName}
-                  </div>
-                )}
-              </div>
+              <span className="text-[11px] font-bold text-slate-900 group-hover:text-[#b45309] line-clamp-1 leading-tight w-full">
+                {artist.name}
+              </span>
             </Link>
           );
         })}
       </div>
 
-      {/* View All button at the bottom */}
-      <div className="flex justify-end pt-1">
+      {/* View All at the bottom */}
+      <div className="flex justify-end">
         <Link
           href="/artists"
-          className="text-xs sm:text-sm font-bold text-blue-600 hover:underline whitespace-nowrap"
+          className="text-xs font-bold text-blue-600 hover:underline whitespace-nowrap"
         >
           View All →
         </Link>
