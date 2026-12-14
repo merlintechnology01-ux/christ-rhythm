@@ -340,7 +340,7 @@ export default function SongUploadForm({
     ctx.font = 'bold 24px sans-serif';
     ctx.fillText('Christ Rhythm', 132, 94);
 
-    // Bottom dark brand pill: Logo + www.christrythm.com
+    // Bottom dark brand pill: Logo + www.christ-rhythm.com
     ctx.save();
     ctx.fillStyle = 'rgba(6, 41, 92, 0.88)';
     ctx.strokeStyle = 'rgba(248, 193, 70, 0.7)';
@@ -364,7 +364,7 @@ export default function SongUploadForm({
     ctx.textAlign = 'center';
     ctx.fillStyle = '#fcd34d';
     ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('www.christrythm.com', pillX + pillW / 2 + 18, pillY + 35);
+    ctx.fillText('www.christ-rhythm.com', pillX + pillW / 2 + 18, pillY + 35);
 
     const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
     try {

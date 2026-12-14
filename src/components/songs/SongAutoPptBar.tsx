@@ -12,7 +12,7 @@ const THEMES: Record<SlideTheme, { label: string; bg: string; text: string; acce
   light: { label: 'Clean White', bg: 'FFFFFF', text: '0F172A', accent: '06295C', sub: '475569' },
 };
 
-const BRAND_DOMAIN = 'www.christrythm.com';
+const BRAND_DOMAIN = 'www.christ-rhythm.com';
 
 function buildSlides(title: string, lyrics: string): string[] {
   const cleaned = (lyrics || '')
