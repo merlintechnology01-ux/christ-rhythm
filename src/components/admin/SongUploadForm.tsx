@@ -16,7 +16,6 @@ const LANG_GROUPS: { group: string; options: string[] }[] = [
   { group: 'Malayalam', options: ['Malayalam', 'Manglish', 'Malayalam + Manglish', 'Malayalam + English', 'English'] },
   { group: 'Hindi', options: ['Hindi', 'Hindish', 'Hindi + Hindish', 'Hindi + English', 'English'] },
   { group: 'Telugu', options: ['Telugu', 'Telugish', 'Telugu + Telugish', 'Telugu + English', 'English'] },
-  { group: 'Kannada', options: ['Kannada', 'Kanglish', 'Kannada + Kanglish', 'Kannada + English', 'English'] },
 ];
 
 export default function SongUploadForm({
@@ -33,7 +32,7 @@ export default function SongUploadForm({
   const [title, setTitle] = useState(initialSong?.title || '');
   const [tamilTitle, setTamilTitle] = useState(initialSong?.tamilTitle || '');
   const [artistName, setArtistName] = useState(initialSong?.artist?.name || 'Christ Rhythm');
-  const [category, setCategory] = useState(initialSong?.category?.name || categories[0]?.name || 'Worship');
+  const [category, setCategory] = useState(initialSong?.category?.name || 'Christmas');
   const [primaryLang, setPrimaryLang] = useState(initialSong?.language || 'Tamil');
   const [status, setStatus] = useState<'PUBLISHED' | 'DRAFT'>(initialSong?.status || 'PUBLISHED');
   const [promoteRecent, setPromoteRecent] = useState(true);
@@ -561,7 +560,7 @@ export default function SongUploadForm({
             title: cleanText(pick(r, ['title', 'song title', 'name'])),
             tamilTitle: cleanText(pick(r, ['tamilTitle', 'tamil title', 'regional title'])),
             artistName: cleanText(pick(r, ['artistName', 'artist', 'singer name', 'singer'])) || 'Christ Rhythm',
-            category: cleanText(pick(r, ['category', 'song category'])) || 'Worship',
+            category: cleanText(pick(r, ['category', 'song category'])) || 'Christmas',
             language: lang,
             section: cleanText(pick(r, ['section', 'song status'])) || 'Recent',
             tags: cleanText(pick(r, ['tags'])),
@@ -676,6 +675,9 @@ export default function SongUploadForm({
                     const [st, sec] = e.target.value.split(':');
                     setStatus(st as any);
                     setSection(sec);
+                    if (sec === 'Christmas' || sec === 'Good Friday Songs' || sec === 'New Year') {
+                      setCategory(sec);
+                    }
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
                 >
