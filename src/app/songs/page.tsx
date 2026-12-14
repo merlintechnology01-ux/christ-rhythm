@@ -5,6 +5,26 @@ import SongCard from '@/components/songs/SongCard';
 export const dynamic = 'force-dynamic';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const LANGUAGES = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'];
+
+const CARD_GRADIENTS = [
+  'linear-gradient(135deg, #d97706 0%, #f59e0b 55%, #b45309 100%)',
+  'linear-gradient(135deg, #be123c 0%, #e11d48 55%, #881337 100%)',
+  'linear-gradient(135deg, #1d4ed8 0%, #2563eb 55%, #1e3a8a 100%)',
+  'linear-gradient(135deg, #047857 0%, #059669 55%, #065f46 100%)',
+  'linear-gradient(135deg, #6d28d9 0%, #7c3aed 55%, #4c1d95 100%)',
+  'linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #115e59 100%)',
+];
+
+function getPreviewLines(text: string, maxLines = 3): string {
+  return (text || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .split(/\n+/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .slice(0, maxLines)
+    .join('\n');
+}
 
 export default async function SongsPage({
   searchParams,
@@ -15,8 +35,11 @@ export default async function SongsPage({
   const query = q?.trim() || '';
   const cat = category?.trim() || '';
   const sec = section?.trim() || '';
-  const activeLetter = (letter?.trim().toUpperCase().slice(0, 1) || '');
+  const langFilter = language?.trim() || '';
+  const activeLetter = letter?.trim().toUpperCase().slice(0, 1) || '';
   const validLetter = ALPHABET.includes(activeLetter) ? activeLetter : '';
+
+  const hasFilter = Boolean(query || cat || sec || langFilter || validLetter);
 
   const allSongs = await prisma.song.findMany({
     where: {
@@ -40,7 +63,7 @@ export default async function SongsPage({
             ],
           }
         : {}),
-      ...(language ? { language: { equals: language, mode: 'insensitive' } } : {}),
+      ...(langFilter ? { language: { equals: langFilter, mode: 'insensitive' } } : {}),
       ...(query
         ? {
             OR: [
@@ -64,7 +87,6 @@ export default async function SongsPage({
     orderBy: { createdAt: 'desc' },
   });
 
-  // Exact A-Z filter: matches title starting letter OR exact single-letter tag (e.g. tag "A" / "Z")
   const songs = validLetter
     ? allSongs.filter((song) => {
         const titleFirst = (song.title || '').trim().toUpperCase().slice(0, 1);
@@ -83,8 +105,8 @@ export default async function SongsPage({
       ? `${cat} Songs`
       : sec
         ? `${sec} Songs`
-        : language
-          ? `${language} Songs`
+        : langFilter
+          ? `${langFilter} Songs`
           : validLetter
             ? `Songs — ${validLetter}`
             : 'All Songs';
@@ -94,7 +116,7 @@ export default async function SongsPage({
     if (query) params.set('q', query);
     if (cat) params.set('category', cat);
     if (sec) params.set('section', sec);
-    if (language) params.set('language', language);
+    if (langFilter) params.set('language', langFilter);
     if (ltr) params.set('letter', ltr);
     const qs = params.toString();
     return qs ? `/songs?${qs}` : '/songs';
@@ -138,6 +160,71 @@ export default async function SongsPage({
       {songs.length === 0 ? (
         <div className="bg-white rounded-2xl p-10 text-center border border-slate-200 text-slate-500">
           No songs found{validLetter ? ` for "${validLetter}"` : ''}.
+        </div>
+      ) : !hasFilter ? (
+        <div className="space-y-10">
+          {LANGUAGES.map((lang, langIdx) => {
+            const langSongs = songs
+              .filter((s) => (s.language || '').trim().toLowerCase() === lang.toLowerCase())
+              .slice(0, 4);
+
+            if (langSongs.length === 0) return null;
+
+            return (
+              <section key={lang} className="space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-[#06295c]">{lang}</h2>
+                  <Link
+                    href={`/songs?language=${encodeURIComponent(lang)}`}
+                    className="text-sm font-bold text-emerald-700 hover:text-emerald-800 hover:underline whitespace-nowrap"
+                  >
+                    see all
+                  </Link>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  {langSongs.map((song, idx) => {
+                    const bg = CARD_GRADIENTS[(langIdx + idx) % CARD_GRADIENTS.length];
+                    const preview = getPreviewLines(song.tamilTitle || song.lyrics || song.title, 3);
+                    return (
+                      <Link
+                        key={song.id}
+                        href={`/song/${song.slug}`}
+                        className="group flex flex-col rounded-2xl bg-white border border-slate-200 hover:border-[#f5ad42] p-3 shadow-sm hover:shadow-md transition"
+                      >
+                        <div
+                          data-keep-dark="true"
+                          style={{ background: bg, color: '#ffffff' }}
+                          className="h-28 rounded-xl p-3 flex items-center justify-center text-center overflow-hidden mb-3 shadow-sm"
+                        >
+                          <p
+                            style={{ color: '#ffffff' }}
+                            className="text-xs font-extrabold leading-snug whitespace-pre-line line-clamp-3"
+                          >
+                            {preview}
+                          </p>
+                        </div>
+                        <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-700 line-clamp-1">
+                          {song.title}
+                        </h3>
+                        <p className="text-[11px] font-medium text-slate-500 line-clamp-1 mt-0.5">
+                          {song.artist?.name || 'Christ Rhythm'}
+                        </p>
+                        <div className="mt-auto pt-2.5 flex items-center justify-between text-[11px]">
+                          <span className="font-semibold text-slate-500">
+                            {song.category?.name || lang}
+                          </span>
+                          <span className="px-2.5 py-0.5 rounded-md border border-emerald-600 text-emerald-700 font-bold group-hover:bg-emerald-600 group-hover:text-white transition">
+                            OPEN
+                          </span>
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
