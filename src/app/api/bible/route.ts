@@ -6,6 +6,7 @@ const LANG_CODES: Record<string, string> = {
   Malayalam: 'ml',
   Telugu: 'te',
   Hindi: 'hi',
+  Kannada: 'kn',
 };
 
 const WLDEH_VERSIONS: Record<string, string> = {
@@ -13,6 +14,7 @@ const WLDEH_VERSIONS: Record<string, string> = {
   Malayalam: 'ml-irvmal',
   Telugu: 'te-irvtel',
   Hindi: 'hi-irvhin',
+  Kannada: 'kn-irvkan',
 };
 
 async function translateVerses(

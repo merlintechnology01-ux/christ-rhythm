@@ -8,6 +8,7 @@ const LANG_CODE_MAP: Record<string, string> = {
   Malayalam: 'ml',
   Telugu: 'te',
   Hindi: 'hi',
+  Kannada: 'kn',
 };
 
 function splitIntoChunks(text: string, maxLen = 170): string[] {

@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { BIBLE_BOOKS, type BibleBook } from '@/lib/biblePlans';
 
-const LANG_OPTIONS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'] as const;
+const LANG_OPTIONS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
 type BibleLang = (typeof LANG_OPTIONS)[number];
 
 export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initialLang?: string }) {
@@ -49,6 +49,7 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
     if (lang === 'Malayalam') return b.ml;
     if (lang === 'Telugu') return b.te;
     if (lang === 'Hindi') return b.hi;
+    if (lang === 'Kannada') return (b as BibleBook & { kn?: string }).kn || b.en;
     return b.en;
   };
 
