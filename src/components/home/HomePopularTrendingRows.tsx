@@ -25,7 +25,7 @@ const THUMB_STYLES = [
   { bg: 'linear-gradient(135deg, #0f766e 0%, #0d9488 55%, #115e59 100%)', text: '#ffffff', border: 'rgba(20,184,166,0.55)' },
 ];
 
-function getFirstLines(text: string, maxLines = 4): string {
+function getFirstLines(text: string, maxLines = 3): string {
   return (text || '')
     .replace(/<br\s*\/?>/gi, '\n')
     .split(/\n+/)
@@ -52,20 +52,22 @@ function SongColumn({
         {title}
       </h2>
 
-      <div className="space-y-3 flex-1">
+      {/* 2 songs per row × 3 rows = 6 songs */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 flex-1">
         {songs.map((song, idx) => {
           const thumb = THUMB_STYLES[(idx + offset) % THUMB_STYLES.length];
-          const thumbLines = getFirstLines(song.tamilTitle || song.lyrics || song.title, 4);
+          const thumbLines = getFirstLines(song.tamilTitle || song.lyrics || song.title, 3);
+          const viewCount = Number(song.views || 0).toLocaleString();
 
           return (
             <Link
               key={`${title}-${song.id}`}
               href={`/song/${song.slug}`}
-              className="group flex items-center gap-4 rounded-2xl bg-[#161b22] border border-slate-800 hover:border-[#f5ad42] p-3 shadow-sm transition"
+              className="group flex flex-col rounded-2xl bg-[#161b22] border border-slate-800 hover:border-[#f5ad42] p-3 shadow-sm transition"
             >
               <div
                 data-keep-dark="true"
-                className="w-20 h-20 rounded-xl shrink-0 p-2 flex items-center justify-center text-center shadow-md overflow-hidden"
+                className="h-24 rounded-xl p-2 flex items-center justify-center text-center shadow-md overflow-hidden mb-2.5"
                 style={{
                   background: thumb.bg,
                   border: `1px solid ${thumb.border}`,
@@ -73,25 +75,21 @@ function SongColumn({
                 }}
               >
                 <p
-                  className="text-[10px] font-extrabold leading-snug whitespace-pre-line line-clamp-4"
+                  className="text-[11px] font-extrabold leading-snug whitespace-pre-line line-clamp-3"
                   style={{ color: thumb.text }}
                 >
                   {thumbLines}
                 </p>
               </div>
 
-              <div className="min-w-0 flex-1 space-y-1">
-                <h3 className="text-sm font-extrabold text-white group-hover:text-[#f5ad42] line-clamp-1 transition">
-                  {song.title}
-                </h3>
-                {song.tamilTitle && (
-                  <p className="text-xs font-semibold text-slate-300 line-clamp-1">
-                    {song.tamilTitle}
-                  </p>
-                )}
-                <p className="text-[11px] font-medium text-slate-400 line-clamp-1">
-                  {song.artist?.name || 'Christ Rhythm'}
-                </p>
+              <h3 className="text-sm font-extrabold text-white group-hover:text-[#f5ad42] line-clamp-1 transition">
+                {song.title}
+              </h3>
+              <p className="text-[11px] font-medium text-slate-400 line-clamp-1 mt-0.5">
+                {song.artist?.name || 'Christ Rhythm'}
+              </p>
+              <div className="mt-auto pt-2 text-[11px] font-bold text-[#f5ad42]">
+                {viewCount} views
               </div>
             </Link>
           );
@@ -146,8 +144,8 @@ export default function HomePopularTrendingRows({ fallbackSongs = [] }: { fallba
           .slice(0, 6);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 md:divide-x md:divide-slate-300/70 gap-8 md:gap-0">
-      <div className="md:pr-8">
+    <div className="grid grid-cols-1 lg:grid-cols-2 lg:divide-x lg:divide-slate-300/70 gap-8 lg:gap-0">
+      <div className="lg:pr-8">
         <SongColumn
           title="Popular Songs"
           songs={popularSongs}
@@ -156,7 +154,7 @@ export default function HomePopularTrendingRows({ fallbackSongs = [] }: { fallba
         />
       </div>
 
-      <div className="border-t border-slate-300/70 pt-8 md:border-t-0 md:pt-0 md:pl-8">
+      <div className="border-t border-slate-300/70 pt-8 lg:border-t-0 lg:pt-0 lg:pl-8">
         <SongColumn
           title="Trending Songs"
           songs={trendingSongs}
