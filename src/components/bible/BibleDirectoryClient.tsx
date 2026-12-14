@@ -1,11 +1,19 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { BIBLE_BOOKS, type BibleBook } from '@/lib/biblePlans';
 
 const LANG_OPTIONS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
 type BibleLang = (typeof LANG_OPTIONS)[number];
+
+const SPEECH_LANG_MAP: Record<BibleLang, string> = {
+  Tamil: 'ta-IN',
+  English: 'en-US',
+  Malayalam: 'ml-IN',
+  Telugu: 'te-IN',
+  Hindi: 'hi-IN',
+  Kannada: 'kn-IN',
+};
 
 export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initialLang?: string }) {
   const normalizedInit = (LANG_OPTIONS.find((l) => l.toLowerCase() === initialLang.toLowerCase()) || 'Tamil') as BibleLang;
@@ -17,11 +25,38 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
   const [verses, setVerses] = useState<{ verse: number; text: string }[]>([]);
   const [loadingChapter, setLoadingChapter] = useState(false);
 
+  // Built-in Audio Play / Stop (no verse numbers spoken!)
+  const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const playIdRef = useRef(0);
+
+  const stopAudio = useCallback(() => {
+    playIdRef.current += 1;
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        audioRef.current.src = '';
+      } catch {}
+      audioRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
+    setAudioState('idle');
+  }, []);
+
   useEffect(() => {
     setLang(normalizedInit);
   }, [normalizedInit]);
 
   useEffect(() => {
+    return () => stopAudio();
+  }, [stopAudio]);
+
+  useEffect(() => {
+    stopAudio();
     let active = true;
     setLoadingChapter(true);
     fetch(
@@ -42,7 +77,73 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
     return () => {
       active = false;
     };
-  }, [selectedBook, chapter, lang]);
+  }, [selectedBook, chapter, lang, stopAudio]);
+
+  const handlePlay = async () => {
+    stopAudio();
+    if (verses.length === 0) return;
+
+    const myId = playIdRef.current;
+    // Speak ONLY the verse text — strictly NO verse numbers!
+    const cleanText = verses
+      .map((v) => String(v.text || '').replace(/^\.?\d{1,3}[\s.:)\]-]+/, '').trim())
+      .filter(Boolean)
+      .join('. ');
+
+    if (!cleanText) return;
+    setAudioState('loading');
+
+    try {
+      const res = await fetch('/api/bible/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: cleanText.slice(0, 1800), lang }),
+      });
+      if (playIdRef.current !== myId) return;
+
+      if (res.ok) {
+        const data = await res.json();
+        const clips: string[] = Array.isArray(data?.audio)
+          ? data.audio
+          : data?.audio
+            ? [data.audio]
+            : data?.audioUrl
+              ? [data.audioUrl]
+              : [];
+
+        if (clips.length > 0) {
+          setAudioState('playing');
+          for (const src of clips) {
+            if (playIdRef.current !== myId) return;
+            await new Promise<void>((resolve) => {
+              const audio = new Audio(src);
+              audioRef.current = audio;
+              audio.onended = () => resolve();
+              audio.onerror = () => resolve();
+              audio.play().catch(() => resolve());
+            });
+          }
+          if (playIdRef.current === myId) setAudioState('idle');
+          return;
+        }
+      }
+    } catch {}
+
+    // Browser speechSynthesis fallback
+    if (playIdRef.current !== myId) return;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        const u = new SpeechSynthesisUtterance(cleanText.slice(0, 3000));
+        u.lang = SPEECH_LANG_MAP[lang];
+        u.onend = () => playIdRef.current === myId && setAudioState('idle');
+        u.onerror = () => playIdRef.current === myId && setAudioState('idle');
+        setAudioState('playing');
+        window.speechSynthesis.speak(u);
+        return;
+      } catch {}
+    }
+    setAudioState('idle');
+  };
 
   const getLocalizedName = (b: BibleBook) => {
     if (lang === 'Tamil') return b.ta;
@@ -69,24 +170,17 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
   return (
     <div className="space-y-6">
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-extrabold text-[#06295c]">
-              {lang} Holy Bible (All 66 Books)
-            </h1>
-            <p className="text-sm text-slate-600 mt-1">
-              Switch between Tamil, English, Malayalam, Telugu, Hindi, and Kannada Bibles or open your daily study plan.
-            </p>
-          </div>
-          <Link
-            href="/bible-plan"
-            className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition"
-          >
-            Open 365 &amp; 90-Day Study Plans &rarr;
-          </Link>
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#06295c]">
+            {lang} Holy Bible (All 66 Books)
+          </h1>
+          <p className="text-sm text-slate-600 mt-1">
+            Switch between Tamil, English, Malayalam, Telugu, Hindi, and Kannada Bibles.
+          </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        {/* 6 Language Pills + Audio Play/Stop Bar right beside/below */}
+        <div className="flex flex-wrap items-center gap-2">
           {LANG_OPTIONS.map((l) => (
             <button
               key={l}
@@ -99,6 +193,34 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
               {l} Bible
             </button>
           ))}
+
+          {/* Audio Play / Stop Pill */}
+          <div
+            data-keep-dark="true"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0f172a] border border-amber-400/50 px-3 py-1.5"
+          >
+            <span style={{ color: '#fcd34d' }} className="text-xs font-extrabold">
+              🎧 Audio
+            </span>
+            <button
+              type="button"
+              onClick={handlePlay}
+              disabled={loadingChapter || verses.length === 0}
+              style={{ backgroundColor: '#f5ad42', color: '#07131c' }}
+              className="px-3 py-1 rounded-lg text-xs font-extrabold hover:brightness-105 disabled:opacity-50 transition"
+            >
+              {audioState === 'loading' ? 'Loading...' : audioState === 'playing' ? 'Playing...' : '▶ Play'}
+            </button>
+            <button
+              type="button"
+              onClick={stopAudio}
+              disabled={audioState === 'idle'}
+              style={{ backgroundColor: '#334155', color: '#ffffff' }}
+              className="px-3 py-1 rounded-lg text-xs font-bold hover:bg-slate-600 disabled:opacity-40 transition"
+            >
+              ■ Stop
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-3">
