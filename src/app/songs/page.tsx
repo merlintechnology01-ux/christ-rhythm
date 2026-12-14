@@ -111,6 +111,17 @@ export default async function SongsPage({
             ? `Songs — ${validLetter}`
             : 'All Songs';
 
+  const buildLangHref = (lang?: string) => {
+    const params = new URLSearchParams();
+    if (query) params.set('q', query);
+    if (cat) params.set('category', cat);
+    if (sec) params.set('section', sec);
+    if (lang) params.set('language', lang);
+    if (validLetter) params.set('letter', validLetter);
+    const qs = params.toString();
+    return qs ? `/songs?${qs}` : '/songs';
+  };
+
   const buildLetterHref = (ltr?: string) => {
     const params = new URLSearchParams();
     if (query) params.set('q', query);
@@ -125,7 +136,37 @@ export default async function SongsPage({
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <h1 className="text-3xl font-extrabold text-[#06295c] mb-2">{heading}</h1>
-      <p className="text-sm text-slate-500 mb-5">{songs.length} published songs</p>
+      <p className="text-sm text-slate-500 mb-4">{songs.length} published songs</p>
+
+      {/* 6-Language Quick Tabs directly below published count */}
+      <div className="flex flex-wrap items-center gap-2 mb-4">
+        <Link
+          href={buildLangHref()}
+          className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold border transition ${
+            !langFilter
+              ? 'bg-[#06295c] border-[#06295c] text-white shadow-sm'
+              : 'bg-white border-slate-300 text-slate-700 hover:border-[#06295c]'
+          }`}
+        >
+          All
+        </Link>
+        {LANGUAGES.map((lang) => {
+          const active = langFilter.toLowerCase() === lang.toLowerCase();
+          return (
+            <Link
+              key={lang}
+              href={buildLangHref(lang)}
+              className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border transition ${
+                active
+                  ? 'bg-[#f5ad42] border-[#f5ad42] text-[#07131c] shadow-sm'
+                  : 'bg-white border-slate-300 text-slate-700 hover:border-[#f5ad42] hover:bg-amber-50'
+              }`}
+            >
+              {lang}
+            </Link>
+          );
+        })}
+      </div>
 
       {/* All + A to Z Filter Bar */}
       <div className="flex flex-wrap items-center gap-1.5 mb-8 p-3 bg-slate-50 border border-slate-200 rounded-2xl">
