@@ -5,12 +5,14 @@ import PptxGenJS from 'pptxgenjs';
 
 type SlideTheme = 'teal' | 'navy' | 'purple' | 'light';
 
-const THEMES: Record<SlideTheme, { label: string; bg: string; text: string; accent: string }> = {
-  teal: { label: 'Teal Gold', bg: '071E29', text: 'FFFFFF', accent: 'F5AD42' },
-  navy: { label: 'Royal Navy', bg: '06295C', text: 'FFFFFF', accent: 'F8C146' },
-  purple: { label: 'Violet', bg: '2E1065', text: 'FFFFFF', accent: 'FBBF24' },
-  light: { label: 'Clean White', bg: 'FFFFFF', text: '0F172A', accent: '06295C' },
+const THEMES: Record<SlideTheme, { label: string; bg: string; text: string; accent: string; sub: string }> = {
+  teal: { label: 'Teal Gold', bg: '071E29', text: 'FFFFFF', accent: 'F5AD42', sub: '5EEAD4' },
+  navy: { label: 'Royal Navy', bg: '06295C', text: 'FFFFFF', accent: 'F8C146', sub: 'CBD5E1' },
+  purple: { label: 'Violet', bg: '2E1065', text: 'FFFFFF', accent: 'FBBF24', sub: 'DDD6FE' },
+  light: { label: 'Clean White', bg: 'FFFFFF', text: '0F172A', accent: '06295C', sub: '475569' },
 };
+
+const BRAND_DOMAIN = 'www.christrythm.com';
 
 function buildSlides(title: string, lyrics: string): string[] {
   const cleaned = (lyrics || '')
@@ -26,6 +28,48 @@ function buildSlides(title: string, lyrics: string): string[] {
 
   if (stanzas.length === 0) return [title || 'Worship Lyrics'];
   return [title || 'Worship Lyrics', ...stanzas];
+}
+
+async function getBrandLogoPng(): Promise<string> {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return '';
+
+  const candidates = ['/logo.png', '/logo.svg', '/favicon.svg'];
+  for (const src of candidates) {
+    const img = await new Promise<HTMLImageElement | null>((resolve) => {
+      const el = new Image();
+      el.crossOrigin = 'anonymous';
+      el.onload = () => resolve(el);
+      el.onerror = () => resolve(null);
+      el.src = src;
+    });
+    if (img) {
+      ctx.drawImage(img, 0, 0, size, size);
+      try {
+        return canvas.toDataURL('image/png');
+      } catch {
+        break;
+      }
+    }
+  }
+
+  // Crisp vector fallback matching Christ Rhythm favicon logo
+  ctx.fillStyle = '#06295c';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, size, size, 52);
+  ctx.fill();
+  ctx.strokeStyle = '#f8c146';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  ctx.fillStyle = '#f8c146';
+  ctx.fillRect(112, 42, 32, 172);
+  ctx.fillRect(62, 88, 132, 32);
+  return canvas.toDataURL('image/png');
 }
 
 export default function SongAutoPptBar({
@@ -49,38 +93,68 @@ export default function SongAutoPptBar({
       const pptx = new PptxGenJS();
       pptx.layout = 'LAYOUT_16x9';
       pptx.title = displayTitle;
-      pptx.author = 'Christ Rhythm';
+      pptx.author = `Christ Rhythm (${BRAND_DOMAIN})`;
 
       const th = THEMES[theme];
+      const logoData = await getBrandLogoPng();
 
       slides.forEach((content, idx) => {
         const slide = pptx.addSlide();
         slide.background = { color: th.bg };
 
         if (idx === 0) {
-          // Title Slide
+          // Title Slide with centered Logo
+          if (logoData) {
+            slide.addImage({
+              data: logoData,
+              x: 4.55,
+              y: 0.75,
+              w: 0.9,
+              h: 0.9,
+            });
+          }
+
           slide.addText(displayTitle, {
             x: 0.7,
-            y: 1.6,
+            y: 1.85,
             w: 8.6,
-            h: 2.2,
+            h: 1.9,
             align: 'center',
             valign: 'middle',
-            fontSize: 40,
+            fontSize: 38,
             bold: true,
             color: th.text,
           });
           slide.addText(`${label || 'Worship'} · ${slides.length - 1} Slides`, {
-            x: 1,
-            y: 3.7,
+            x: 1.0,
+            y: 3.85,
             w: 8.0,
-            h: 0.6,
+            h: 0.55,
             align: 'center',
-            fontSize: 18,
+            fontSize: 17,
             color: th.accent,
           });
         } else {
-          // Lyric Stanza Slide
+          // Lyric Stanza Slide with top-left Logo
+          if (logoData) {
+            slide.addImage({
+              data: logoData,
+              x: 0.35,
+              y: 0.25,
+              w: 0.42,
+              h: 0.42,
+            });
+          }
+          slide.addText('Christ Rhythm', {
+            x: 0.85,
+            y: 0.29,
+            w: 2.5,
+            h: 0.35,
+            fontSize: 11,
+            bold: true,
+            color: th.accent,
+          });
+
           slide.addText(content, {
             x: 0.8,
             y: 0.9,
@@ -96,7 +170,7 @@ export default function SongAutoPptBar({
           slide.addText(`${idx} / ${slides.length - 1}`, {
             x: 8.1,
             y: 0.25,
-            w: 1.6,
+            w: 1.55,
             h: 0.4,
             align: 'right',
             fontSize: 12,
@@ -104,16 +178,25 @@ export default function SongAutoPptBar({
           });
         }
 
-        // Brand footer
-        slide.addText('CHRIST RHYTHM', {
+        // Subtle divider line above footer
+        slide.addShape(pptx.ShapeType.line, {
+          x: 0.6,
+          y: 5.02,
+          w: 8.8,
+          h: 0,
+          line: { color: th.accent, width: 0.75, transparency: 55 },
+        });
+
+        // Brand footer with domain on EVERY slide
+        slide.addText(`CHRIST RHYTHM  •  ${BRAND_DOMAIN}`, {
           x: 0.5,
-          y: 5.15,
+          y: 5.1,
           w: 9.0,
-          h: 0.35,
+          h: 0.38,
           align: 'center',
           fontSize: 11,
           bold: true,
-          charSpacing: 3,
+          charSpacing: 2,
           color: th.accent,
         });
       });
@@ -148,7 +231,7 @@ export default function SongAutoPptBar({
             Auto PPT Builder · {slides.length} Slides
           </p>
           <p className="text-xs mt-0.5" style={{ color: '#cbd5e1' }}>
-            Automatically builds a real PowerPoint (.pptx) from this song&apos;s {label || 'lyrics'}
+            Includes Christ Rhythm logo &amp; {BRAND_DOMAIN} on every slide
           </p>
         </div>
 

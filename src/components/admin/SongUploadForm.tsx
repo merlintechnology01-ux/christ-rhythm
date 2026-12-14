@@ -286,10 +286,85 @@ export default function SongUploadForm({
       ctx.fillText(clipped, 640, startY + i * lineHeight, 1100);
     });
 
-    // Bottom Christ Rhythm watermark
-    ctx.fillStyle = '#5eead4';
-    ctx.font = 'bold 26px sans-serif';
-    ctx.fillText('✝  Christ Rhythm', 640, 620);
+    // Load site logo (/logo.png or /favicon.svg) with clean vector badge fallback
+    const drawBadgeFallback = (x: number, y: number, size: number) => {
+      const r = size * 0.22;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + size, y, x + size, y + size, r);
+      ctx.arcTo(x + size, y + size, x, y + size, r);
+      ctx.arcTo(x, y + size, x, y, r);
+      ctx.arcTo(x, y, x + size, y, r);
+      ctx.closePath();
+      ctx.fillStyle = '#06295c';
+      ctx.fill();
+      ctx.strokeStyle = '#f8c146';
+      ctx.lineWidth = Math.max(2, size * 0.045);
+      ctx.stroke();
+      ctx.fillStyle = '#f8c146';
+      const cw = size * 0.14;
+      const ch = size * 0.62;
+      ctx.fillRect(x + (size - cw) / 2, y + (size - ch) / 2, cw, ch);
+      const bw = size * 0.48;
+      const bh = size * 0.14;
+      ctx.fillRect(x + (size - bw) / 2, y + size * 0.36, bw, bh);
+      ctx.restore();
+    };
+
+    const loadLogoImg = async (): Promise<HTMLImageElement | null> => {
+      const candidates = ['/logo.png', '/logo.svg', '/favicon.svg'];
+      for (const src of candidates) {
+        const img = await new Promise<HTMLImageElement | null>((resolve) => {
+          const el = new Image();
+          el.crossOrigin = 'anonymous';
+          el.onload = () => resolve(el);
+          el.onerror = () => resolve(null);
+          el.src = src;
+        });
+        if (img) return img;
+      }
+      return null;
+    };
+
+    const logoImg = await loadLogoImg();
+
+    // Top-left logo + brand mark
+    if (logoImg) {
+      ctx.drawImage(logoImg, 64, 58, 56, 56);
+    } else {
+      drawBadgeFallback(64, 58, 56);
+    }
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('Christ Rhythm', 132, 94);
+
+    // Bottom dark brand pill: Logo + www.christrythm.com
+    ctx.save();
+    ctx.fillStyle = 'rgba(6, 41, 92, 0.88)';
+    ctx.strokeStyle = 'rgba(248, 193, 70, 0.7)';
+    ctx.lineWidth = 2;
+    const pillW = 460;
+    const pillH = 54;
+    const pillX = (1280 - pillW) / 2;
+    const pillY = 594;
+    ctx.beginPath();
+    ctx.roundRect(pillX, pillY, pillW, pillH, 27);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    if (logoImg) {
+      ctx.drawImage(logoImg, pillX + 20, pillY + 9, 36, 36);
+    } else {
+      drawBadgeFallback(pillX + 20, pillY + 9, 36);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fcd34d';
+    ctx.font = 'bold 24px sans-serif';
+    ctx.fillText('www.christrythm.com', pillX + pillW / 2 + 18, pillY + 35);
 
     const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
     try {
