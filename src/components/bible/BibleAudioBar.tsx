@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 
-type Lang = 'Tamil' | 'Malayalam' | 'Telugu' | 'Hindi' | 'English';
+type Lang = 'Tamil' | 'Malayalam' | 'Telugu' | 'Hindi' | 'Kannada' | 'English';
 
 declare global {
   interface Window {
@@ -18,6 +18,7 @@ function detectLanguageFromText(text: string): Lang {
   if (/[ഀ-ൿ]/.test(text)) return 'Malayalam';
   if (/[ఀ-౿]/.test(text)) return 'Telugu';
   if (/[ऀ-ॿ]/.test(text)) return 'Hindi';
+  if (/[\u0C80-\u0CFF]/.test(text)) return 'Kannada';
   return 'English';
 }
 

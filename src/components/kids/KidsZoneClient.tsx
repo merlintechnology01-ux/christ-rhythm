@@ -13,6 +13,7 @@ const KIDS_LANGS = [
   { key: 'Malayalam', label: 'മലയാളം (Malayalam)' },
   { key: 'Telugu', label: 'తెలుగు (Telugu)' },
   { key: 'Hindi', label: 'हिन्दी (Hindi)' },
+  { key: 'Kannada', label: 'ಕನ್ನಡ (Kannada)' },
 ] as const;
 
 const UI_TEXT: Record<
