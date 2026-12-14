@@ -1,7 +1,6 @@
 'use client';
 
 import Link from 'next/link';
-import QuoteMarquee from '@/components/home/QuoteMarquee';
 
 const LANGS = [
   {
@@ -71,8 +70,6 @@ export default function LanguageShowcase() {
           ))}
         </div>
 
-        {/* Auto-scrolling Worship Quotes Ticker directly below the 5 languages */}
-        <QuoteMarquee />
       </div>
     </section>
   );
