@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
+const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'] as const;
 type Lang = (typeof LANGS)[number];
 
 interface PraiseRow {
@@ -174,7 +174,7 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
 
   const playPage = () => {
     const combined = pageItems
-      .map((p) => `${p.number}. ${displayText(p)}`)
+      .map((p) => displayText(p))
       .join('. ');
     if (combined) playText(combined);
   };
@@ -307,7 +307,7 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
                 onClick={() =>
                   playingId === p.id && audioState !== 'idle'
                     ? stopAudio()
-                    : playText(`${p.number}. ${displayText(p)}`, p.id)
+                    : playText(displayText(p), p.id)
                 }
                 className={`px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 transition ${
                   playingId === p.id && audioState !== 'idle'
