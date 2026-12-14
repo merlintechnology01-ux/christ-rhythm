@@ -18,6 +18,25 @@ const LANG_GROUPS: { group: string; options: string[] }[] = [
   { group: 'Telugu', options: ['Telugu', 'Telugish', 'Telugu + Telugish', 'Telugu + English', 'English'] },
 ];
 
+const QUICK_SEASON_CATEGORIES: { label: string; q: string; section?: string }[] = [
+  { label: 'Christmas', q: 'christmas', section: 'Christmas' },
+  { label: 'New Year', q: 'new year', section: 'New Year' },
+  { label: 'Good Friday', q: 'cross', section: 'Good Friday Songs' },
+  { label: 'Easter', q: 'easter' },
+  { label: 'Wedding', q: 'wedding' },
+  { label: 'Communion', q: 'communion' },
+  { label: 'Thanksgiving', q: 'thanks' },
+  { label: 'Praise & Worship', q: 'praise' },
+  { label: 'Prayer', q: 'prayer' },
+  { label: 'Healing', q: 'healing' },
+  { label: 'Holy Spirit', q: 'spirit' },
+  { label: 'Cross & Blood', q: 'blood' },
+  { label: 'Comfort', q: 'comfort' },
+  { label: 'Revival', q: 'revival' },
+  { label: 'Victory', q: 'victory' },
+  { label: 'Old Tamil Songs', q: 'old' },
+];
+
 const SECTION_CATEGORY_MAP: Record<string, { category: string; tags: string }> = {
   Christmas: { category: 'Christmas', tags: 'christmas, worship' },
   Worship: { category: 'Worship', tags: 'worship, praise' },
@@ -84,6 +103,19 @@ export default function SongUploadForm({
     setSelectedLangs((prev) =>
       prev.includes(option) ? prev.filter((l) => l !== option) : [...prev, option]
     );
+  };
+
+  const toggleLangAll = (group: string, options: string[]) => {
+    setPrimaryLang(group);
+    setSelectedLangs((prev) => {
+      const allSelected = options.every((opt) => prev.includes(opt));
+      if (allSelected) {
+        return prev.filter((l) => !options.includes(l));
+      }
+      const next = new Set(prev);
+      options.forEach((opt) => next.add(opt));
+      return Array.from(next);
+    });
   };
 
   const applyInstantTransliteration = (rawText: string, currentEngText: string) => {
@@ -675,8 +707,53 @@ export default function SongUploadForm({
                 <input value={artistName} onChange={(e) => setArtistName(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
               </div>
               <div>
-                <label className="block text-xs font-bold text-slate-600 mb-1">Category *</label>
-                <input value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <label className="block text-xs font-bold text-slate-600 mb-1">Category / Season *</label>
+                <select
+                  value={category}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) return;
+                    setCategory(val);
+                    const sc = QUICK_SEASON_CATEGORIES.find((s) => s.label === val);
+                    if (sc) {
+                      setTags((prev) => {
+                        const existing = prev.split(',').map((t) => t.trim()).filter(Boolean);
+                        const lower = existing.map((t) => t.toLowerCase());
+                        if (!lower.includes(sc.q.toLowerCase())) existing.unshift(sc.q);
+                        if (!lower.includes(sc.label.toLowerCase())) existing.push(sc.label.toLowerCase());
+                        return existing.join(', ');
+                      });
+                      if (sc.section) setSection(sc.section);
+                    } else if (SECTION_CATEGORY_MAP[val]) {
+                      setTags(SECTION_CATEGORY_MAP[val].tags);
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
+                >
+                  <optgroup label="Main Categories">
+                    <option value="Christmas">Christmas</option>
+                    <option value="Worship">Worship</option>
+                    <option value="Praise">Praise</option>
+                    <option value="Inspirational">Inspirational</option>
+                    {categories
+                      .map((c) => c.name)
+                      .filter((n) => !['Christmas', 'Worship', 'Praise', 'Inspirational'].includes(n))
+                      .map((n) => (
+                        <option key={n} value={n}>{n}</option>
+                      ))}
+                  </optgroup>
+                  <optgroup label="Season Categories">
+                    {QUICK_SEASON_CATEGORIES.map((s) => (
+                      <option key={s.label} value={s.label}>{s.label}</option>
+                    ))}
+                  </optgroup>
+                </select>
+                <input
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  placeholder="Or type custom category"
+                  className="mt-1.5 w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs text-slate-600"
+                />
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Song Status *</label>
@@ -776,21 +853,39 @@ export default function SongUploadForm({
 
             <div className="space-y-3 bg-slate-50 border border-slate-200 rounded-xl p-4">
               <label className="block text-xs font-extrabold uppercase tracking-wider text-[#06295c]">Language Type</label>
-              {LANG_GROUPS.map(({ group, options }) => (
-                <div key={group} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm">
-                  <span className="w-24 font-bold text-[#06295c]">{group}</span>
-                  {options.map((opt) => (
-                    <label key={`${group}-${opt}`} className="flex items-center gap-1.5 text-slate-700 cursor-pointer">
+              {LANG_GROUPS.map(({ group, options }) => {
+                const allSelected = options.every((opt) => selectedLangs.includes(opt));
+                return (
+                  <div key={group} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs sm:text-sm">
+                    <span className="w-24 font-bold text-[#06295c]">{group}</span>
+                    {options.map((opt) => (
+                      <label key={`${group}-${opt}`} className="flex items-center gap-1.5 text-slate-700 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={selectedLangs.includes(opt)}
+                          onChange={() => toggleLang(group, opt)}
+                        />
+                        <span>{opt}</span>
+                      </label>
+                    ))}
+                    <label
+                      className={`ml-1 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs font-bold cursor-pointer transition ${
+                        allSelected
+                          ? 'bg-[#06295c] text-white border-[#06295c]'
+                          : 'bg-amber-50 text-[#06295c] border-amber-300 hover:bg-amber-100'
+                      }`}
+                    >
                       <input
                         type="checkbox"
-                        checked={selectedLangs.includes(opt)}
-                        onChange={() => toggleLang(group, opt)}
+                        checked={allSelected}
+                        onChange={() => toggleLangAll(group, options)}
+                        className="accent-amber-500"
                       />
-                      <span>{opt}</span>
+                      <span>All {group} (Full)</span>
                     </label>
-                  ))}
-                </div>
-              ))}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="border-t border-slate-200 pt-5 space-y-4">
