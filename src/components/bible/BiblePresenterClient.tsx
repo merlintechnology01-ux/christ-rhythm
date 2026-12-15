@@ -4,10 +4,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 
 const THEMES = [
-  { key: 'navy', label: 'Royal Navy', bg: 'bg-gradient-to-br from-[#06295c] via-[#0b1f44] to-slate-950 text-white' },
-  { key: 'black', label: 'Pure Black', bg: 'bg-black text-white' },
-  { key: 'gold', label: 'Warm Gold', bg: 'bg-gradient-to-br from-amber-950 via-stone-950 to-black text-amber-100' },
-  { key: 'light', label: 'Clean White', bg: 'bg-white text-slate-900' },
+  { key: 'navy', label: 'Royal Navy', bg: 'linear-gradient(135deg, #06295c 0%, #0b1f44 55%, #020617 100%)', text: '#ffffff', swatch: '#06295c' },
+  { key: 'black', label: 'Pure Black', bg: '#000000', text: '#ffffff', swatch: '#000000' },
+  { key: 'gold', label: 'Warm Gold', bg: 'linear-gradient(135deg, #451a03 0%, #1c1917 60%, #000000 100%)', text: '#fef3c7', swatch: '#b45309' },
+  { key: 'light', label: 'Clean White', bg: '#ffffff', text: '#0f172a', swatch: '#ffffff' },
+  { key: 'teal', label: 'Teal Worship', bg: 'linear-gradient(135deg, #07131c 0%, #0f3340 55%, #134e4a 100%)', text: '#ffffff', swatch: '#0f766e' },
+  { key: 'purple', label: 'Deep Purple', bg: 'linear-gradient(135deg, #2e1065 0%, #4c1d95 55%, #0f172a 100%)', text: '#f5f3ff', swatch: '#6d28d9' },
+  { key: 'crimson', label: 'Crimson Cross', bg: 'linear-gradient(135deg, #450a0a 0%, #7f1d1d 60%, #1c1917 100%)', text: '#fff1f2', swatch: '#991b1b' },
+  { key: 'emerald', label: 'Emerald Forest', bg: 'linear-gradient(135deg, #022c22 0%, #065f46 60%, #0f172a 100%)', text: '#ecfdf5', swatch: '#047857' },
+  { key: 'sky', label: 'Midnight Sky', bg: 'linear-gradient(135deg, #0c4a6e 0%, #0369a1 50%, #0f172a 100%)', text: '#f0f9ff', swatch: '#0284c7' },
+  { key: 'rose', label: 'Rose Velvet', bg: 'linear-gradient(135deg, #500724 0%, #9d174d 55%, #1f2937 100%)', text: '#fdf2f8', swatch: '#be185d' },
+  { key: 'amber', label: 'Sunset Amber', bg: 'linear-gradient(135deg, #78350f 0%, #d97706 55%, #451a03 100%)', text: '#ffffff', swatch: '#d97706' },
+  { key: 'cream', label: 'Soft Cream', bg: 'linear-gradient(135deg, #fefce8 0%, #fef3c7 100%)', text: '#1e293b', swatch: '#fef3c7' },
 ] as const;
 
 const DEFAULT_VERSES = `ஆதியாகமம் 1:1 — ஆதியிலே தேவன் வானத்தையும் பூமியையும் சிருஷ்டித்தார்.
@@ -22,6 +30,8 @@ export default function BiblePresenterClient() {
   const [activeIdx, setActiveIdx] = useState(0);
   const [fontSize, setFontSize] = useState(42);
   const [themeKey, setThemeKey] = useState<string>('navy');
+  const [customBg, setCustomBg] = useState<string>('#06295c');
+  const [customText, setCustomText] = useState<string>('#ffffff');
   const [blackScreen, setBlackScreen] = useState(false);
   const [clearText, setClearText] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -93,7 +103,7 @@ export default function BiblePresenterClient() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-white p-4 sm:p-6 space-y-5">
-      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Link
             href="/bible"
@@ -153,7 +163,7 @@ export default function BiblePresenterClient() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-4 rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
           <input
             type="text"
@@ -168,15 +178,47 @@ export default function BiblePresenterClient() {
                 key={t.key}
                 type="button"
                 onClick={() => setThemeKey(t.key)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold transition ${
                   themeKey === t.key
                     ? 'bg-amber-400 text-[#06295c]'
-                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
                 }`}
               >
+                <span
+                  aria-hidden="true"
+                  style={{ backgroundColor: t.swatch }}
+                  className="w-2.5 h-2.5 rounded-full border border-white/40 shrink-0"
+                />
                 {t.label}
               </button>
             ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1">
+            <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
+              Custom BG
+              <input
+                type="color"
+                value={customBg}
+                onChange={(e) => {
+                  setCustomBg(e.target.value);
+                  setThemeKey('custom');
+                }}
+                className="h-6 w-8 rounded cursor-pointer border border-slate-600 bg-transparent"
+              />
+            </label>
+            <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-300">
+              Text Color
+              <input
+                type="color"
+                value={customText}
+                onChange={(e) => {
+                  setCustomText(e.target.value);
+                  setThemeKey('custom');
+                }}
+                className="h-6 w-8 rounded cursor-pointer border border-slate-600 bg-transparent"
+              />
+            </label>
           </div>
           <label className="block text-[11px] text-slate-400">
             Verses (blank line = next slide):
@@ -192,20 +234,29 @@ export default function BiblePresenterClient() {
         <div className="lg:col-span-8 space-y-4">
           <div
             ref={stageRef}
-            className={`relative rounded-3xl aspect-video flex flex-col items-center justify-center p-8 sm:p-14 text-center shadow-2xl border border-slate-800 overflow-hidden ${
-              blackScreen ? 'bg-black text-black' : activeTheme.bg
-            }`}
+            data-keep-dark={themeKey !== 'light' && themeKey !== 'cream' ? 'true' : undefined}
+            style={
+              blackScreen
+                ? { background: '#000000', color: '#000000' }
+                : themeKey === 'custom'
+                  ? { background: customBg, color: customText }
+                  : { background: activeTheme.bg, color: activeTheme.text }
+            }
+            className="relative rounded-3xl aspect-video flex flex-col items-center justify-center p-8 sm:p-14 text-center shadow-2xl border border-slate-800 overflow-hidden"
           >
             {!blackScreen && !clearText && (
               <>
-                <div className="absolute top-5 left-6 right-6 flex items-center justify-between text-xs font-bold opacity-70">
+                <div style={{ color: themeKey === 'custom' ? customText : activeTheme.text }} className="absolute top-5 left-6 right-6 flex items-center justify-between text-xs font-bold opacity-80">
                   <span>{chapterTitle}</span>
                   <span>
                     Verse {activeIdx + 1} / {slides.length}
                   </span>
                 </div>
                 <p
-                  style={{ fontSize: `${fontSize}px` }}
+                  style={{
+                    fontSize: `${fontSize}px`,
+                    color: themeKey === 'custom' ? customText : activeTheme.text,
+                  }}
                   className="font-bold leading-relaxed whitespace-pre-line max-w-5xl"
                 >
                   {slides[activeIdx]}
