@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import PptxGenJS from 'pptxgenjs';
 
 export type PresenterSong = {
   id: number | string;
@@ -118,10 +117,11 @@ async function getBrandLogoPng(): Promise<string> {
   return canvas.toDataURL('image/png');
 }
 
-export default function PptPresenterClient({ songs }: { songs: PresenterSong[] }) {
+export default function PptPresenterClient({ songs = [] }: { songs?: PresenterSong[] }) {
+  const safeSongs = Array.isArray(songs) ? songs : [];
   const [search, setSearch] = useState('');
-  const [queue, setQueue] = useState<PresenterSong[]>(songs.slice(0, 1));
-  const [activeSongId, setActiveSongId] = useState<string | number>(songs[0]?.id ?? '');
+  const [queue, setQueue] = useState<PresenterSong[]>(safeSongs.slice(0, 1));
+  const [activeSongId, setActiveSongId] = useState<string | number>(safeSongs[0]?.id ?? '');
   const [cueIndex, setCueIndex] = useState(0);
   const [blank, setBlank] = useState(false);
 
@@ -161,8 +161,8 @@ export default function PptPresenterClient({ songs }: { songs: PresenterSong[] }
 
   const filteredSongs = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return songs.slice(0, 30);
-    return songs
+    if (!q) return safeSongs.slice(0, 30);
+    return safeSongs
       .filter(
         (s) =>
           s.title.toLowerCase().includes(q) ||
@@ -170,7 +170,7 @@ export default function PptPresenterClient({ songs }: { songs: PresenterSong[] }
           (s.language && s.language.toLowerCase().includes(q))
       )
       .slice(0, 30);
-  }, [songs, search]);
+  }, [safeSongs, search]);
 
   const broadcastState = useCallback(() => {
     const payload = {
@@ -303,6 +303,7 @@ export default function PptPresenterClient({ songs }: { songs: PresenterSong[] }
     if (!activeSong) return;
     setBuildingPpt(true);
     try {
+      const PptxGenJS = (await import('pptxgenjs')).default;
       const pptx = new PptxGenJS();
       pptx.layout = 'LAYOUT_16x9';
       pptx.title = activeSong.title;
