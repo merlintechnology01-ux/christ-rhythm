@@ -69,7 +69,7 @@ export default function FeaturedArtistsGrid(_props: { artists?: any[] }) {
   if (selected.length === 0) return null;
 
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-3">
+    <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-2.5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">
           Top Artists

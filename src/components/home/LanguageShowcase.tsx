@@ -43,7 +43,7 @@ const LANGS = [
 
 export default function LanguageShowcase() {
   return (
-    <section className="w-full bg-[#0d1017] py-7 px-4 sm:px-6 lg:px-8 border-b border-slate-800/70">
+    <section className="w-full bg-[#0d1017] py-5 px-4 sm:px-6 lg:px-8 border-b border-slate-800/70">
       <div className="max-w-6xl mx-auto">
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {LANGS.map((l) => (

@@ -53,7 +53,7 @@ export default function SeasonalCollections() {
   if (visible.length === 0) return null;
 
   return (
-    <section className="w-full bg-[#111214] border-b border-slate-800/80 py-10 px-4 sm:px-6 lg:px-8">
+    <section className="w-full bg-[#111214] border-b border-slate-800/80 py-6 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto space-y-4">
         <div className="flex items-end justify-between gap-4">
           <div>
