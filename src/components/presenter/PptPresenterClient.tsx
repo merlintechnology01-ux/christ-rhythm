@@ -210,7 +210,7 @@ async function getBrandLogoPng(): Promise<string> {
   return canvas.toDataURL('image/png');
 }
 
-export default function PptPresenterClient() {
+export default function PptPresenterClient(_props: { songs?: PresenterSong[] } = {}) {
   const [selectedLang, setSelectedLang] = useState<string>('All');
   const [search, setSearch] = useState('');
   const [searchResults, setSearchResults] = useState<PresenterSong[]>([]);
