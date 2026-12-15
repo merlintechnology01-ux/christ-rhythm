@@ -162,7 +162,7 @@ export default async function SongsPage({
             <input
               type="text"
               name="q"
-              defaultValue={searchQuery}
+              defaultValue={query}
               placeholder="Search songs, lyrics, artist..."
               className="w-full pl-10 pr-3.5 py-2 rounded-full border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#06295c]"
             />
