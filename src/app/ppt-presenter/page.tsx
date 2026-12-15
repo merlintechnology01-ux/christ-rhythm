@@ -20,7 +20,7 @@ export default async function PptPresenterPage() {
     songs = await prisma.song.findMany({
       where: { status: 'PUBLISHED' },
       orderBy: { id: 'desc' },
-      take: 150,
+      take: 50,
       select: {
         id: true,
         title: true,
