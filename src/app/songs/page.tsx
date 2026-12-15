@@ -135,8 +135,45 @@ export default async function SongsPage({
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <h1 className="text-3xl font-extrabold text-[#06295c] mb-2">{heading}</h1>
-      <p className="text-sm text-slate-500 mb-4">{songs.length} published songs</p>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div>
+          <h1 className="text-3xl font-extrabold text-[#06295c]">{heading}</h1>
+          <p className="text-sm text-slate-500 mt-1">{songs.length} published songs</p>
+        </div>
+
+        <form action="/songs" method="GET" className="flex items-center gap-2 w-full sm:w-auto sm:min-w-[320px]">
+          {langFilter ? <input type="hidden" name="language" value={langFilter} /> : null}
+          {validLetter ? <input type="hidden" name="letter" value={validLetter} /> : null}
+          <div className="relative flex-1">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input
+              type="text"
+              name="q"
+              defaultValue={searchQuery}
+              placeholder="Search songs, lyrics, artist..."
+              className="w-full pl-10 pr-3.5 py-2 rounded-full border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-[#06295c]"
+            />
+          </div>
+          <button
+            type="submit"
+            className="px-4 py-2 rounded-full bg-[#06295c] text-white text-xs sm:text-sm font-bold hover:opacity-90 transition shrink-0"
+          >
+            Search
+          </button>
+        </form>
+      </div>
 
       {/* 6-Language Quick Tabs directly below published count */}
       <div className="flex flex-wrap items-center gap-2 mb-4">
