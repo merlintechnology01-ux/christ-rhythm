@@ -28,8 +28,8 @@ const TOOLS = [
 
 export default function ChurchToolsShowcase() {
   return (
-    <section className="w-full bg-[#0d1017] border-t border-slate-800/80 py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto space-y-5">
+    <section className="w-full bg-[#0d1017] border-t border-slate-800/80 py-6">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-widest text-sky-400">
             For churches &amp; daily worship
@@ -39,7 +39,7 @@ export default function ChurchToolsShowcase() {
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {TOOLS.map((t) => (
             <Link
               key={t.title}
