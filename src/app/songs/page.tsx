@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import CopyLyricsButton from '@/components/songs/CopyLyricsButton';
 import { prisma } from '@/lib/prisma';
 import SongCard from '@/components/songs/SongCard';
 
@@ -264,39 +265,52 @@ export default async function SongsPage({
                   {langSongs.map((song, idx) => {
                     const bg = CARD_GRADIENTS[(langIdx + idx) % CARD_GRADIENTS.length];
                     const preview = getPreviewLines(song.tamilTitle || song.lyrics || song.title, 3);
+                    const copyableLyrics =
+                      song.tamilLyrics ||
+                      song.lyrics ||
+                      song.englishLyrics ||
+                      song.tanglishLyrics ||
+                      '';
                     return (
-                      <Link
+                      <div
                         key={song.id}
-                        href={`/song/${song.slug}`}
                         className="group flex flex-col rounded-2xl bg-white border border-slate-200 hover:border-[#f5ad42] p-3 shadow-sm hover:shadow-md transition"
                       >
-                        <div
-                          data-keep-dark="true"
-                          style={{ background: bg, color: '#ffffff' }}
-                          className="h-28 rounded-xl p-3 flex items-center justify-center text-center overflow-hidden mb-3 shadow-sm"
-                        >
-                          <p
-                            style={{ color: '#ffffff' }}
-                            className="text-xs font-extrabold leading-snug whitespace-pre-line line-clamp-3"
+                        <Link href={`/song/${song.slug}`} className="block">
+                          <div
+                            data-keep-dark="true"
+                            style={{ background: bg, color: '#ffffff' }}
+                            className="h-28 rounded-xl p-3 flex items-center justify-center text-center overflow-hidden mb-3 shadow-sm"
                           >
-                            {preview}
-                          </p>
-                        </div>
-                        <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-700 line-clamp-1">
-                          {song.title}
-                        </h3>
+                            <p
+                              style={{ color: '#ffffff' }}
+                              className="text-xs font-extrabold leading-snug whitespace-pre-line line-clamp-3"
+                            >
+                              {preview}
+                            </p>
+                          </div>
+                          <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-700 line-clamp-1">
+                            {song.title}
+                          </h3>
+                        </Link>
                         <p className="text-[11px] font-medium text-slate-500 line-clamp-1 mt-0.5">
                           {song.artist?.name || 'Christ Rhythm'}
                         </p>
-                        <div className="mt-auto pt-2.5 flex items-center justify-between text-[11px]">
-                          <span className="font-semibold text-slate-500">
+                        <div className="mt-auto pt-2.5 flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-semibold text-slate-500 truncate">
                             {song.category?.name || lang}
                           </span>
-                          <span className="px-2.5 py-0.5 rounded-md border border-emerald-600 text-emerald-700 font-bold group-hover:bg-emerald-600 group-hover:text-white transition">
-                            OPEN
-                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <CopyLyricsButton title={song.title} lyrics={copyableLyrics} />
+                            <Link
+                              href={`/song/${song.slug}`}
+                              className="px-2.5 py-0.5 rounded-md border border-emerald-600 text-emerald-700 font-bold hover:bg-emerald-600 hover:text-white transition"
+                            >
+                              OPEN
+                            </Link>
+                          </div>
                         </div>
-                      </Link>
+                      </div>
                     );
                   })}
                 </div>
