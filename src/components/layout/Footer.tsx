@@ -35,7 +35,7 @@ export default function Footer() {
 
   return (
     <footer className="bg-black text-white py-5 border-t border-slate-800">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-5">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-5">
         {/* Left: Brand & Tagline */}
         <div className="text-center md:text-left">
           <h3 className="text-lg font-extrabold tracking-tight text-white">Christ Rhythm</h3>
