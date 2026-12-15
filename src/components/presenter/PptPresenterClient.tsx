@@ -246,12 +246,16 @@ export default function PptPresenterClient(_props: { songs?: PresenterSong[] } =
 
   const channelRef = useRef<BroadcastChannel | null>(null);
 
+  const effectiveLang =
+    selectedLang !== 'All' && MODE_LABELS[selectedLang]
+      ? selectedLang
+      : activeSong.language && MODE_LABELS[activeSong.language]
+        ? activeSong.language
+        : 'Tamil';
+
   const activeLangLabels = useMemo(() => {
-    const langKey =
-      (activeSong.language && MODE_LABELS[activeSong.language] ? activeSong.language : null) ||
-      (selectedLang !== 'All' && MODE_LABELS[selectedLang] ? selectedLang : 'Tamil');
-    return MODE_LABELS[langKey] || MODE_LABELS.Tamil;
-  }, [activeSong.language, selectedLang]);
+    return MODE_LABELS[effectiveLang] || MODE_LABELS.Tamil;
+  }, [effectiveLang]);
 
   const cues = useMemo(
     () => buildCues(activeSong, format, linesPerScreen, manualOverride),
@@ -264,10 +268,10 @@ export default function PptPresenterClient(_props: { songs?: PresenterSong[] } =
     secondary: '',
   };
 
-  // Search All Songs (/api/songs) when language tab or search box is used
+  // Search All Songs (/api/songs) ONLY when user types in the search box
   useEffect(() => {
     const q = search.trim();
-    if (!q && selectedLang === 'All') {
+    if (!q) {
       setSearchResults([]);
       return;
     }
@@ -533,7 +537,10 @@ export default function PptPresenterClient(_props: { songs?: PresenterSong[] } =
       ? { backgroundColor: bgColor }
       : { background: BG_TEMPLATES[bgTemplateIdx]?.gradient };
 
-  const formatButtons: FormatMode[] = ['primary', 'translit', 'bilingual_translit', 'bilingual_english', 'english'];
+  const formatButtons: FormatMode[] =
+    effectiveLang === 'English'
+      ? ['english']
+      : ['primary', 'translit', 'bilingual_translit', 'bilingual_english', 'english'];
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
@@ -601,7 +608,11 @@ export default function PptPresenterClient(_props: { songs?: PresenterSong[] } =
               <button
                 key={l}
                 type="button"
-                onClick={() => setSelectedLang(l)}
+                onClick={() => {
+                  setSelectedLang(l);
+                  if (l === 'English') setFormat('english');
+                  else if (l !== 'All' && format === 'english') setFormat('primary');
+                }}
                 className={`px-3 py-1.5 rounded-full text-xs font-bold transition ${
                   selectedLang === l
                     ? 'bg-[#f5ad42] text-[#07131c]'
@@ -638,13 +649,13 @@ export default function PptPresenterClient(_props: { songs?: PresenterSong[] } =
         </div>
 
         {/* Search Results Dropdown — ONLY appears when searching or picking a language */}
-        {(search.trim() !== '' || selectedLang !== 'All') && (
+        {search.trim() !== '' && (
           <div className="rounded-xl bg-slate-900/95 border border-slate-700 p-3 space-y-2">
             <div className="flex items-center justify-between text-[11px] text-slate-300">
               <span className="font-bold">
                 {searching
                   ? 'Searching All Songs...'
-                  : `${searchResults.length} songs found (${selectedLang})`}
+                  : `Search Results (${selectedLang})`}
               </span>
               <button
                 type="button"
