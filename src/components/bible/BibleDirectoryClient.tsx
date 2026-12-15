@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BIBLE_BOOKS, type BibleBook } from '@/lib/biblePlans';
+import { transliterateLyrics } from '@/lib/transliterate';
 
 const LANG_OPTIONS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
 type BibleLang = (typeof LANG_OPTIONS)[number];
@@ -15,6 +16,65 @@ const SPEECH_LANG_MAP: Record<BibleLang, string> = {
   Kannada: 'kn-IN',
 };
 
+const ROMAN_LABEL_MAP: Record<BibleLang, string> = {
+  Tamil: 'Tanglish',
+  English: 'English',
+  Malayalam: 'Malayalish',
+  Telugu: 'Telugish',
+  Hindi: 'Hindish',
+  Kannada: 'Kannadish',
+};
+
+const KN_VOWELS: Record<string, string> = {
+  'ಅ': 'a', 'ಆ': 'aa', 'ಇ': 'i', 'ಈ': 'ee', 'ಉ': 'u', 'ಊ': 'oo',
+  'ಋ': 'ri', 'ಎ': 'e', 'ಏ': 'ae', 'ಐ': 'ai', 'ಒ': 'o', 'ಓ': 'oo', 'ಔ': 'au',
+};
+const KN_SIGNS: Record<string, string> = {
+  'ಾ': 'aa', 'ಿ': 'i', 'ೀ': 'ee', 'ು': 'u', 'ೂ': 'oo', 'ೃ': 'ri',
+  'ೆ': 'e', 'ೇ': 'ae', 'ೈ': 'ai', 'ೊ': 'o', 'ೋ': 'oo', 'ೌ': 'au', 'ಂ': 'm', 'ಃ': 'h',
+};
+const KN_CONS: Record<string, string> = {
+  'ಕ': 'k', 'ಖ': 'kh', 'ಗ': 'g', 'ಘ': 'gh', 'ಙ': 'ng',
+  'ಚ': 'ch', 'ಛ': 'chh', 'ಜ': 'j', 'ಝ': 'jh', 'ಞ': 'nj',
+  'ಟ': 't', 'ಠ': 'th', 'ಡ': 'd', 'ಢ': 'dh', 'ಣ': 'n',
+  'ತ': 'th', 'ಥ': 'thh', 'ದ': 'd', 'ಧ': 'dh', 'ನ': 'n',
+  'ಪ': 'p', 'ಫ': 'ph', 'ಬ': 'b', 'ಭ': 'bh', 'ಮ': 'm',
+  'ಯ': 'y', 'ರ': 'r', 'ಲ': 'l', 'ವ': 'v', 'ಶ': 'sh', 'ಷ': 'sh', 'ಸ': 's', 'ಹ': 'h', 'ಳ': 'l',
+};
+
+function toKannadish(text: string): string {
+  let out = '';
+  const chars = Array.from(text);
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    if (KN_VOWELS[ch]) {
+      out += KN_VOWELS[ch];
+    } else if (KN_CONS[ch]) {
+      const next = chars[i + 1];
+      if (next === '್') {
+        out += KN_CONS[ch];
+        i++;
+      } else if (next && KN_SIGNS[next]) {
+        out += KN_CONS[ch] + KN_SIGNS[next];
+        i++;
+      } else {
+        out += KN_CONS[ch] + 'a';
+      }
+    } else if (KN_SIGNS[ch]) {
+      out += KN_SIGNS[ch];
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+function toRomanized(text: string, lang: BibleLang): string {
+  if (!text || lang === 'English') return text;
+  if (lang === 'Kannada') return toKannadish(text);
+  return transliterateLyrics(text, lang);
+}
+
 export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initialLang?: string }) {
   const normalizedInit = (LANG_OPTIONS.find((l) => l.toLowerCase() === initialLang.toLowerCase()) || 'Tamil') as BibleLang;
   const [lang, setLang] = useState<BibleLang>(normalizedInit);
@@ -23,6 +83,7 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
   const [selectedBook, setSelectedBook] = useState<BibleBook>(BIBLE_BOOKS[0]);
   const [chapter, setChapter] = useState<number>(1);
   const [verses, setVerses] = useState<{ verse: number; text: string }[]>([]);
+  const [scriptMode, setScriptMode] = useState<'native' | 'roman' | 'both'>('native');
   const [loadingChapter, setLoadingChapter] = useState(false);
 
   // Built-in Audio Play / Stop (no verse numbers spoken!)
@@ -185,7 +246,10 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
             <button
               key={l}
               type="button"
-              onClick={() => setLang(l)}
+              onClick={() => {
+                setLang(l);
+                if (l === 'English') setScriptMode('native');
+              }}
               className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
                 lang === l ? 'bg-[#06295c] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
@@ -284,6 +348,39 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
                 {selectedBook.en} {chapter} ({lang} Bible)
               </p>
             </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {lang !== 'English' && (
+                <div className="inline-flex items-center rounded-xl bg-slate-100 p-1 border border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => setScriptMode('native')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                      scriptMode === 'native' ? 'bg-[#06295c] text-white' : 'text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    {lang}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScriptMode('roman')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                      scriptMode === 'roman' ? 'bg-[#f5ad42] text-[#07131c]' : 'text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    {ROMAN_LABEL_MAP[lang]}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setScriptMode('both')}
+                    className={`px-2.5 py-1 rounded-lg text-xs font-bold transition ${
+                      scriptMode === 'both' ? 'bg-[#06295c] text-white' : 'text-slate-700 hover:bg-white'
+                    }`}
+                  >
+                    Both
+                  </button>
+                </div>
+              )}
+
             <select
               value={chapter}
               onChange={(e) => setChapter(Number(e.target.value))}
@@ -295,18 +392,34 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
                 </option>
               ))}
             </select>
+            </div>
           </div>
 
           {loadingChapter ? (
             <div className="py-12 text-center text-sm text-slate-500">Loading {lang} chapter...</div>
           ) : verses.length > 0 ? (
             <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2 text-sm leading-relaxed text-slate-800">
-              {verses.map((v) => (
-                <p key={v.verse}>
-                  <span className="font-extrabold text-[#06295c] mr-2">{v.verse}.</span>
-                  {v.text}
-                </p>
-              ))}
+              {verses.map((v) => {
+                const roman = lang !== 'English' ? toRomanized(v.text, lang) : v.text;
+                return (
+                  <div key={v.verse} className="space-y-0.5">
+                    {scriptMode !== 'roman' && (
+                      <p>
+                        <span className="font-extrabold text-[#06295c] mr-2">{v.verse}.</span>
+                        {v.text}
+                      </p>
+                    )}
+                    {scriptMode !== 'native' && lang !== 'English' && (
+                      <p className={scriptMode === 'both' ? 'text-xs text-slate-500 pl-5 italic' : ''}>
+                        {scriptMode === 'roman' && (
+                          <span className="font-extrabold text-[#06295c] mr-2">{v.verse}.</span>
+                        )}
+                        {roman}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           ) : (
             <div className="py-10 text-center text-sm text-slate-500">
