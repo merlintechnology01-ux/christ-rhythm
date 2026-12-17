@@ -416,7 +416,7 @@ export default function SongUploadForm({
             .replace(/[.,!?;:"'()\[\]]+/g, '')
             .trim()
         )
-        .find((l) => /[\p{L}]/u.test(l)) || ''
+        .find((l) => /[A-Za-z\u0B80-\u0BFF\u0D00-\u0D7F\u0900-\u097F\u0C00-\u0C7F\u0C80-\u0CFF]/.test(l)) || ''
     );
   };
 
@@ -594,7 +594,7 @@ export default function SongUploadForm({
 
   const submitSong = async (
     action: 'save' | 'add_another' | 'continue',
-    overrideStatus?: string
+    overrideStatus?: 'PUBLISHED' | 'DRAFT'
   ) => {
     const effectiveStatus = overrideStatus || status;
     if (overrideStatus) setStatus(overrideStatus);
