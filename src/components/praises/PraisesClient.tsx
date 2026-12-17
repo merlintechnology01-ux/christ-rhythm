@@ -1,9 +1,85 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { transliterateLyrics } from '@/lib/transliterate';
 
-const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
+const LANGS = [
+  'Tamil',
+  'English',
+  'Telugu',
+  'Malayalam',
+  'Hindi',
+  'Kannada',
+  'Bengali',
+  'Marathi',
+  'Odia',
+  'Assamese',
+] as const;
 type Lang = (typeof LANGS)[number];
+
+const SPEECH_LOCALE: Record<Lang, string> = {
+  Tamil: 'ta-IN',
+  English: 'en-IN',
+  Telugu: 'te-IN',
+  Malayalam: 'ml-IN',
+  Hindi: 'hi-IN',
+  Kannada: 'kn-IN',
+  Bengali: 'bn-IN',
+  Marathi: 'mr-IN',
+  Odia: 'or-IN',
+  Assamese: 'as-IN',
+};
+
+const ROMAN_LABEL: Record<Lang, string> = {
+  Tamil: 'Tanglish',
+  English: 'English',
+  Telugu: 'Telugish',
+  Malayalam: 'Manglish',
+  Hindi: 'Hinglish',
+  Kannada: 'Kannadish',
+  Bengali: 'Banglish',
+  Marathi: 'Marathish',
+  Odia: 'Odiash',
+  Assamese: 'Assamesh',
+};
+
+const KN_V: Record<string, string> = { 'ಅ':'a','ಆ':'aa','ಇ':'i','ಈ':'ee','ಉ':'u','ಊ':'oo','ಋ':'ri','ಎ':'e','ಏ':'ae','ಐ':'ai','ಒ':'o','ಓ':'oo','ಔ':'au' };
+const KN_S: Record<string, string> = { 'ಾ':'aa','ಿ':'i','ೀ':'ee','ು':'u','ೂ':'oo','ೃ':'ri','ೆ':'e','ೇ':'ae','ೈ':'ai','ೊ':'o','ೋ':'oo','ೌ':'au','ಂ':'m','ಃ':'h' };
+const KN_C: Record<string, string> = { 'ಕ':'k','ಖ':'kh','ಗ':'g','ಘ':'gh','ಙ':'ng','ಚ':'ch','ಛ':'chh','ಜ':'j','ಝ':'jh','ಞ':'nj','ಟ':'t','ಠ':'th','ಡ':'d','ಢ':'dh','ಣ':'n','ತ':'th','ಥ':'thh','ದ':'d','ಧ':'dh','ನ':'n','ಪ':'p','ಫ':'ph','ಬ':'b','ಭ':'bh','ಮ':'m','ಯ':'y','ರ':'r','ಲ':'l','ವ':'v','ಶ':'sh','ಷ':'sh','ಸ':'s','ಹ':'h','ಳ':'l' };
+
+const BN_V: Record<string, string> = { 'অ':'o','আ':'aa','ই':'i','ঈ':'ee','উ':'u','ঊ':'oo','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou' };
+const BN_S: Record<string, string> = { 'া':'aa','ি':'i','ী':'ee','ু':'u','ূ':'oo','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou','ং':'ng','ঃ':'h','ঁ':'n' };
+const BN_C: Record<string, string> = { 'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'nj','ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'th','থ':'thh','দ':'d','ধ':'dh','ন':'n','প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ৰ':'r','ল':'l','ৱ':'w','শ':'sh','ষ':'sh','স':'s','হ':'h' };
+
+const OR_V: Record<string, string> = { 'ଅ':'a','ଆ':'aa','ଇ':'i','ଈ':'ee','ଉ':'u','ଊ':'oo','ଋ':'ri','ଏ':'e','ଐ':'ai','ଓ':'o','ଔ':'au' };
+const OR_S: Record<string, string> = { 'ା':'aa','ି':'i','ୀ':'ee','ୁ':'u','ୂ':'oo','ୃ':'ri','େ':'e','ୈ':'ai','ୋ':'o','ୌ':'au','ଂ':'m','ଃ':'h','ଁ':'n' };
+const OR_C: Record<string, string> = { 'କ':'k','ଖ':'kh','ଗ':'g','ଘ':'gh','ଙ':'ng','ଚ':'ch','ଛ':'chh','ଜ':'j','ଝ':'jh','ଞ':'nj','ଟ':'t','ଠ':'th','ଡ':'d','ଢ':'dh','ଣ':'n','ତ':'th','ଥ':'thh','ଦ':'d','ଧ':'dh','ନ':'n','ପ':'p','ଫ':'ph','ବ':'b','ଭ':'bh','ମ':'m','ଯ':'j','ୟ':'y','ର':'r','ଲ':'l','ଳ':'l','ଵ':'v','ଶ':'sh','ଷ':'sh','ସ':'s','ହ':'h' };
+
+function trTable(text: string, v: Record<string,string>, c: Record<string,string>, s: Record<string,string>, vir: string): string {
+  let out = '';
+  const chs = Array.from(text);
+  for (let i = 0; i < chs.length; i++) {
+    const ch = chs[i];
+    if (v[ch]) out += v[ch];
+    else if (c[ch]) {
+      const nxt = chs[i+1];
+      if (nxt === vir) { out += c[ch]; i++; }
+      else if (nxt && s[nxt]) { out += c[ch] + s[nxt]; i++; }
+      else out += c[ch] + 'a';
+    } else if (s[ch]) out += s[ch];
+    else if (ch !== vir) out += ch;
+  }
+  return out;
+}
+
+function toRoman(text: string, lang: Lang): string {
+  if (!text || lang === 'English') return text;
+  if (lang === 'Kannada') return trTable(text, KN_V, KN_C, KN_S, '್');
+  if (lang === 'Bengali' || lang === 'Assamese') return trTable(text, BN_V, BN_C, BN_S, '্');
+  if (lang === 'Odia') return trTable(text, OR_V, OR_C, OR_S, '୍');
+  if (lang === 'Marathi') return transliterateLyrics(text, 'Hindi');
+  return transliterateLyrics(text, lang);
+}
 
 interface PraiseRow {
   id: number;
@@ -17,6 +93,7 @@ const PAGE_SIZE = 50;
 
 export default function PraisesClient({ initialPraises }: { initialPraises: PraiseRow[] }) {
   const [language, setLanguage] = useState<Lang>('Tamil');
+  const [scriptMode, setScriptMode] = useState<'native' | 'roman' | 'both'>('native');
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [translating, setTranslating] = useState(false);
@@ -135,17 +212,48 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
     return translations[language]?.[base] || cacheRef.current[language]?.[base] || base;
   };
 
+  const speakFallback = (cleanText: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      setAudioState('idle');
+      setPlayingId(null);
+      return;
+    }
+    const locale = SPEECH_LOCALE[language] || 'en-IN';
+    const voices = window.speechSynthesis.getVoices();
+    const matched =
+      voices.find((v) => v.lang.toLowerCase() === locale.toLowerCase()) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith(locale.split('-')[0].toLowerCase()));
+    const u = new SpeechSynthesisUtterance(cleanText.slice(0, 2500));
+    u.lang = locale;
+    if (matched) u.voice = matched;
+    u.rate = 0.95;
+    u.onend = () => {
+      setAudioState('idle');
+      setPlayingId(null);
+    };
+    u.onerror = () => {
+      setAudioState('idle');
+      setPlayingId(null);
+    };
+    setAudioState('playing');
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+  };
+
   const playText = async (text: string, itemId?: number) => {
     stopAudio();
     stopRef.current = false;
+    const clean = (text || '').replace(/^\d+[\.\)\s]+/gm, '').trim();
+    if (!clean) return;
     if (itemId !== undefined) setPlayingId(itemId);
     setAudioState('loading');
 
+    let playedServer = false;
     try {
       const res = await fetch('/api/praises/tts', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, language }),
+        body: JSON.stringify({ text: clean, language }),
       });
       const data = await res.json();
       const chunks: string[] = Array.isArray(data?.chunks) ? data.chunks : [];
@@ -153,6 +261,7 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
         setAudioState('playing');
         for (const src of chunks) {
           if (stopRef.current) break;
+          playedServer = true;
           await new Promise<void>((resolve) => {
             const audio = new Audio(src);
             audioRef.current = audio;
@@ -161,11 +270,20 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
             audio.play().catch(() => resolve());
           });
         }
+      } else if (!stopRef.current) {
+        speakFallback(clean);
+        return;
       }
     } catch {
-      // ignore
+      if (!stopRef.current && !playedServer) {
+        speakFallback(clean);
+        return;
+      }
     } finally {
-      if (!stopRef.current) {
+      if (
+        !stopRef.current &&
+        !(typeof window !== 'undefined' && window.speechSynthesis && window.speechSynthesis.speaking)
+      ) {
         setAudioState('idle');
         setPlayingId(null);
       }
@@ -243,6 +361,53 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
         )}
       </div>
 
+      {/* Script Mode Toggle (Native / Tanglish / Both) */}
+      {language !== 'English' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-full overflow-hidden border border-slate-400">
+            <button
+              type="button"
+              onClick={() => setScriptMode('native')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'native'
+                  ? { backgroundColor: '#06295c', color: '#ffffff' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              {language}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScriptMode('roman')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'roman'
+                  ? { backgroundColor: '#f5ad42', color: '#07131c' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              {ROMAN_LABEL[language]}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScriptMode('both')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'both'
+                  ? { backgroundColor: '#06295c', color: '#ffffff' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              Both
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Search + Pagination */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <input
@@ -299,9 +464,23 @@ export default function PraisesClient({ initialPraises }: { initialPraises: Prai
               key={p.id}
               className="flex items-center justify-between gap-3 py-1.5"
             >
-              <p className="text-sm sm:text-[15px] text-slate-100 leading-snug">
-                {p.number}. {displayText(p)}
-              </p>
+              <div className="space-y-0.5">
+                {(language === 'English' || scriptMode === 'native' || scriptMode === 'both') && (
+                  <p className="text-sm sm:text-[15px] text-slate-100 leading-snug">
+                    {p.number}. {displayText(p)}
+                  </p>
+                )}
+                {language !== 'English' && scriptMode === 'roman' && (
+                  <p className="text-sm sm:text-[15px] text-slate-100 leading-snug">
+                    {p.number}. {toRoman(displayText(p), language)}
+                  </p>
+                )}
+                {language !== 'English' && scriptMode === 'both' && (
+                  <p className="text-xs italic text-slate-400 pl-5">
+                    {toRoman(displayText(p), language)}
+                  </p>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() =>

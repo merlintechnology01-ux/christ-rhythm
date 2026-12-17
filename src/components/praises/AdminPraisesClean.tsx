@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 
-const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'] as const;
+const LANGS = ['Tamil', 'English', 'Telugu', 'Malayalam', 'Hindi', 'Kannada', 'Bengali', 'Marathi', 'Odia', 'Assamese'] as const;
 type Lang = (typeof LANGS)[number];
 
 interface PraiseRow {

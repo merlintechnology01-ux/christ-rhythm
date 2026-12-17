@@ -6,10 +6,14 @@ export const dynamic = 'force-dynamic';
 const LANG_CODE: Record<string, string> = {
   Tamil: 'ta',
   English: 'en',
-  Malayalam: 'ml',
   Telugu: 'te',
+  Malayalam: 'ml',
   Hindi: 'hi',
   Kannada: 'kn',
+  Bengali: 'bn',
+  Marathi: 'mr',
+  Odia: 'or',
+  Assamese: 'as',
 };
 
 const SCRIPT_RE: Record<string, RegExp> = {
@@ -18,6 +22,10 @@ const SCRIPT_RE: Record<string, RegExp> = {
   kn: /[\u0C80-\u0CFF]/,
   te: /[\u0C00-\u0C7F]/,
   hi: /[\u0900-\u097F]/,
+  mr: /[\u0900-\u097F]/,
+  bn: /[\u0980-\u09FF]/,
+  as: /[\u0980-\u09FF]/,
+  or: /[\u0B00-\u0B7F]/,
   en: /[A-Za-z]/,
 };
 
