@@ -39,9 +39,14 @@ const normalizeDupKey = (s: string): string =>
 
 const LANG_GROUPS: { group: string; options: string[] }[] = [
   { group: 'Tamil', options: ['Tamil', 'Tanglish', 'Tamil + Tanglish', 'Tamil + English', 'English'] },
+  { group: 'Telugu', options: ['Telugu', 'Telugish', 'Telugu + Telugish', 'Telugu + English', 'English'] },
   { group: 'Malayalam', options: ['Malayalam', 'Manglish', 'Malayalam + Manglish', 'Malayalam + English', 'English'] },
   { group: 'Hindi', options: ['Hindi', 'Hindish', 'Hindi + Hindish', 'Hindi + English', 'English'] },
-  { group: 'Telugu', options: ['Telugu', 'Telugish', 'Telugu + Telugish', 'Telugu + English', 'English'] },
+  { group: 'Kannada', options: ['Kannada', 'Kannadish', 'Kannada + Kannadish', 'Kannada + English', 'English'] },
+  { group: 'Bengali', options: ['Bengali', 'Banglish', 'Bengali + Banglish', 'Bengali + English', 'English'] },
+  { group: 'Marathi', options: ['Marathi', 'Marathish', 'Marathi + Marathish', 'Marathi + English', 'English'] },
+  { group: 'Odia', options: ['Odia', 'Odiash', 'Odia + Odiash', 'Odia + English', 'English'] },
+  { group: 'Assamese', options: ['Assamese', 'Assamesh', 'Assamese + Assamesh', 'Assamese + English', 'English'] },
 ];
 
 const QUICK_SEASON_CATEGORIES: { label: string; q: string; section?: string }[] = [

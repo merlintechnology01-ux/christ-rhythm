@@ -10,9 +10,14 @@ import {
 
 const LANG_ISO: Record<string, string> = {
   Tamil: 'ta',
+  Telugu: 'te',
   Malayalam: 'ml',
   Hindi: 'hi',
-  Telugu: 'te',
+  Kannada: 'kn',
+  Bengali: 'bn',
+  Marathi: 'mr',
+  Odia: 'or',
+  Assamese: 'as',
 };
 
 async function translateLineMyMemory(line: string, sl: string): Promise<string> {
