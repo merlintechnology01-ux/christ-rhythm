@@ -90,10 +90,16 @@ export default async function AdminSongsPage() {
                   <tr key={song.id} className="hover:bg-slate-50">
                     <td className="p-3.5 text-slate-700 font-bold text-xs">{idx + 1}</td>
                     <td className="p-3.5">
-                      <p className="font-bold text-[#06295c]">{song.title}</p>
-                      {song.tamilTitle && (
-                        <p className="text-xs text-slate-500">{song.tamilTitle}</p>
-                      )}
+                      <Link href={`/admin/songs/${song.id}/edit`} className="group block">
+                        <p className="font-bold text-[#06295c] group-hover:text-blue-700 group-hover:underline transition">
+                          {song.title}
+                        </p>
+                        {song.tamilTitle && (
+                          <p className="text-xs text-slate-500 group-hover:text-blue-600 transition">
+                            {song.tamilTitle}
+                          </p>
+                        )}
+                      </Link>
                       <p className="text-[11px] text-slate-400">{song.artist?.name || 'Christ Rhythm'}</p>
                     </td>
                     <td className="p-3.5 text-center">
@@ -104,15 +110,9 @@ export default async function AdminSongsPage() {
                     <td className="p-3.5 text-xs text-slate-600 whitespace-nowrap">
                       {formatDateTime(song.publishedAt || song.createdAt)}
                     </td>
-                    <td className="p-3.5 text-center text-xs font-semibold whitespace-nowrap">
-                      {song.pptUrl ? (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
-                          Uploaded
-                        </span>
-                      ) : song.lyrics || song.tamilLyrics || song.englishLyrics || song.tanglishLyrics ? (
-                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
-                          Auto
-                        </span>
+                    <td className="p-3.5 text-center text-xs font-semibold">
+                      {song.pptUrl || song.lyrics || song.tamilLyrics || song.englishLyrics || song.tanglishLyrics ? (
+                        <span className="text-emerald-700">Yes</span>
                       ) : (
                         <span className="text-slate-400">No</span>
                       )}
