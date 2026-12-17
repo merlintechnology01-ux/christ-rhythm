@@ -179,8 +179,8 @@ export default function SongUploadForm({
         const data = await res.json();
         if (data.transliterated) setLyrics2(data.transliterated);
         if (data.bilingualTranslit) setLyrics3(data.bilingualTranslit);
-        autoFillTitlesAndSeo(lyrics1, data.transliterated || lyrics2, activeLang);
-        await generateAutoThumbnail(lyrics1, activeLang, false);
+        autoFillTitlesAndSeo(rawText, data.transliterated || lyrics2, activeLang);
+        await generateAutoThumbnail(rawText, activeLang, false);
         const next = new Set<string>([
           activeLang,
           translitLabel,
@@ -206,7 +206,12 @@ export default function SongUploadForm({
   const handlePrimaryLyricsChange = (val: string) => {
     setLyrics1(val);
     if (autoConvert) {
+      const detected = detectLanguageFromText(val);
+      const activeLang = detected !== 'English' ? detected : primaryLang;
       applyInstantTransliteration(val, lyrics5);
+      if (val.trim()) {
+        autoFillTitlesAndSeo(val, lyrics2, activeLang);
+      }
     }
   };
 
@@ -216,7 +221,10 @@ export default function SongUploadForm({
     if (pasted && pasted.trim()) {
       setTimeout(() => {
         const currentVal = (e.target as HTMLTextAreaElement)?.value || pasted;
+        const detected = detectLanguageFromText(currentVal);
+        const activeLang = detected !== 'English' ? detected : primaryLang;
         applyInstantTransliteration(currentVal, lyrics5);
+        autoFillTitlesAndSeo(currentVal, lyrics2, activeLang);
         runFullApiGeneration(currentVal, lyrics5);
       }, 50);
     }
@@ -388,20 +396,24 @@ export default function SongUploadForm({
     setThumbnail(dataUrl);
   };
 
-  const autoFillTitlesAndSeo = (primaryLyrics: string, translitLyrics: string, lang: string) => {
-    const firstPrimary =
-      primaryLyrics
+  const pickTitleLine = (text: string) => {
+    return (
+      text
         .split(/\r?\n/)
-        .map((l) => l.trim())
-        .find(Boolean) || '';
-    const firstTranslit =
-      translitLyrics
-        .split(/\r?\n/)
-        .map((l) => l.trim())
-        .find(Boolean) || '';
+        .map((l) =>
+          l
+            .replace(/^[-–—\s\d.,()]+/, '')
+            .replace(/[-–—\s\d.,()]+$/, '')
+            .replace(/[.,!?;:"'()\[\]]+/g, '')
+            .trim()
+        )
+        .find((l) => /[\p{L}]/u.test(l)) || ''
+    );
+  };
 
-    const cleanReg = firstPrimary.replace(/[.,!?;:"'()\[\]]+/g, '').trim();
-    const cleanEng = firstTranslit.replace(/[.,!?;:"'()\[\]]+/g, '').trim();
+  const autoFillTitlesAndSeo = (primaryLyrics: string, translitLyrics: string, lang: string) => {
+    const cleanReg = pickTitleLine(primaryLyrics);
+    const cleanEng = pickTitleLine(translitLyrics);
 
     const finalReg = tamilTitle.trim() || cleanReg;
     const finalEng = title.trim() || cleanEng || cleanReg;
@@ -454,12 +466,21 @@ export default function SongUploadForm({
       [lyrics5, setLyrics5],
     ];
     let totalRemoved = 0;
-    boxes.forEach(([val, setter]) => {
+    let nextL1 = lyrics1;
+    let nextL2 = lyrics2;
+    boxes.forEach(([val, setter], idx) => {
       if (!val || !val.trim()) return;
       const res = cleanDashAndNumbers(val);
       if (res.formatted !== val) setter(res.formatted);
+      if (idx === 0) nextL1 = res.formatted;
+      if (idx === 1) nextL2 = res.formatted;
       totalRemoved += res.removed;
     });
+    if (nextL1.trim()) {
+      const detected = detectLanguageFromText(nextL1);
+      const activeLang = detected !== 'English' ? detected : primaryLang;
+      autoFillTitlesAndSeo(nextL1, nextL2, activeLang);
+    }
     setMessage(
       totalRemoved > 0
         ? `Fixed Error: removed ${totalRemoved} extra item(s) (-1/-2, (2), dashed banner, cue, punctuation).`
