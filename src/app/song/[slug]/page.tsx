@@ -74,7 +74,11 @@ export default async function SongDetailPage({
       />
       <div className="bg-white shadow-md rounded-2xl p-6 md:p-10 border border-slate-200">
         <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-          <span className="text-xs font-bold text-[#06295c] bg-amber-100 px-3 py-1 rounded-full uppercase">
+          <span
+            data-keep-dark="true"
+            style={{ backgroundColor: '#f5ad42', color: '#07131c' }}
+            className="text-xs font-extrabold px-3.5 py-1 rounded-full uppercase shadow-sm"
+          >
             {song.category?.name || 'Worship'}
           </span>
           <FavoriteButton songId={song.id} />

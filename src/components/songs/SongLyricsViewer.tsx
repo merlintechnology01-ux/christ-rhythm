@@ -160,12 +160,12 @@ export default function SongLyricsViewer({
       {(pptUrl || presenterUrl) && (
         <div className="flex flex-wrap gap-3">
           {pptUrl && (
-            <a href={pptUrl} download className="px-4 py-2 rounded-xl bg-[#06295c] text-white text-xs font-bold hover:bg-blue-900">
+            <a href={pptUrl} download data-keep-dark="true" style={{ backgroundColor: '#06295c', color: '#ffffff' }} className="px-4 py-2 rounded-xl text-xs font-bold hover:brightness-110 transition">
               Download PPT
             </a>
           )}
           {presenterUrl && (
-            <a href={presenterUrl} download className="px-4 py-2 rounded-xl bg-[#f8c146] text-[#06295c] text-xs font-bold hover:bg-amber-400">
+            <a href={presenterUrl} download data-keep-dark="true" style={{ backgroundColor: '#f5ad42', color: '#07131c' }} className="px-4 py-2 rounded-xl text-xs font-bold hover:brightness-110 transition">
               Download Presenter File
             </a>
           )}
@@ -184,11 +184,13 @@ export default function SongLyricsViewer({
                   setShowChords(false);
                   setActive(i);
                 }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+                data-keep-dark="true"
+                style={
                   !showChords && active === i
-                    ? 'bg-[#06295c] text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
+                    ? { backgroundColor: '#06295c', color: '#ffffff' }
+                    : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+                }
+                className="px-3.5 py-1.5 rounded-full text-xs font-bold transition hover:brightness-95"
               >
                 {tab.label}
               </button>
@@ -210,11 +212,13 @@ export default function SongLyricsViewer({
                   return next;
                 });
               }}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+              data-keep-dark="true"
+              style={
                 showChords
-                  ? 'bg-[#06295c] text-white'
-                  : 'bg-amber-100 text-[#06295c] hover:bg-amber-200'
-              }`}
+                  ? { backgroundColor: '#06295c', color: '#ffffff' }
+                  : { backgroundColor: '#f5ad42', color: '#07131c' }
+              }
+              className="px-3.5 py-1.5 rounded-full text-xs font-extrabold shadow-sm transition hover:brightness-95"
             >
               Chords
             </button>
@@ -227,6 +231,7 @@ export default function SongLyricsViewer({
             setSlideIdx(0);
             setPresenterOpen(true);
           }}
+          data-keep-dark="true"
           style={{ backgroundColor: '#f5ad42', color: '#07131c' }}
           className="px-4 py-1.5 rounded-full text-xs font-extrabold shadow-sm hover:opacity-90 transition shrink-0"
         >
@@ -273,11 +278,13 @@ export default function SongLyricsViewer({
                     key={ct.key}
                     type="button"
                     onClick={() => setChordLangIdx(i)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition ${
+                    data-keep-dark="true"
+                    style={
                       chordLangIdx === i
-                        ? 'bg-[#06295c] text-white'
-                        : 'bg-white border border-slate-300 text-slate-700 hover:border-amber-400'
-                    }`}
+                        ? { backgroundColor: '#06295c', color: '#ffffff', borderColor: '#06295c' }
+                        : { backgroundColor: '#e2e8f0', color: '#0f172a', borderColor: '#94a3b8' }
+                    }
+                    className="px-3 py-1 rounded-full border text-xs font-bold transition hover:brightness-95"
                   >
                     {ct.label}
                   </button>
