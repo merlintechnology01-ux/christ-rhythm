@@ -116,21 +116,24 @@ const INLINE_TAG_RE = new RegExp(
   'gi'
 );
 
-// Standalone structural label or number line
+// Lines containing ONLY digits, spaces, dashes, dots, commas, parens (e.g. "1 2 3 4", "-1 2 3", "-1 4 3", "14421")
+const NUMBERS_ONLY_LINE_RE = /^[\s\-–—_=*~•·:.,;!?()\[\]{}<>|/#\d]+$/;
+
+// Standalone structural label line
 const STANDALONE_LABEL_RE = new RegExp(
-  `^${WRAP_OPT}(?:(?:${STRUCT_LABELS})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?)(?:${WRAP}(?:(?:${STRUCT_LABELS})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?|\\d{1,2}))*${WRAP_OPT}$|^${WRAP_OPT}\\d{1,2}[.)]?${WRAP_OPT}$`,
+  `^${WRAP_OPT}(?:(?:${STRUCT_LABELS})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?)(?:${WRAP}(?:(?:${STRUCT_LABELS})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?|\\d+))*${WRAP_OPT}$`,
   'i'
 );
 
-// Leading structural label/dash/number prefix (keeps real lyrics intact!)
+// Leading structural label / dash / number sequence prefix (e.g. "1. ", "-1 2 3 ", "சரணம் 1 ")
 const LEADING_LABEL_RE = new RegExp(
-  `^(?:${WRAP}|(?:${STRUCT_LABELS})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?(?:\\s*[:.\\-–—=)]+\\s*|\\s+)|\\(?\\d{1,2}\\)?[.)]\\s*)`,
+  `^(?:${WRAP}|(?:${STRUCT_LABELS})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?(?:\\s*[:.\\-–—=)]+\\s*|\\s+)|(?:[-–—]?\\d+(?:[.,:\\-–—)]+)?\\s+)+)`,
   'i'
 );
 
-// Trailing dash-wrapped structural label or repeated dash
+// Trailing dash-wrapped structural label, repeated dash, or trailing number sequence (e.g. " -1 2 3", " 1 2 3 4", " -1 4 3")
 const TRAILING_LABEL_DASH_RE = new RegExp(
-  `\\s*[\\-–—_=*~]{1,}\\s*(?:${STRUCT_LABELS}|${DASHED_ONLY_WORDS})(?:\\s*(?:\\d+|[A-Z]))?${WRAP_OPT}$|\\s*[\\-–—_=*~]{2,}${WRAP_OPT}$`,
+  `\\s*[\\-–—_=*~]{1,}\\s*(?:${STRUCT_LABELS}|${DASHED_ONLY_WORDS})(?:\\s*(?:\\d+|[A-Z]))?${WRAP_OPT}$|\\s*[\\-–—_=*~]{2,}${WRAP_OPT}$|(?:\\s+[-–—]?\\d+(?:[.,:\\-–—)]+)?)+\\s*$`,
   'i'
 );
 
@@ -244,7 +247,7 @@ export function formatAndFixLyrics(raw: string, _lang = 'Tamil'): FormatLyricsRe
       continue;
     }
 
-    if (SEPARATOR_ONLY_RE.test(trimmed) || CHORD_ONLY_LINE_RE.test(trimmed)) {
+    if (SEPARATOR_ONLY_RE.test(trimmed) || NUMBERS_ONLY_LINE_RE.test(trimmed) || CHORD_ONLY_LINE_RE.test(trimmed)) {
       removedLabels += 1;
       continue;
     }
