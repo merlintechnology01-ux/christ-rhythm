@@ -1,3 +1,4 @@
+import { formatAndFixLyrics } from '@/lib/lyricsFormatter';
 'use client';
 
 import { useState } from 'react';
@@ -440,6 +441,44 @@ export default function SongUploadForm({
         .filter(Boolean)
         .join(', ');
       if (!seoKeywords.trim()) setSeoKeywords(builtKeywords);
+    }
+  };
+
+  const handleFixSpellingAndClean = () => {
+    const boxes: [string, (v: string) => void, string][] = [
+      [lyrics1, setLyrics1, primaryLang],
+      [lyrics2, setLyrics2, primaryLang],
+      [lyrics3, setLyrics3, primaryLang],
+      [lyrics4, setLyrics4, 'English'],
+      [lyrics5, setLyrics5, 'English'],
+    ];
+    let totalFixes = 0;
+    let totalRemoved = 0;
+    const allWarnings: string[] = [];
+
+    boxes.forEach(([val, setter, lang], idx) => {
+      if (!val || !val.trim()) return;
+      const res = formatAndFixLyrics(val, lang);
+      if (res.formatted !== val) {
+        setter(res.formatted);
+      }
+      totalFixes += res.fixes;
+      totalRemoved += res.removedLabels;
+      if (idx === 0 && res.warnings.length > 0) {
+        allWarnings.push(...res.warnings);
+      }
+    });
+
+    if (allWarnings.length > 0) {
+      setMessage(
+        `✅ Cleaned! (${totalFixes} spelling/space fix(es), ${totalRemoved} label/number/chord(s) removed). Check: ${allWarnings.slice(0, 3).join(' • ')}`
+      );
+    } else if (totalFixes === 0 && totalRemoved === 0) {
+      setMessage('✅ Lyrics look clean — no spelling mistakes, labels, numbers, or chords found.');
+    } else {
+      setMessage(
+        `✅ Cleaned! (${totalFixes} spelling/space fix(es), ${totalRemoved} label/number/chord(s) removed).`
+      );
     }
   };
 
@@ -985,6 +1024,13 @@ export default function SongUploadForm({
                     className="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-200"
                   >
                     Jump to SEO &darr;
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleFixSpellingAndClean}
+                    className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
+                  >
+                    ✨ Fix Spelling &amp; Clean
                   </button>
                   <button
                     type="button"
