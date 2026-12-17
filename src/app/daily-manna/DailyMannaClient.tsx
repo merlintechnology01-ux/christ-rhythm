@@ -108,6 +108,118 @@ function pickPartForLang(text: string, ref: string, lang: Lang): { verse: string
   return { verse: sourceVerse, ref: sourceRef, isNative: false };
 }
 
+type SceneType = 'sunrise' | 'cross' | 'mountain' | 'water' | 'meadow' | 'night';
+
+function detectVerseScene(text: string): SceneType {
+  const s = (text || '').toLowerCase();
+  if (/cross|love|jesus|grace|salvation|pray|faith|சிலுவை|அன்பு|இயேசு|கிருபை|இரட்சிப்பு|ஜெபம்/.test(s)) return 'cross';
+  if (/mountain|rock|strength|shield|refuge|fortress|மலை|கன்மலை|பலன்|கேடகம்|அடைக்கலம்|அரணு/.test(s)) return 'mountain';
+  if (/water|river|rain|sea|spirit|living|தண்ணீர்|நதி|மழை|கடல்|ஆவி/.test(s)) return 'water';
+  if (/shepherd|pasture|green|rest|field|மேய்ப்பன்|புல்வெளி|இளைப்பாறுதல்/.test(s)) return 'meadow';
+  if (/night|star|fear|comfort|dark|moon|இரவு|நட்சத்திரம்|பயம்|ஆறுதல்|இருள்/.test(s)) return 'night';
+  return 'sunrise';
+}
+
+function drawVerseScene(ctx: CanvasRenderingContext2D, w: number, h: number, scene: SceneType) {
+  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  if (scene === 'cross') {
+    sky.addColorStop(0, '#1e1b4b');
+    sky.addColorStop(0.55, '#7c2d12');
+    sky.addColorStop(1, '#f59e0b');
+  } else if (scene === 'mountain') {
+    sky.addColorStop(0, '#0f172a');
+    sky.addColorStop(0.55, '#334155');
+    sky.addColorStop(1, '#94a3b8');
+  } else if (scene === 'water') {
+    sky.addColorStop(0, '#0c4a6e');
+    sky.addColorStop(0.55, '#0284c7');
+    sky.addColorStop(1, '#38bdf8');
+  } else if (scene === 'meadow') {
+    sky.addColorStop(0, '#064e3b');
+    sky.addColorStop(0.55, '#047857');
+    sky.addColorStop(1, '#fbbf24');
+  } else if (scene === 'night') {
+    sky.addColorStop(0, '#020617');
+    sky.addColorStop(0.6, '#0f172a');
+    sky.addColorStop(1, '#1e293b');
+  } else {
+    sky.addColorStop(0, '#1e3a8a');
+    sky.addColorStop(0.45, '#b45309');
+    sky.addColorStop(1, '#fde68a');
+  }
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, h);
+
+  const glowX = scene === 'night' ? w * 0.78 : w * 0.5;
+  const glowY = scene === 'night' ? h * 0.18 : h * 0.62;
+  const glow = ctx.createRadialGradient(glowX, glowY, 20, glowX, glowY, w * 0.55);
+  glow.addColorStop(0, scene === 'night' ? 'rgba(226,232,240,0.45)' : 'rgba(254,243,199,0.55)');
+  glow.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, w, h);
+
+  if (scene === 'night') {
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let i = 0; i < 65; i++) {
+      const sx = (i * 197) % w;
+      const sy = (i * 131) % Math.floor(h * 0.55);
+      const r = (i % 3) + 1;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.arc(glowX, glowY, 48, 0, Math.PI * 2);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fill();
+  }
+
+  if (scene === 'water') {
+    ctx.fillStyle = 'rgba(12,74,110,0.65)';
+    ctx.fillRect(0, h * 0.68, w, h * 0.32);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 3;
+    for (let y = h * 0.71; y < h; y += 34) {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.15, y);
+      ctx.lineTo(w * 0.85, y);
+      ctx.stroke();
+    }
+  } else if (scene === 'mountain') {
+    ctx.fillStyle = 'rgba(15,23,42,0.72)';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(0, h * 0.72);
+    ctx.lineTo(w * 0.28, h * 0.52);
+    ctx.lineTo(w * 0.55, h * 0.68);
+    ctx.lineTo(w * 0.82, h * 0.48);
+    ctx.lineTo(w, h * 0.66);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.fillStyle = scene === 'meadow' ? 'rgba(6,78,59,0.78)' : 'rgba(15,23,42,0.62)';
+    ctx.beginPath();
+    ctx.moveTo(0, h);
+    ctx.lineTo(0, h * 0.76);
+    ctx.quadraticCurveTo(w * 0.5, h * 0.63, w, h * 0.78);
+    ctx.lineTo(w, h);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  if (scene === 'cross') {
+    ctx.fillStyle = 'rgba(15,23,42,0.88)';
+    const cx = w * 0.5;
+    const baseY = h * 0.73;
+    ctx.fillRect(cx - 10, baseY - 190, 20, 200);
+    ctx.fillRect(cx - 65, baseY - 140, 130, 18);
+  }
+
+  ctx.fillStyle = 'rgba(2,6,23,0.38)';
+  ctx.fillRect(0, 0, w, h);
+}
+
 export default function DailyMannaClient({ initialVerses }: { initialVerses: DbVerse[] }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fallbackFirst = initialVerses[0] || BUILTIN_VERSES[0];
@@ -133,6 +245,8 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
   const [showWatermark, setShowWatermark] = useState(true);
 
   const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+  const [bgMode, setBgMode] = useState<'plain' | 'scene'>('scene');
+  const activeScene = detectVerseScene(verseText);
 
   useEffect(() => {
     try {
@@ -325,17 +439,21 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const grad = ctx.createLinearGradient(0, 0, width, height);
-    grad.addColorStop(0, theme.bg1);
-    grad.addColorStop(1, theme.bg2);
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, width, height);
+    if (bgMode === 'scene') {
+      drawVerseScene(ctx, width, height, activeScene);
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, width, height);
+      grad.addColorStop(0, theme.bg1);
+      grad.addColorStop(1, theme.bg2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+    }
 
     ctx.strokeStyle = theme.accent + '55';
     ctx.lineWidth = 4;
     ctx.strokeRect(48, 48, width - 96, height - 96);
 
-    ctx.fillStyle = theme.text;
+    ctx.fillStyle = bgMode === 'scene' ? '#ffffff' : theme.text;
     ctx.font = `700 ${fontSize}px system-ui, "Noto Sans Tamil", "Noto Sans Malayalam", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Devanagari", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -376,7 +494,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
       ctx.font = '600 24px system-ui, sans-serif';
       ctx.fillText(`✝ Christ Rhythm · Daily Manna (${language})`, width / 2, height - 90);
     }
-  }, [tab, todayDisplay.verse, todayDisplay.ref, language, theme, ratio, fontSize, showWatermark]);
+  }, [tab, todayDisplay.verse, todayDisplay.ref, language, theme, ratio, fontSize, showWatermark, bgMode, activeScene]);
 
   const openInMakeover = (text: string, ref: string) => {
     setVerseText(text);
@@ -658,6 +776,43 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
                     className={`mt-1 w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#3b2a82] ${inputBg}`}
                   />
                 </div>
+                <div>
+                  <label className={`text-xs font-bold uppercase ${subText}`}>Background Style</label>
+                  <div className="mt-1 grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setBgMode('plain')}
+                      className={`rounded-lg px-3 py-2 text-xs font-bold border transition ${
+                        bgMode === 'plain'
+                          ? 'border-[#3b2a82] bg-[#3b2a82] text-white'
+                          : dayMode
+                          ? 'border-slate-200 bg-slate-50 text-slate-700'
+                          : 'border-slate-800 bg-[#0f1115] text-slate-300'
+                      }`}
+                    >
+                      Plain Gradient
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setBgMode('scene')}
+                      className={`rounded-lg px-3 py-2 text-xs font-bold border transition ${
+                        bgMode === 'scene'
+                          ? 'border-amber-500 bg-amber-500 text-[#0f1115]'
+                          : dayMode
+                          ? 'border-slate-200 bg-slate-50 text-slate-700'
+                          : 'border-slate-800 bg-[#0f1115] text-slate-300'
+                      }`}
+                    >
+                      Verse Scene (Auto)
+                    </button>
+                  </div>
+                  {bgMode === 'scene' && (
+                    <p className={`mt-1 text-[11px] ${subText}`}>
+                      Auto-matched scene: <strong>{activeScene}</strong>
+                    </p>
+                  )}
+                </div>
+
                 <div>
                   <label className={`text-xs font-bold uppercase ${subText}`}>Theme</label>
                   <div className="mt-1 grid grid-cols-2 sm:grid-cols-3 gap-2">
