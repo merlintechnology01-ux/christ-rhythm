@@ -164,10 +164,17 @@ export async function POST() {
         updates.tamilLyrics = s.lyrics;
       }
 
-      if (Object.keys(updates).length > 0) {
+      // 6. Publish DRAFT songs so they appear on the public site
+      const dataToUpdate: Record<string, any> = { ...updates };
+      if (s.status !== 'PUBLISHED') {
+        dataToUpdate.status = 'PUBLISHED';
+        if (!s.publishedAt) dataToUpdate.publishedAt = new Date();
+      }
+
+      if (Object.keys(dataToUpdate).length > 0) {
         await prisma.song.update({
           where: { id: s.id },
-          data: updates,
+          data: dataToUpdate,
         });
         fixed++;
         if (fixed >= 100) break;
