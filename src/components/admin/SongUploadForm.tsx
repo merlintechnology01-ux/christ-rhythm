@@ -476,14 +476,20 @@ export default function SongUploadForm({
     const cleanReg = pickTitleLine(primaryLyrics);
     const cleanEng = pickTitleLine(translitLyrics);
 
-    const finalReg = tamilTitle.trim() || cleanReg;
-    const finalEng = title.trim() || cleanEng || cleanReg;
+    const titleHasLatin = /[A-Za-z]/.test(title.trim());
+    const cleanEngHasLatin = /[A-Za-z]/.test(cleanEng);
+    const shouldReplaceTitle =
+      (!title.trim() && Boolean(cleanEng || cleanReg)) ||
+      (!titleHasLatin && cleanEngHasLatin);
 
-    if (!tamilTitle.trim() && cleanReg) setTamilTitle(cleanReg);
-    if (!title.trim() && finalEng) {
+    const finalReg = tamilTitle.trim() || cleanReg || (!titleHasLatin ? title.trim() : '');
+    const finalEng = shouldReplaceTitle ? (cleanEng || cleanReg) : (title.trim() || cleanEng || cleanReg);
+
+    if (!tamilTitle.trim() && finalReg) setTamilTitle(finalReg);
+    if (shouldReplaceTitle && finalEng) {
       setTitle(finalEng);
-      const nextLetter = manualLetter || getAlphabetLetter(finalEng);
-      setTags((prev) => syncLetterTag(prev, nextLetter));
+      setManualLetter('');
+      setTags((prev) => syncLetterTag(prev, getAlphabetLetter(finalEng)));
     } else if (finalEng && !manualLetter) {
       setTags((prev) => syncLetterTag(prev, getAlphabetLetter(finalEng)));
     }
