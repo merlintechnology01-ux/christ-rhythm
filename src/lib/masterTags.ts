@@ -22,7 +22,7 @@ export const TAG_FOLDERS: {
 }[] = [
   { key: 'categories', title: 'Categories / Worship', subtitle: 'Worship, Praise, Christmas, Inspirational' },
   { key: 'sections', title: 'Sections & Collections', subtitle: 'All Seasonal Collections & Sections' },
-  { key: 'artists', title: 'Artists', subtitle: 'All Top Worship Leaders (Auto-loaded)' },
+  { key: 'artists', title: 'Artists', subtitle: 'Open / Published Worship Leaders only' },
   { key: 'atoz', title: 'A to Z', subtitle: 'Alphabetical song index tags (A–Z)' },
 ];
 
@@ -45,24 +45,101 @@ const DEFAULT_SECTIONS = [
   'Old Tamil Songs',
 ];
 
+/**
+ * Normalizes a label for strict global deduplication.
+ * e.g. "New Year" & "newyear" -> "newyear"
+ *      "Fr. S. J. Berchmans" & "Fr S J Berchmans" -> "frsjberchmans"
+ */
+export function normalizeTagKey(label: string): string {
+  return label
+    .toLowerCase()
+    .replace(/[^a-z0-9஀-௿ഀ-ൿఀ-౿ऀ-ॿಀ-೿]+/g, '')
+    .trim();
+}
+
 function dedupePush(
   out: MasterTagItem[],
   seen: Set<string>,
   folder: TagFolderKey,
   label: string,
-  prefix: string
+  prefix: string,
+  status: 'PUBLISHED' | 'HIDDEN' = 'PUBLISHED'
 ) {
   const clean = label.trim();
   if (!clean) return;
-  const key = `${folder}::${clean.toLowerCase()}`;
-  if (seen.has(key)) return;
+  const key = normalizeTagKey(clean);
+  if (!key || seen.has(key)) return;
   seen.add(key);
   out.push({
-    id: `${prefix}-${clean.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${out.length}`,
+    id: `${prefix}-${key}-${out.length}`,
     label: clean,
     folder,
-    status: 'PUBLISHED',
+    status,
   });
+}
+
+function readStoredArtists(): { hasSaved: boolean; publishedKeys: Set<string>; hiddenKeys: Set<string>; list: { name: string; status?: string }[] } {
+  const publishedKeys = new Set<string>();
+  const hiddenKeys = new Set<string>();
+  if (typeof window === 'undefined') {
+    return { hasSaved: false, publishedKeys, hiddenKeys, list: POPULAR_TAMIL_ARTISTS };
+  }
+  try {
+    const raw = window.localStorage.getItem('cr_top_artists_v2');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        parsed.forEach((a) => {
+          if (!a || !a.name) return;
+          const k = normalizeTagKey(String(a.name));
+          if (!k) return;
+          if (a.status === 'HIDDEN') {
+            hiddenKeys.add(k);
+          } else {
+            publishedKeys.add(k);
+          }
+        });
+        return { hasSaved: true, publishedKeys, hiddenKeys, list: parsed };
+      }
+    }
+  } catch {}
+  return { hasSaved: false, publishedKeys, hiddenKeys, list: POPULAR_TAMIL_ARTISTS };
+}
+
+function readStoredSeasonal(): { hiddenKeys: Set<string>; list: { en?: string; status?: string }[] } {
+  const hiddenKeys = new Set<string>();
+  if (typeof window === 'undefined') {
+    return { hiddenKeys, list: DEFAULT_SEASONAL_COLLECTIONS };
+  }
+  try {
+    const raw = window.localStorage.getItem(SEASONAL_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        parsed.forEach((sc) => {
+          if (!sc || !sc.en) return;
+          const k = normalizeTagKey(String(sc.en));
+          if (k && sc.status === 'HIDDEN') hiddenKeys.add(k);
+        });
+        return { hiddenKeys, list: parsed };
+      }
+    }
+  } catch {}
+  return { hiddenKeys, list: DEFAULT_SEASONAL_COLLECTIONS };
+}
+
+export function deduplicateMasterTags(items: MasterTagItem[]): MasterTagItem[] {
+  const out: MasterTagItem[] = [];
+  const seen = new Set<string>();
+  items.forEach((it) => {
+    if (!it || !it.label) return;
+    const clean = it.label.trim();
+    const key = normalizeTagKey(clean);
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    out.push({ ...it, label: clean });
+  });
+  return out;
 }
 
 export function buildDefaultMasterTags(extraCategoryNames: string[] = []): MasterTagItem[] {
@@ -74,40 +151,18 @@ export function buildDefaultMasterTags(extraCategoryNames: string[] = []): Maste
     dedupePush(out, seen, 'categories', name, 'cat');
   });
 
-  // 2. Sections & Seasonal Collections
+  // 2. Sections & Seasonal Collections (only PUBLISHED, no duplicates with Categories)
   DEFAULT_SECTIONS.forEach((s) => dedupePush(out, seen, 'sections', s, 'sec'));
-  let seasonalList = DEFAULT_SEASONAL_COLLECTIONS;
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = window.localStorage.getItem(SEASONAL_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          seasonalList = parsed;
-        }
-      }
-    } catch {}
-  }
-  seasonalList.forEach((sc) => {
+  const seasonal = readStoredSeasonal();
+  seasonal.list.forEach((sc) => {
     if (sc && sc.en && sc.status !== 'HIDDEN') {
       dedupePush(out, seen, 'sections', sc.en, 'sec');
     }
   });
 
-  // 3. All Top Artists
-  let artistList: { name: string; status?: string }[] = POPULAR_TAMIL_ARTISTS;
-  if (typeof window !== 'undefined') {
-    try {
-      const raw = window.localStorage.getItem('cr_top_artists_v2');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          artistList = parsed;
-        }
-      }
-    } catch {}
-  }
-  artistList.forEach((a) => {
+  // 3. Only OPEN / PUBLISHED Artists from Admin -> Artists
+  const artists = readStoredArtists();
+  artists.list.forEach((a) => {
     if (a && a.name && a.status !== 'HIDDEN') {
       dedupePush(out, seen, 'artists', a.name, 'art');
     }
@@ -128,18 +183,51 @@ export function loadMasterTags(extraCategoryNames: string[] = []): MasterTagItem
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        // Strictly respect the exact list & PUBLISHED/HIDDEN state saved in Tag Folders
-        return parsed as MasterTagItem[];
+        return deduplicateMasterTags(parsed as MasterTagItem[]);
       }
     }
   } catch {}
   return buildDefaultMasterTags(extraCategoryNames);
 }
 
+/**
+ * Strictly returns ONLY unique, PUBLISHED tags synced with:
+ * - Admin -> Tag Folders (PUBLISHED only)
+ * - Admin -> Artists (excludes HIDDEN or removed artists when saved list exists)
+ * - Admin -> Seasonal Collections (excludes HIDDEN collections)
+ */
+export function getVisiblePublishedTags(extraCategoryNames: string[] = []): MasterTagItem[] {
+  const base = loadMasterTags(extraCategoryNames);
+  const artists = readStoredArtists();
+  const seasonal = readStoredSeasonal();
+
+  const filtered = base.filter((it) => {
+    if (!it || it.status !== 'PUBLISHED') return false;
+    const key = normalizeTagKey(it.label);
+    if (!key) return false;
+
+    if (it.folder === 'artists') {
+      if (artists.hiddenKeys.has(key)) return false;
+      if (artists.hasSaved && artists.publishedKeys.size > 0 && !artists.publishedKeys.has(key)) {
+        return false;
+      }
+    }
+
+    if (it.folder === 'sections' && seasonal.hiddenKeys.has(key)) {
+      return false;
+    }
+
+    return true;
+  });
+
+  return deduplicateMasterTags(filtered);
+}
+
 export function saveMasterTags(items: MasterTagItem[]): void {
   if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(MASTER_TAGS_STORAGE_KEY, JSON.stringify(items));
+    const clean = deduplicateMasterTags(items);
+    window.localStorage.setItem(MASTER_TAGS_STORAGE_KEY, JSON.stringify(clean));
     window.dispatchEvent(new Event('cr-master-tags-updated'));
   } catch {}
 }
