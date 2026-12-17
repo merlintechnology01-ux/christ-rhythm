@@ -20,6 +20,17 @@ const getAlphabetLetter = (text: string): string => {
   return m ? m[0].toUpperCase() : '#';
 };
 
+const syncLetterTag = (prevTags: string, letter: string): string => {
+  const cleaned = (prevTags || '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter((t) => t && !/^[A-Za-z#]$/.test(t));
+  if (letter && /^[A-Za-z#]$/.test(letter)) {
+    cleaned.push(letter.toUpperCase());
+  }
+  return cleaned.join(', ');
+};
+
 const LANG_GROUPS: { group: string; options: string[] }[] = [
   { group: 'Tamil', options: ['Tamil', 'Tanglish', 'Tamil + Tanglish', 'Tamil + English', 'English'] },
   { group: 'Malayalam', options: ['Malayalam', 'Manglish', 'Malayalam + Manglish', 'Malayalam + English', 'English'] },
@@ -428,7 +439,13 @@ export default function SongUploadForm({
     const finalEng = title.trim() || cleanEng || cleanReg;
 
     if (!tamilTitle.trim() && cleanReg) setTamilTitle(cleanReg);
-    if (!title.trim() && finalEng) setTitle(finalEng);
+    if (!title.trim() && finalEng) {
+      setTitle(finalEng);
+      const nextLetter = manualLetter || getAlphabetLetter(finalEng);
+      setTags((prev) => syncLetterTag(prev, nextLetter));
+    } else if (finalEng && !manualLetter) {
+      setTags((prev) => syncLetterTag(prev, getAlphabetLetter(finalEng)));
+    }
 
     if (finalEng) {
       const builtSlug = `${finalEng} lyrics`
@@ -831,8 +848,14 @@ export default function SongUploadForm({
                 <input
                   value={title}
                   onChange={(e) => {
-                    setTitle(e.target.value);
-                    if (!e.target.value.trim()) setManualLetter('');
+                    const nextTitle = e.target.value;
+                    setTitle(nextTitle);
+                    if (!nextTitle.trim()) {
+                      setManualLetter('');
+                      setTags((prev) => syncLetterTag(prev, ''));
+                    } else if (!manualLetter) {
+                      setTags((prev) => syncLetterTag(prev, getAlphabetLetter(nextTitle)));
+                    }
                   }}
                   required
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
@@ -848,7 +871,12 @@ export default function SongUploadForm({
                 </label>
                 <select
                   value={alphabetLetter}
-                  onChange={(e) => setManualLetter(e.target.value)}
+                  onChange={(e) => {
+                    const nextLetter = e.target.value;
+                    setManualLetter(nextLetter);
+                    const effective = nextLetter || (title.trim() ? getAlphabetLetter(title) : '');
+                    setTags((prev) => syncLetterTag(prev, effective));
+                  }}
                   className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-[#06295c]"
                 >
                   <option value="">Auto</option>
@@ -886,7 +914,7 @@ export default function SongUploadForm({
                       });
                       if (sc.section) setSection(sc.section);
                     } else if (SECTION_CATEGORY_MAP[val]) {
-                      setTags(SECTION_CATEGORY_MAP[val].tags);
+                      setTags(syncLetterTag(SECTION_CATEGORY_MAP[val].tags, alphabetLetter));
                     }
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
@@ -927,7 +955,7 @@ export default function SongUploadForm({
                     const mapped = SECTION_CATEGORY_MAP[sec];
                     if (mapped) {
                       setCategory(mapped.category);
-                      setTags(mapped.tags);
+                      setTags(syncLetterTag(mapped.tags, alphabetLetter));
                     }
                   }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white"
