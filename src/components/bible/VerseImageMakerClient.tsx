@@ -202,10 +202,10 @@ export default function VerseImageMakerClient() {
   const [ratio, setRatio] = useState<'1:1' | '9:16'>('1:1');
   const [fontSize, setFontSize] = useState(40);
   const [showWatermark, setShowWatermark] = useState(true);
-  const [showEditor, setShowEditor] = useState(false);
+  const [showEditor, setShowEditor] = useState(true);
 
   const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
-  const [bgMode, setBgMode] = useState<'plain' | 'scene'>('plain');
+  const [bgMode, setBgMode] = useState<'plain' | 'scene'>('scene');
   const activeScene = detectVerseScene(verseText);
   const filteredVerses = VERSES.filter((v) => selectedCat === 'Popular' || v.category === selectedCat);
 
