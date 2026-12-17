@@ -285,9 +285,50 @@ export default function SongLyricsViewer({
               </div>
             )}
           </div>
-          <pre className="font-mono text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
-            {activeChordText}
-          </pre>
+          <div className="space-y-5 overflow-x-auto">
+            {activeChordText.split(/\n\s*\n+/).map((block, bIdx) => (
+              <div key={bIdx} className="space-y-2.5">
+                {block.split(/\r?\n/).map((line, lIdx) => {
+                  const trimmed = line.trim();
+                  if (!trimmed) return null;
+                  const isMeta = /^scale:|^tempo:|^intro:/i.test(trimmed);
+                  const isChord =
+                    !isMeta &&
+                    /^(?:[A-G][#b]?(?:m|maj|min|sus|dim|aug|add)?\d*(?:\/[A-G][#b]?)?(?:\s+|$))+$/.test(
+                      trimmed
+                    );
+                  if (isMeta) {
+                    return (
+                      <div
+                        key={lIdx}
+                        className="inline-block mr-2 mb-1 px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#06295c]"
+                      >
+                        {trimmed}
+                      </div>
+                    );
+                  }
+                  if (isChord) {
+                    return (
+                      <div
+                        key={lIdx}
+                        className="font-mono text-sm font-extrabold text-amber-700 tracking-wider pt-2 whitespace-pre"
+                      >
+                        {line}
+                      </div>
+                    );
+                  }
+                  return (
+                    <div
+                      key={lIdx}
+                      className="text-base font-medium text-slate-800 leading-relaxed pb-1"
+                    >
+                      {line}
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
       ) : (
         <div>
