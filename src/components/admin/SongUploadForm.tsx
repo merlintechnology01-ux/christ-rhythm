@@ -555,10 +555,23 @@ export default function SongUploadForm({
     );
   };
 
-  const handleGenerateChordsTemplate = () => {
-    const source = (lyrics2 || lyrics5 || lyrics1 || '').trim();
+  const [chordsLang, setChordsLang] = useState<'tamil' | 'tanglish' | 'english'>('tanglish');
+
+  const handleGenerateChordsTemplate = (langMode: 'tamil' | 'tanglish' | 'english' = chordsLang) => {
+    setChordsLang(langMode);
+    const sourceMap = {
+      tamil: lyrics1,
+      tanglish: lyrics2,
+      english: lyrics5,
+    };
+    const labelMap = {
+      tamil: activeGroup.options[0],
+      tanglish: activeGroup.options[1],
+      english: 'English',
+    };
+    const source = (sourceMap[langMode] || '').trim();
     if (!source) {
-      setMessage('Paste lyrics first to generate a Chords sheet.');
+      setMessage(`No ${labelMap[langMode]} lyrics found in that box yet.`);
       return;
     }
     const header = `Scale: C Major\nTempo: 4/4\nIntro: C   G   Am   F\n`;
@@ -577,7 +590,7 @@ export default function SongUploadForm({
           .join('\n');
       });
     setChords(`${header}\n${blocks.join('\n\n')}`);
-    setMessage('Chords template generated — adjust scale/chords to match the song.');
+    setMessage(`${labelMap[langMode]} Chords template generated — adjust scale/chords to match the song.`);
   };
 
   const handleAutoGenerateVariants = async () => {
@@ -980,44 +993,6 @@ export default function SongUploadForm({
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <label className="block text-xs font-extrabold uppercase tracking-wider text-[#06295c]">
-                    Chords Sheet (Guitar / Keyboard)
-                  </label>
-                  <p className="text-[11px] text-slate-500">
-                    Auto-builds a starter chord template above your lyrics (edit chords to match your key)
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleGenerateChordsTemplate}
-                    className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition"
-                  >
-                    Generate Chords Sheet
-                  </button>
-                  {chords && (
-                    <button
-                      type="button"
-                      onClick={() => setChords('')}
-                      className="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 text-xs font-bold hover:bg-slate-100"
-                    >
-                      Clear
-                    </button>
-                  )}
-                </div>
-              </div>
-              <textarea
-                rows={6}
-                value={chords}
-                onChange={(e) => setChords(e.target.value)}
-                placeholder="Scale: C Major&#10;Intro: C   G   Am   F&#10;Click 'Generate Chords Sheet' to create a chord template from your lyrics..."
-                className="w-full p-3.5 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-800"
-              />
-            </div>
-
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Artist *</label>
@@ -1258,6 +1233,70 @@ export default function SongUploadForm({
                   />
                 </div>
               ))}
+            </div>
+
+            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-[#06295c]">
+                    Chords Sheet (Guitar / Keyboard)
+                  </label>
+                  <p className="text-[11px] text-slate-500">
+                    Auto-builds a starter chord template above your lyrics (edit chords to match your key)
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateChordsTemplate('tamil')}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition ${
+                      chordsLang === 'tamil'
+                        ? 'bg-[#06295c] text-white'
+                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {activeGroup.options[0]}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateChordsTemplate('tanglish')}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition ${
+                      chordsLang === 'tanglish'
+                        ? 'bg-amber-500 text-white'
+                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {activeGroup.options[1]}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleGenerateChordsTemplate('english')}
+                    className={`px-3 py-2 rounded-xl text-xs font-bold transition ${
+                      chordsLang === 'english'
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    English
+                  </button>
+                  {chords && (
+                    <button
+                      type="button"
+                      onClick={() => setChords('')}
+                      className="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 text-xs font-bold hover:bg-slate-100"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+              <textarea
+                rows={6}
+                value={chords}
+                onChange={(e) => setChords(e.target.value)}
+                placeholder="Scale: C Major&#10;Intro: C   G   Am   F&#10;Click 'Generate Chords Sheet' to create a chord template from your lyrics..."
+                className="w-full p-3.5 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-800"
+              />
             </div>
 
             <div className="border-t border-slate-200 pt-5 space-y-3">
