@@ -1,20 +1,28 @@
 import { NextResponse } from 'next/server';
 
 const LANG_CODES: Record<string, string> = {
-  English: 'en',
   Tamil: 'ta',
-  Malayalam: 'ml',
+  English: 'en',
   Telugu: 'te',
+  Malayalam: 'ml',
   Hindi: 'hi',
   Kannada: 'kn',
+  Bengali: 'bn',
+  Marathi: 'mr',
+  Odia: 'or',
+  Assamese: 'as',
 };
 
 const WLDEH_VERSIONS: Record<string, string> = {
   Tamil: 'ta-irvtam',
-  Malayalam: 'ml-irvmal',
   Telugu: 'te-irvtel',
+  Malayalam: 'ml-irvmal',
   Hindi: 'hi-irvhin',
   Kannada: 'kn-irvkan',
+  Bengali: 'bn-irvben',
+  Marathi: 'mr-irvmar',
+  Odia: 'or-irvori',
+  Assamese: 'as-irvasm',
 };
 
 async function translateVerses(

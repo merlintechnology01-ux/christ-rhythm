@@ -5,10 +5,14 @@ export const dynamic = 'force-dynamic';
 const LANG_CODE_MAP: Record<string, string> = {
   Tamil: 'ta',
   English: 'en',
-  Malayalam: 'ml',
   Telugu: 'te',
+  Malayalam: 'ml',
   Hindi: 'hi',
   Kannada: 'kn',
+  Bengali: 'bn',
+  Marathi: 'mr',
+  Odia: 'or',
+  Assamese: 'as',
 };
 
 function splitIntoChunks(text: string, maxLen = 170): string[] {
@@ -85,7 +89,7 @@ export async function POST(req: Request) {
     const audioUrls = await Promise.all(parts.map((p) => fetchTtsChunk(p, tl)));
     const valid = audioUrls.filter((u): u is string => Boolean(u));
 
-    return NextResponse.json({ chunks: valid, langCode: tl });
+    return NextResponse.json({ chunks: valid, langCode: tl, fallback: valid.length === 0 });
   } catch (err) {
     console.error('POST /api/kids/tts error:', err);
     return NextResponse.json({ chunks: [] }, { status: 200 });
