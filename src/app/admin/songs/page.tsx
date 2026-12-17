@@ -104,9 +104,15 @@ export default async function AdminSongsPage() {
                     <td className="p-3.5 text-xs text-slate-600 whitespace-nowrap">
                       {formatDateTime(song.publishedAt || song.createdAt)}
                     </td>
-                    <td className="p-3.5 text-center text-xs font-semibold">
+                    <td className="p-3.5 text-center text-xs font-semibold whitespace-nowrap">
                       {song.pptUrl ? (
-                        <span className="text-emerald-700">Yes</span>
+                        <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                          Uploaded
+                        </span>
+                      ) : song.lyrics || song.tamilLyrics || song.englishLyrics || song.tanglishLyrics ? (
+                        <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
+                          Auto
+                        </span>
                       ) : (
                         <span className="text-slate-400">No</span>
                       )}
