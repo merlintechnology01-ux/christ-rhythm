@@ -5,12 +5,16 @@ import Link from 'next/link';
 import type { DbKidsItem } from '@/components/kids/KidsPuzzleGames';
 
 const LANGS = [
-  { key: 'English', label: 'English' },
   { key: 'Tamil', label: 'தமிழ் (Tamil)' },
-  { key: 'Malayalam', label: 'മലയാളം (Malayalam)' },
+  { key: 'English', label: 'English' },
   { key: 'Telugu', label: 'తెలుగు (Telugu)' },
+  { key: 'Malayalam', label: 'മലയാളം (Malayalam)' },
   { key: 'Hindi', label: 'हिन्दी (Hindi)' },
   { key: 'Kannada', label: 'ಕನ್ನಡ (Kannada)' },
+  { key: 'Bengali', label: 'বাংলা (Bengali)' },
+  { key: 'Marathi', label: 'मराठी (Marathi)' },
+  { key: 'Odia', label: 'ଓଡ଼ିଆ (Odia)' },
+  { key: 'Assamese', label: 'অসমীয়া (Assamese)' },
 ] as const;
 
 const UI_LABELS: Record<
