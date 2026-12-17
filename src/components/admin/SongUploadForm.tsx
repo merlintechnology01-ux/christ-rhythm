@@ -462,8 +462,8 @@ export default function SongUploadForm({
     });
     setMessage(
       totalRemoved > 0
-        ? `Removed ${totalRemoved} stray dash / -1 / -2 item(s).`
-        : 'No stray dashes or -1 / -2 found.'
+        ? `Fixed Error: removed ${totalRemoved} extra item(s) (-1/-2, (2), dashed banner, cue, punctuation).`
+        : 'Lyrics look clean — no extra items found.'
     );
   };
 
@@ -1015,7 +1015,7 @@ export default function SongUploadForm({
                     onClick={handleCleanDashNumbers}
                     className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
                   >
-                    Clean -1 / -2 &amp; Dash
+                    ✨ Fixed Error
                   </button>
                   <button
                     type="button"
