@@ -2,7 +2,7 @@
 
 import { cleanDashAndNumbers } from '@/lib/lyricsFormatter';
 
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import SongTagFolderPicker from '@/components/admin/SongTagFolderPicker';
 import * as XLSX from 'xlsx';
@@ -30,6 +30,12 @@ const syncLetterTag = (prevTags: string, letter: string): string => {
   }
   return cleaned.join(', ');
 };
+
+const normalizeDupKey = (s: string): string =>
+  (s || '')
+    .toLowerCase()
+    .replace(/[\s.,!?;:"'()\[\]–—-]+/g, ' ')
+    .trim();
 
 const LANG_GROUPS: { group: string; options: string[] }[] = [
   { group: 'Tamil', options: ['Tamil', 'Tanglish', 'Tamil + Tanglish', 'Tamil + English', 'English'] },
@@ -117,6 +123,40 @@ export default function SongUploadForm({
   const [bulkJson, setBulkJson] = useState('[{"title":"Amazing Grace","category":"Worship","lyrics":"Amazing grace..."}]');
   const [message, setMessage] = useState('');
   const [showHistory, setShowHistory] = useState(false);
+  const [viewsCount, setViewsCount] = useState<string>(
+    initialSong?.views != null ? String(initialSong.views) : '0'
+  );
+  const [existingSongs, setExistingSongs] = useState<{ id: number; title: string; tamilTitle?: string | null; slug?: string | null }[]>([]);
+
+  useEffect(() => {
+    if (isEdit) return;
+    let active = true;
+    fetch('/api/songs?limit=5000')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const list = Array.isArray(data) ? data : Array.isArray(data.songs) ? data.songs : [];
+        setExistingSongs(list);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isEdit]);
+
+  const duplicateSong = useMemo(() => {
+    if (isEdit || existingSongs.length === 0) return null;
+    const tKey = normalizeDupKey(title);
+    const rKey = normalizeDupKey(tamilTitle);
+    if (!tKey && !rKey) return null;
+    return (
+      existingSongs.find((s) => {
+        const st = normalizeDupKey(s.title);
+        const sr = normalizeDupKey(s.tamilTitle || '');
+        return (tKey && st && tKey === st) || (rKey && sr && rKey === sr);
+      }) || null
+    );
+  }, [isEdit, existingSongs, title, tamilTitle]);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
 
@@ -646,6 +686,7 @@ export default function SongUploadForm({
           seoDescription,
           seoKeywords,
           slug: slug || undefined,
+          views: Math.max(0, parseInt(viewsCount, 10) || 0),
         }),
       });
       const data = await res.json();
@@ -814,6 +855,27 @@ export default function SongUploadForm({
 
   return (
     <div className="bg-white rounded-2xl p-6 md:p-8 border border-slate-200 shadow-sm space-y-6">
+      {duplicateSong && (
+        <div className="p-4 rounded-xl bg-rose-600 text-white border-2 border-rose-800 shadow-md flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="inline-block w-3.5 h-3.5 rounded-full bg-red-200 ring-4 ring-rose-400 animate-pulse shrink-0" />
+            <div className="text-sm font-extrabold">
+              Already Exists! இந்தப் பாட்டு ஏற்கனவே இருக்கு:{' '}
+              <span className="underline">
+                {duplicateSong.title}
+                {duplicateSong.tamilTitle ? ` (${duplicateSong.tamilTitle})` : ''}
+              </span>
+            </div>
+          </div>
+          <a
+            href={`/admin/songs/${duplicateSong.id}/edit`}
+            className="px-3.5 py-1.5 rounded-lg bg-white text-rose-700 text-xs font-extrabold hover:bg-rose-50 transition whitespace-nowrap"
+          >
+            Edit Existing →
+          </a>
+        </div>
+      )}
+
       {!isEdit && (
         <div className="flex gap-2">
           <button
@@ -852,6 +914,7 @@ export default function SongUploadForm({
                     setTitle(nextTitle);
                     if (!nextTitle.trim()) {
                       setManualLetter('');
+                    setViewsCount('0');
                       setTags((prev) => syncLetterTag(prev, ''));
                     } else if (!manualLetter) {
                       setTags((prev) => syncLetterTag(prev, getAlphabetLetter(nextTitle)));
@@ -1221,6 +1284,22 @@ export default function SongUploadForm({
             <button type="button" onClick={() => setShowHistory((v) => !v)} className="w-full py-3 rounded-lg bg-slate-500 hover:bg-slate-600 text-white font-bold text-sm transition">
               History
             </button>
+
+            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+              <label className="block text-xs font-bold text-slate-600">
+                Song Views (Editable)
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={viewsCount}
+                onChange={(e) => setViewsCount(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm font-bold text-[#06295c]"
+              />
+              <p className="text-[11px] text-slate-500">
+                Real visits auto-increment (+1) on the song page.
+              </p>
+            </div>
 
             <div className="pt-2 border-t border-slate-200 grid grid-cols-2 gap-2">
               <button

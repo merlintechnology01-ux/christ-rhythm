@@ -74,6 +74,9 @@ export async function PATCH(req: Request, context: { params: Promise<{ id: strin
         status,
         section: b.section || 'Recent',
         publishedAt: status === 'PUBLISHED' ? new Date() : undefined,
+        ...(typeof b.views === 'number' && Number.isFinite(b.views) && b.views >= 0
+          ? { views: Math.floor(b.views) }
+          : {}),
         lastModifiedBy: actor,
       },
     });

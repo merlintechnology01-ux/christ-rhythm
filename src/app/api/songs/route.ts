@@ -10,15 +10,23 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const q = searchParams.get('q')?.trim();
+    const lang = searchParams.get('language')?.trim();
     const songs = await prisma.song.findMany({
       where: {
         status: 'PUBLISHED',
+        ...(lang && lang.toLowerCase() !== 'all'
+          ? { language: { equals: lang, mode: 'insensitive' } }
+          : {}),
         ...(q
           ? {
               OR: [
                 { title: { contains: q, mode: 'insensitive' } },
                 { tamilTitle: { contains: q, mode: 'insensitive' } },
                 { lyrics: { contains: q, mode: 'insensitive' } },
+                { tamilLyrics: { contains: q, mode: 'insensitive' } },
+                { tanglishLyrics: { contains: q, mode: 'insensitive' } },
+                { englishLyrics: { contains: q, mode: 'insensitive' } },
+                { tags: { contains: q, mode: 'insensitive' } },
               ],
             }
           : {}),
@@ -112,6 +120,10 @@ export async function POST(req: Request) {
         status,
         section: b.section || 'Recent',
         publishedAt: status === 'PUBLISHED' ? new Date() : null,
+        views:
+          typeof b.views === 'number' && Number.isFinite(b.views) && b.views >= 0
+            ? Math.floor(b.views)
+            : 0,
         uploadedBy: actor,
         lastModifiedBy: actor,
       },
