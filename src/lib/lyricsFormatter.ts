@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Multilingual Christian Worship Lyrics Cleaner & Spell Checker
  * Supports: Tamil, English, Malayalam, Telugu, Hindi, Kannada
  *
@@ -93,10 +93,10 @@ const INDIC_SIGN_FIXES: [RegExp, string][] = [
 ];
 
 const KEYWORD_CORE =
-  'pallavi|anupallavi|charanam|saranam|stanza|verse|chorus|pre[- ]?chorus|bridge|outro|intro|tag|refrain|chords?|repeat|music|interlude|bgm|worship|praise|aaradhanai|aradhanai|aradhana|பல்லவி|அனுபல்லவி|சரணம்|சரனம்|பல்லவீ|ஆராதனை|துதி|கார்ட்ஸ்|காட்ஸ்|கோரஸ்|പല്ലവി|അനുപല്ലവി|ചരണം|ആരാധന|పల్లవి|అనుపల్లవి|చరణం|ఆరాధన|मुखड़ा|मुखडा|अंतरा|कोरस|आराधना|ಪಲ್ಲವಿ|ಅನುಪಲ್ಲವಿ|ಚರಣ|ಆರಾಧನೆ';
+  'pallavi|anupallavi|charanam|saranam|stanza|verse|chorus|pre[- ]?chorus|bridge|outro|intro|tag|refrain|chords?|repeat|music|interlude|bgm|worship|praise|aaradhanai|aradhanai|aradhana|பல்லவி|அனுபல்லவி|சரணங்கள்|சரனங்கள்|சரணம்|சரனம்|பல்லவிகள்|பல்லவீ|charanangal|saranangal|verses|stanzas|choruses|ஆராதனை|துதி|கார்ட்ஸ்|காட்ஸ்|கோரஸ்|പല്ലവി|അനുപല്ലവി|ചരണം|ആരാധന|పల్లవి|అనుపల్లవి|చరణం|ఆరాధన|मुखड़ा|मुखडा|अंतरा|कोरस|आराधना|ಪಲ್ಲವಿ|ಅನುಪಲ್ಲವಿ|ಚರಣ|ಆರಾಧನೆ';
 
-const WRAP = "[\\s\\-–—_=*~•·:.,;!?()\\[\\]{}<>|/#' ]+";
-const WRAP_OPT = "[\\s\\-–—_=*~•·:.,;!?()\\[\\]{}<>|/#' ]*";
+const WRAP = "[\\s\\-–—_=*~•·:.,;!?()\\[\\]{}<>|/#']+";
+const WRAP_OPT = "[\\s\\-–—_=*~•·:.,;!?()\\[\\]{}<>|/#']*";
 
 const SEPARATOR_ONLY_RE = /^[\s\-–—_=*~•·|\\/()\[\]{}<>#]+$/;
 
@@ -292,4 +292,3 @@ export function formatAndFixLyrics(raw: string, _lang = 'Tamil'): FormatLyricsRe
 
   return { formatted, fixes, removedLabels, warnings };
 }
-
