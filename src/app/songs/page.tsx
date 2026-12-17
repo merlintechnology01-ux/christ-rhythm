@@ -6,7 +6,7 @@ import SongCard from '@/components/songs/SongCard';
 export const dynamic = 'force-dynamic';
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const LANGUAGES = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'];
+const LANGUAGES = ['Tamil', 'English', 'Telugu', 'Malayalam', 'Hindi', 'Kannada', 'Bengali', 'Marathi', 'Odia', 'Assamese'];
 
 const CARD_GRADIENTS = [
   'linear-gradient(135deg, #d97706 0%, #f59e0b 55%, #b45309 100%)',
