@@ -5,9 +5,14 @@ export const dynamic = 'force-dynamic';
 const LANG_CODE_MAP: Record<string, string> = {
   Tamil: 'ta',
   English: 'en',
-  Malayalam: 'ml',
   Telugu: 'te',
+  Malayalam: 'ml',
   Hindi: 'hi',
+  Kannada: 'kn',
+  Bengali: 'bn',
+  Marathi: 'mr',
+  Odia: 'or',
+  Assamese: 'as',
 };
 
 function splitIntoChunks(text: string, maxLen = 170): string[] {

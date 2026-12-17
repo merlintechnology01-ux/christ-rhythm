@@ -3,10 +3,14 @@ import { NextResponse } from 'next/server';
 const LANG_CODE_MAP: Record<string, string> = {
   Tamil: 'ta',
   English: 'en',
-  Malayalam: 'ml',
   Telugu: 'te',
+  Malayalam: 'ml',
   Hindi: 'hi',
   Kannada: 'kn',
+  Bengali: 'bn',
+  Marathi: 'mr',
+  Odia: 'or',
+  Assamese: 'as',
 };
 
 const DELIM = '\n[[[SPLIT]]]\n';
