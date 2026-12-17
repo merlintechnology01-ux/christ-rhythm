@@ -78,11 +78,28 @@ const THEMES = [
 ];
 
 function getTodayIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+}
+
+function getDayOfYear(iso: string): number {
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return 0;
+  const dt = Date.UTC(parts[0], parts[1] - 1, parts[2]);
+  const start = Date.UTC(parts[0], 0, 1);
+  return Math.floor((dt - start) / 86400000);
 }
 
 function splitBilingual(text: string): string[] {
@@ -108,21 +125,45 @@ function pickPartForLang(text: string, ref: string, lang: Lang): { verse: string
   return { verse: sourceVerse, ref: sourceRef, isNative: false };
 }
 
-type SceneType = 'sunrise' | 'cross' | 'mountain' | 'water' | 'meadow' | 'night';
+type SceneType = 'sunrise' | 'singing' | 'earth' | 'cross' | 'mountain' | 'water' | 'meadow' | 'night' | 'peace';
+
+const SCENE_OPTIONS: { id: 'auto' | SceneType; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'singing', label: 'Singing' },
+  { id: 'earth', label: 'Earth' },
+  { id: 'cross', label: 'Cross' },
+  { id: 'mountain', label: 'Mountain' },
+  { id: 'water', label: 'Water' },
+  { id: 'meadow', label: 'Meadow' },
+  { id: 'night', label: 'Night' },
+  { id: 'sunrise', label: 'Sunrise' },
+  { id: 'peace', label: 'Peace' },
+];
 
 function detectVerseScene(text: string): SceneType {
   const s = (text || '').toLowerCase();
+  if (/sing|song|praise|worship|music|melody|psalm|rejoice|hallelujah|பாட்டு|பாடு|துதி|கீர்த்தனை|ஆராதனை|சங்கீதம்|அல்லேலூயா|மகிழுங்கள்/.test(s)) return 'singing';
+  if (/earth|world|creation|created|nations|land|universe|globe|பூமி|உலகம்|சிருஷ்டி|படைப்பு|ஜனங்கள்|தேசங்கள்|வானம்/.test(s)) return 'earth';
   if (/cross|love|jesus|grace|salvation|pray|faith|சிலுவை|அன்பு|இயேசு|கிருபை|இரட்சிப்பு|ஜெபம்/.test(s)) return 'cross';
   if (/mountain|rock|strength|shield|refuge|fortress|மலை|கன்மலை|பலன்|கேடகம்|அடைக்கலம்|அரணு/.test(s)) return 'mountain';
   if (/water|river|rain|sea|spirit|living|தண்ணீர்|நதி|மழை|கடல்|ஆவி/.test(s)) return 'water';
   if (/shepherd|pasture|green|rest|field|மேய்ப்பன்|புல்வெளி|இளைப்பாறுதல்/.test(s)) return 'meadow';
+  if (/peace|calm|quiet|still|hope|bless|சமாதானம்|அமைதி|நம்பிக்கை|ஆசீர்வாதம்/.test(s)) return 'peace';
   if (/night|star|fear|comfort|dark|moon|இரவு|நட்சத்திரம்|பயம்|ஆறுதல்|இருள்/.test(s)) return 'night';
   return 'sunrise';
 }
 
 function drawVerseScene(ctx: CanvasRenderingContext2D, w: number, h: number, scene: SceneType) {
   const sky = ctx.createLinearGradient(0, 0, 0, h);
-  if (scene === 'cross') {
+  if (scene === 'singing') {
+    sky.addColorStop(0, '#1e1b4b');
+    sky.addColorStop(0.5, '#581c87');
+    sky.addColorStop(1, '#d97706');
+  } else if (scene === 'earth') {
+    sky.addColorStop(0, '#020617');
+    sky.addColorStop(0.5, '#0c4a6e');
+    sky.addColorStop(1, '#0284c7');
+  } else if (scene === 'cross') {
     sky.addColorStop(0, '#1e1b4b');
     sky.addColorStop(0.55, '#7c2d12');
     sky.addColorStop(1, '#f59e0b');
@@ -138,6 +179,10 @@ function drawVerseScene(ctx: CanvasRenderingContext2D, w: number, h: number, sce
     sky.addColorStop(0, '#064e3b');
     sky.addColorStop(0.55, '#047857');
     sky.addColorStop(1, '#fbbf24');
+  } else if (scene === 'peace') {
+    sky.addColorStop(0, '#1e3a8a');
+    sky.addColorStop(0.55, '#3b82f6');
+    sky.addColorStop(1, '#fde68a');
   } else if (scene === 'night') {
     sky.addColorStop(0, '#020617');
     sky.addColorStop(0.6, '#0f172a');
@@ -150,15 +195,90 @@ function drawVerseScene(ctx: CanvasRenderingContext2D, w: number, h: number, sce
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
+  // Soft radiant glow
   const glowX = scene === 'night' ? w * 0.78 : w * 0.5;
-  const glowY = scene === 'night' ? h * 0.18 : h * 0.62;
-  const glow = ctx.createRadialGradient(glowX, glowY, 20, glowX, glowY, w * 0.55);
-  glow.addColorStop(0, scene === 'night' ? 'rgba(226,232,240,0.45)' : 'rgba(254,243,199,0.55)');
+  const glowY = scene === 'earth' ? h * 0.76 : scene === 'night' ? h * 0.18 : h * 0.62;
+  const glow = ctx.createRadialGradient(glowX, glowY, 20, glowX, glowY, w * 0.6);
+  glow.addColorStop(
+    0,
+    scene === 'night'
+      ? 'rgba(226,232,240,0.45)'
+      : scene === 'earth'
+      ? 'rgba(56,189,248,0.65)'
+      : 'rgba(254,243,199,0.55)'
+  );
   glow.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, w, h);
 
-  if (scene === 'night') {
+  if (scene === 'singing') {
+    // Stage spotlight rays + flowing soundwave arcs + subtle musical notes
+    ctx.fillStyle = 'rgba(253,230,138,0.14)';
+    [0.25, 0.5, 0.75].forEach((pos) => {
+      ctx.beginPath();
+      ctx.moveTo(w * pos, 0);
+      ctx.lineTo(w * pos - 120, h);
+      ctx.lineTo(w * pos + 120, h);
+      ctx.closePath();
+      ctx.fill();
+    });
+    ctx.strokeStyle = 'rgba(253,230,138,0.38)';
+    ctx.lineWidth = 4;
+    for (let wave = 0; wave < 3; wave++) {
+      ctx.beginPath();
+      for (let x = 0; x <= w; x += 20) {
+        const y = h * 0.72 + wave * 28 + Math.sin((x / w) * Math.PI * 4 + wave * 1.1) * 18;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(254,243,199,0.55)';
+    ctx.font = 'bold 46px sans-serif';
+    ctx.fillText('♪', w * 0.14, h * 0.22);
+    ctx.font = 'bold 58px sans-serif';
+    ctx.fillText('♫', w * 0.80, h * 0.20);
+    ctx.font = 'bold 38px sans-serif';
+    ctx.fillText('♪', w * 0.86, h * 0.62);
+    ctx.font = 'bold 44px sans-serif';
+    ctx.fillText('♫', w * 0.10, h * 0.66);
+  } else if (scene === 'earth') {
+    // Starfield
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let i = 0; i < 65; i++) {
+      const sx = (i * 197) % w;
+      const sy = (i * 131) % Math.floor(h * 0.62);
+      ctx.beginPath();
+      ctx.arc(sx, sy, (i % 3) + 1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Curved glowing Earth horizon
+    const r = w * 0.88;
+    const cx = w * 0.5;
+    const cy = h * 0.76 + r * 0.78;
+    const earthGrad = ctx.createRadialGradient(cx, cy - r * 0.65, r * 0.1, cx, cy, r);
+    earthGrad.addColorStop(0, '#10b981');
+    earthGrad.addColorStop(0.55, '#0284c7');
+    earthGrad.addColorStop(1, '#082f49');
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = earthGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(186,230,253,0.7)';
+    ctx.lineWidth = 10;
+    ctx.stroke();
+  } else if (scene === 'peace') {
+    // Soft sunbeams from above
+    ctx.fillStyle = 'rgba(254,249,195,0.16)';
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(w * 0.5, -20);
+      ctx.lineTo(w * 0.5 + i * 180 - 70, h);
+      ctx.lineTo(w * 0.5 + i * 180 + 70, h);
+      ctx.closePath();
+      ctx.fill();
+    }
+  } else if (scene === 'night') {
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     for (let i = 0; i < 65; i++) {
       const sx = (i * 197) % w;
@@ -197,7 +317,7 @@ function drawVerseScene(ctx: CanvasRenderingContext2D, w: number, h: number, sce
     ctx.lineTo(w, h);
     ctx.closePath();
     ctx.fill();
-  } else {
+  } else if (scene !== 'earth' && scene !== 'singing') {
     ctx.fillStyle = scene === 'meadow' ? 'rgba(6,78,59,0.78)' : 'rgba(15,23,42,0.62)';
     ctx.beginPath();
     ctx.moveTo(0, h);
@@ -216,7 +336,7 @@ function drawVerseScene(ctx: CanvasRenderingContext2D, w: number, h: number, sce
     ctx.fillRect(cx - 65, baseY - 140, 130, 18);
   }
 
-  ctx.fillStyle = 'rgba(2,6,23,0.38)';
+  ctx.fillStyle = 'rgba(2,6,23,0.40)';
   ctx.fillRect(0, 0, w, h);
 }
 
@@ -237,7 +357,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
 
   const [verseText, setVerseText] = useState(fallbackFirst.verse);
   const [verseRef, setVerseRef] = useState(fallbackFirst.reference);
-  const [todayDate, setTodayDate] = useState<string | null>(null);
+  const [todayDate, setTodayDate] = useState<string>(() => getTodayIso());
   const [customInput, setCustomInput] = useState('');
   const [themeId, setThemeId] = useState('indigo');
   const [ratio, setRatio] = useState<'1:1' | '9:16'>('1:1');
@@ -246,7 +366,9 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
 
   const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
   const [bgMode, setBgMode] = useState<'plain' | 'scene'>('scene');
-  const activeScene = detectVerseScene(verseText);
+  const [sceneOverride, setSceneOverride] = useState<'auto' | SceneType>('auto');
+  const detectedScene = detectVerseScene(verseText);
+  const activeScene: SceneType = sceneOverride === 'auto' ? detectedScene : sceneOverride;
 
   useEffect(() => {
     try {
@@ -293,12 +415,22 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
 
         setCalendarVerses(published);
 
+        const today = getTodayIso();
+        setTodayDate(today);
         if (published.length > 0) {
-          const today = getTodayIso();
-          const match = published.find((v) => v.verseDate === today) || published[0];
+          const exact = published.find((v) => v.verseDate === today);
+          const match = exact || published[getDayOfYear(today) % published.length];
           setVerseText(match.verse);
           setVerseRef(match.reference);
-          setTodayDate(match.verseDate || null);
+        } else if (initialVerses.length > 0) {
+          const exactDb = initialVerses.find((v) => v.verseDate === today);
+          const dbMatch = exactDb || initialVerses[getDayOfYear(today) % initialVerses.length];
+          setVerseText(dbMatch.verse);
+          setVerseRef(dbMatch.reference);
+        } else {
+          const builtinMatch = BUILTIN_VERSES[getDayOfYear(today) % BUILTIN_VERSES.length];
+          setVerseText(builtinMatch.verse);
+          setVerseRef(builtinMatch.reference);
         }
       } catch {
         setCalendarVerses([]);
@@ -307,6 +439,13 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
 
     syncTheme();
     loadCalendar();
+    const midnightTimer = setInterval(() => {
+      if (getTodayIso() !== todayDate) loadCalendar();
+    }, 60000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') loadCalendar();
+    };
+    document.addEventListener('visibilitychange', onVisible);
 
     const observer = new MutationObserver(syncTheme);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -318,6 +457,8 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
 
     return () => {
       observer.disconnect();
+      clearInterval(midnightTimer);
+      document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('storage', onStorage);
     };
   }, []);
@@ -807,9 +948,30 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
                     </button>
                   </div>
                   {bgMode === 'scene' && (
-                    <p className={`mt-1 text-[11px] ${subText}`}>
-                      Auto-matched scene: <strong>{activeScene}</strong>
-                    </p>
+                    <div className="mt-2 space-y-1.5">
+                      <p className={`text-[11px] ${subText}`}>
+                        Active scene: <strong className="capitalize">{activeScene}</strong>
+                        {sceneOverride === 'auto' ? ' (auto-matched from verse)' : ' (manual)'}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {SCENE_OPTIONS.map((opt) => (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setSceneOverride(opt.id)}
+                            className={`rounded-full px-2.5 py-1 text-[11px] font-bold border transition ${
+                              sceneOverride === opt.id
+                                ? 'border-amber-500 bg-amber-500 text-[#0f1115]'
+                                : dayMode
+                                ? 'border-slate-200 bg-slate-50 text-slate-700 hover:border-amber-400'
+                                : 'border-slate-700 bg-[#0f1115] text-slate-300 hover:border-amber-400'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
                 </div>
 
