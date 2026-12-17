@@ -15,25 +15,126 @@ const TABS: { key: SectionTab; label: string; icon: string }[] = [
   { key: 'commentary', label: 'பைபிளின் விளக்கவுரைகள்', icon: '📜' },
 ];
 
+
+type DevScene = 'sunrise' | 'singing' | 'earth' | 'cross' | 'mountain' | 'water' | 'meadow' | 'night' | 'peace';
+
+const DEV_SCENES: { id: 'auto' | DevScene; label: string }[] = [
+  { id: 'auto', label: 'Auto' },
+  { id: 'singing', label: 'Singing' },
+  { id: 'earth', label: 'Earth' },
+  { id: 'cross', label: 'Cross' },
+  { id: 'mountain', label: 'Mountain' },
+  { id: 'water', label: 'Water' },
+  { id: 'meadow', label: 'Meadow' },
+  { id: 'night', label: 'Night' },
+  { id: 'sunrise', label: 'Sunrise' },
+  { id: 'peace', label: 'Peace' },
+];
+
+const DEV_SCENE_BG: Record<DevScene, string> = {
+  singing: 'linear-gradient(135deg, #1e1b4b 0%, #581c87 50%, #d97706 100%)',
+  earth: 'linear-gradient(135deg, #020617 0%, #0c4a6e 55%, #0284c7 100%)',
+  cross: 'linear-gradient(135deg, #1e1b4b 0%, #7c2d12 55%, #f59e0b 100%)',
+  mountain: 'linear-gradient(135deg, #0f172a 0%, #334155 55%, #64748b 100%)',
+  water: 'linear-gradient(135deg, #0c4a6e 0%, #0284c7 60%, #38bdf8 100%)',
+  meadow: 'linear-gradient(135deg, #064e3b 0%, #047857 60%, #ca8a04 100%)',
+  night: 'linear-gradient(135deg, #020617 0%, #0f172a 60%, #1e293b 100%)',
+  peace: 'linear-gradient(135deg, #1e3a8a 0%, #2563eb 60%, #d97706 100%)',
+  sunrise: 'linear-gradient(135deg, #1e3a8a 0%, #b45309 55%, #f59e0b 100%)',
+};
+
+function getTodayIstIso(): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Kolkata',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(new Date());
+  } catch {
+    const n = new Date();
+    return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+  }
+}
+
+function getTodayIstDisplay(): string {
+  try {
+    return new Intl.DateTimeFormat('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    }).format(new Date());
+  } catch {
+    return getTodayIstIso();
+  }
+}
+
+function getDayOfYear(iso: string): number {
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return 0;
+  return Math.floor((Date.UTC(parts[0], parts[1] - 1, parts[2]) - Date.UTC(parts[0], 0, 1)) / 86400000);
+}
+
+function detectDevScene(text: string): DevScene {
+  const s = (text || '').toLowerCase();
+  if (/sing|song|praise|worship|music|melody|psalm|rejoice|hallelujah|பாட்டு|பாடு|துதி|கீர்த்தனை|ஆராதனை|சங்கீதம்|அல்லேலூயா/.test(s)) return 'singing';
+  if (/earth|world|creation|created|nations|land|universe|globe|பூமி|உலகம்|சிருஷ்டி|படைப்பு|ஜனங்கள்|வானம்/.test(s)) return 'earth';
+  if (/cross|love|jesus|grace|salvation|pray|faith|சிலுவை|அன்பு|இயேசு|கிருபை|இரட்சிப்பு|ஜெபம்/.test(s)) return 'cross';
+  if (/mountain|rock|strength|shield|refuge|fortress|மலை|கன்மலை|பலன்|கேடகம்|அடைக்கலம்/.test(s)) return 'mountain';
+  if (/water|river|rain|sea|spirit|living|தண்ணீர்|நதி|மழை|கடல்|ஆவி/.test(s)) return 'water';
+  if (/shepherd|pasture|green|rest|field|மேய்ப்பன்|புல்வெளி|இளைப்பாறுதல்/.test(s)) return 'meadow';
+  if (/peace|calm|quiet|still|hope|bless|சமாதானம்|அமைதி|நம்பிக்கை|ஆசீர்வாதம்/.test(s)) return 'peace';
+  if (/night|star|fear|comfort|dark|moon|இரவு|நட்சத்திரம்|பயம்|ஆறுதல்|இருள்/.test(s)) return 'night';
+  return 'sunrise';
+}
+
 export default function DailyDevotionClient({ entries }: { entries: DevotionEntry[] }) {
   const [liveEntries, setLiveEntries] = useState<DevotionEntry[]>(entries);
+  const [todayLabel, setTodayLabel] = useState<string>(() => getTodayIstDisplay());
+  const [selectedIdx, setSelectedIdx] = useState<number>(() => {
+    if (!entries.length) return 0;
+    const todayIso = getTodayIstIso();
+    const byDate = entries.findIndex((e) => (e as any).date === todayIso || (e.dateLabel || '').includes(todayIso));
+    return byDate >= 0 ? byDate : getDayOfYear(todayIso) % entries.length;
+  });
+  const [sceneOverride, setSceneOverride] = useState<'auto' | DevScene>('auto');
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem('cr_devotions_v2');
-      if (raw) {
-        const parsed = JSON.parse(raw) as DevotionEntry[];
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const visible = parsed.filter((e) => !e.isHidden);
-          if (visible.length > 0) setLiveEntries(visible);
+    const syncToday = () => {
+      const todayIso = getTodayIstIso();
+      setTodayLabel(getTodayIstDisplay());
+      let list = entries;
+      try {
+        const raw = localStorage.getItem('cr_devotions_v2');
+        if (raw) {
+          const parsed = JSON.parse(raw) as DevotionEntry[];
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            const visible = parsed.filter((e) => !e.isHidden);
+            if (visible.length > 0) list = visible;
+          }
         }
+      } catch {
+        // keep builtin entries
       }
-    } catch {
-      // keep builtin entries
-    }
-  }, [entries]);
+      setLiveEntries(list);
+      if (list.length > 0) {
+        const byDate = list.findIndex((e) => (e as any).date === todayIso || (e.dateLabel || '').includes(todayIso));
+        setSelectedIdx(byDate >= 0 ? byDate : getDayOfYear(todayIso) % list.length);
+      }
+    };
 
-  const [selectedIdx, setSelectedIdx] = useState(0);
+    syncToday();
+    const timer = setInterval(syncToday, 60000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncToday();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [entries]);
   const [tab, setTab] = useState<SectionTab>('devotion');
   const [language, setLanguage] = useState<Lang>('Tamil');
   const [translating, setTranslating] = useState(false);
@@ -244,16 +345,74 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
           ))}
         </div>
 
-        {/* Verse Hero Card */}
-        <div className="rounded-3xl bg-gradient-to-br from-[#06295c] to-blue-950 border border-blue-800 p-6 sm:p-8 space-y-3 shadow-lg">
-          <h2 className="text-2xl font-extrabold text-white">{tr(entry.title)}</h2>
-          <p className="text-lg sm:text-xl text-amber-200 font-semibold leading-relaxed">
-            “{tr(entry.verse)}”
-          </p>
-          <p className="text-xs font-extrabold text-amber-400 uppercase tracking-wider">
-            — {tr(entry.reference)}
-          </p>
-        </div>
+        {/* Verse Hero Card with Auto-Date & Verse-Matched Scene */}
+        {(() => {
+          const detected = detectDevScene(`${entry.title} ${entry.verse} ${entry.devotion}`);
+          const activeScene: DevScene = sceneOverride === 'auto' ? detected : sceneOverride;
+          return (
+            <div className="space-y-3">
+              <div
+                data-keep-dark="true"
+                style={{ background: DEV_SCENE_BG[activeScene], color: '#ffffff' }}
+                className="relative overflow-hidden rounded-3xl border border-amber-400/40 p-6 sm:p-8 space-y-3 shadow-xl"
+              >
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0"
+                  style={{ background: 'rgba(2, 6, 23, 0.36)' }}
+                />
+                {activeScene === 'singing' && (
+                  <div aria-hidden="true" className="pointer-events-none absolute right-5 top-4 text-4xl opacity-45 select-none">
+                    ♪ ♫
+                  </div>
+                )}
+                {activeScene === 'earth' && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-16 left-1/2 -translate-x-1/2 w-[120%] h-36 rounded-full opacity-45"
+                    style={{ background: 'radial-gradient(circle, #10b981 0%, #0284c7 60%, transparent 75%)' }}
+                  />
+                )}
+                <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                  <span
+                    data-keep-dark="true"
+                    style={{ backgroundColor: '#f5ad42', color: '#07131c' }}
+                    className="inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider"
+                  >
+                    {todayLabel} · {activeScene}
+                  </span>
+                </div>
+                <h2 style={{ color: '#ffffff' }} className="relative z-10 text-2xl font-extrabold">
+                  {tr(entry.title)}
+                </h2>
+                <p style={{ color: '#fef3c7' }} className="relative z-10 text-lg sm:text-xl font-semibold leading-relaxed">
+                  “{tr(entry.verse)}”
+                </p>
+                <p style={{ color: '#f5ad42' }} className="relative z-10 text-xs font-extrabold uppercase tracking-wider">
+                  — {tr(entry.reference)}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {DEV_SCENES.map((sc) => (
+                  <button
+                    key={sc.id}
+                    type="button"
+                    onClick={() => setSceneOverride(sc.id)}
+                    data-keep-dark="true"
+                    style={
+                      sceneOverride === sc.id
+                        ? { backgroundColor: '#f5ad42', color: '#07131c', borderColor: '#d97706' }
+                        : { backgroundColor: '#1e293b', color: '#f1f5f9', borderColor: '#334155' }
+                    }
+                    className="px-3 py-1 rounded-full text-xs font-bold border transition hover:brightness-110"
+                  >
+                    {sc.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* 4 Section Tabs */}
         <div className="flex flex-wrap gap-2">

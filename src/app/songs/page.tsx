@@ -169,7 +169,7 @@ export default async function SongsPage({
           </div>
           <button
             type="submit"
-            className="px-4 py-2 rounded-full bg-[#06295c] text-white text-xs sm:text-sm font-bold hover:opacity-90 transition shrink-0"
+            data-keep-dark="true" style={{ backgroundColor: '#06295c', color: '#ffffff' }} className="px-4 py-2 rounded-full text-xs sm:text-sm font-bold hover:opacity-90 transition shrink-0"
           >
             Search
           </button>
@@ -180,11 +180,13 @@ export default async function SongsPage({
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <Link
           href={buildLangHref()}
-          className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold border transition ${
+          data-keep-dark="true"
+          style={
             !langFilter
-              ? 'bg-[#06295c] border-[#06295c] text-white shadow-sm'
-              : 'bg-white border-slate-300 text-slate-700 hover:border-[#06295c]'
-          }`}
+              ? { backgroundColor: '#06295c', borderColor: '#06295c', color: '#ffffff' }
+              : { backgroundColor: '#e2e8f0', borderColor: '#94a3b8', color: '#0f172a' }
+          }
+          className="px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold border transition hover:brightness-95"
         >
           All
         </Link>
@@ -194,11 +196,13 @@ export default async function SongsPage({
             <Link
               key={lang}
               href={buildLangHref(lang)}
-              className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border transition ${
+              data-keep-dark="true"
+              style={
                 active
-                  ? 'bg-[#f5ad42] border-[#f5ad42] text-[#07131c] shadow-sm'
-                  : 'bg-white border-slate-300 text-slate-700 hover:border-[#f5ad42] hover:bg-amber-50'
-              }`}
+                  ? { backgroundColor: '#f5ad42', borderColor: '#d97706', color: '#07131c' }
+                  : { backgroundColor: '#e2e8f0', borderColor: '#94a3b8', color: '#0f172a' }
+              }
+              className="px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold border transition hover:brightness-95"
             >
               {lang}
             </Link>
@@ -210,11 +214,13 @@ export default async function SongsPage({
       <div className="flex flex-wrap items-center gap-1.5 mb-8 p-3 bg-slate-50 border border-slate-200 rounded-2xl">
         <Link
           href={buildLetterHref()}
-          className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition ${
+          data-keep-dark="true"
+          style={
             !validLetter
-              ? 'bg-[#06295c] text-white shadow-sm'
-              : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
-          }`}
+              ? { backgroundColor: '#06295c', borderColor: '#06295c', color: '#ffffff' }
+              : { backgroundColor: '#e2e8f0', borderColor: '#94a3b8', color: '#0f172a' }
+          }
+          className="px-3 py-1.5 rounded-lg border text-xs font-extrabold transition hover:brightness-95"
         >
           All
         </Link>
@@ -224,11 +230,13 @@ export default async function SongsPage({
             <Link
               key={ltr}
               href={buildLetterHref(ltr)}
-              className={`w-8 h-8 inline-flex items-center justify-center rounded-lg text-xs font-bold transition ${
+              data-keep-dark="true"
+              style={
                 active
-                  ? 'bg-[#06295c] text-white shadow-sm'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-amber-50 hover:border-amber-300'
-              }`}
+                  ? { backgroundColor: '#06295c', borderColor: '#06295c', color: '#ffffff' }
+                  : { backgroundColor: '#e2e8f0', borderColor: '#94a3b8', color: '#0f172a' }
+              }
+              className="w-8 h-8 inline-flex items-center justify-center rounded-lg border text-xs font-bold transition hover:brightness-95"
             >
               {ltr}
             </Link>
@@ -304,7 +312,7 @@ export default async function SongsPage({
                             <CopyLyricsButton title={song.title} lyrics={copyableLyrics} />
                             <Link
                               href={`/song/${song.slug}`}
-                              className="px-2.5 py-0.5 rounded-md border border-emerald-600 text-emerald-700 font-bold hover:bg-emerald-600 hover:text-white transition"
+                              data-keep-dark="true" style={{ backgroundColor: '#059669', borderColor: '#059669', color: '#ffffff' }} className="px-2.5 py-0.5 rounded-md border font-bold hover:brightness-110 transition"
                             >
                               OPEN
                             </Link>
