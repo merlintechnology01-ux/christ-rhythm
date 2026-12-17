@@ -28,14 +28,18 @@ export default async function AdminSongsPage() {
 
   const totalViews = songs.reduce((sum, s) => sum + (s.views || 0), 0);
   const publishedCount = songs.filter((s) => s.status === 'PUBLISHED').length;
-  const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
+  const LANGS = ['Tamil', 'English', 'Telugu', 'Malayalam', 'Hindi', 'Kannada', 'Bengali', 'Marathi', 'Odia', 'Assamese'] as const;
   const langCounts: Record<string, number> = {
     Tamil: 0,
     English: 0,
-    Malayalam: 0,
     Telugu: 0,
+    Malayalam: 0,
     Hindi: 0,
     Kannada: 0,
+    Bengali: 0,
+    Marathi: 0,
+    Odia: 0,
+    Assamese: 0,
   };
   songs.forEach((s) => {
     const raw = (s.language || '').trim().toLowerCase();
