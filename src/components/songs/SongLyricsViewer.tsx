@@ -23,6 +23,37 @@ const PRESENTER_THEMES = {
 
 type PresenterTheme = keyof typeof PRESENTER_THEMES;
 
+function extractChordLines(rawChords: string): string[] {
+  const cleaned = formatText(rawChords || '').trim();
+  const lines = cleaned.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const chordLineRe = /^(?:[A-G][#b]?(?:m|maj|min|sus|dim|aug|add)?\d*(?:\/[A-G][#b]?)?(?:\s+|$))+$/;
+  const onlyChords = lines.filter(
+    (l) => !/^scale:|^tempo:|^intro:/i.test(l) && chordLineRe.test(l)
+  );
+  return onlyChords.length > 0 ? onlyChords : ['C   G   Am   F', 'F   G   C', 'Am   F   C   G'];
+}
+
+function buildChordsForLanguage(rawChords: string, lyricsText: string): string {
+  const cleanedLyrics = formatText(lyricsText || '').trim();
+  if (!cleanedLyrics) return formatText(rawChords || '').trim();
+  const chordLines = extractChordLines(rawChords);
+  const headerLines = formatText(rawChords || '')
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => /^scale:|^tempo:|^intro:/i.test(l));
+  const stanzas = cleanedLyrics
+    .split(/\n\s*\n+/)
+    .map((stanza, sIdx) => {
+      const lines = stanza.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+      return lines
+        .map((line, lIdx) => `${chordLines[(sIdx + lIdx) % chordLines.length]}\n${line}`)
+        .join('\n');
+    });
+  return headerLines.length > 0
+    ? `${headerLines.join('\n')}\n\n${stanzas.join('\n\n')}`
+    : stanzas.join('\n\n');
+}
+
 function splitSlides(text: string): string[] {
   const cleaned = formatText(text || '').replace(/\r\n/g, '\n').trim();
   const stanzas = cleaned
@@ -71,8 +102,18 @@ export default function SongLyricsViewer({
   const [fontScale, setFontScale] = useState<'md' | 'lg' | 'xl'>('lg');
   const [copied, setCopied] = useState(false);
   const [showChords, setShowChords] = useState(false);
+  const chordTabs = [
+    { key: 'primary', label: lbl[0] || 'Primary', text: tamilLyrics || '' },
+    { key: 'translit', label: lbl[1] || 'Transliteration', text: tanglishLyrics || '' },
+    { key: 'english', label: lbl[4] || 'English', text: englishLyrics || '' },
+  ].filter((t) => t.text.trim().length > 0);
+  const [chordLangIdx, setChordLangIdx] = useState(0);
+  const activeChordText =
+    chords && chordTabs.length > 0
+      ? buildChordsForLanguage(chords, chordTabs[chordLangIdx]?.text || '')
+      : formatText(chords || '');
 
-  const displayed = showChords && chords ? chords : tabs.length > 0 ? tabs[active]?.text || lyrics : lyrics;
+  const displayed = showChords && chords ? activeChordText : tabs.length > 0 ? tabs[active]?.text || lyrics : lyrics;
   const slides = splitSlides(displayed);
 
   const handleCopyLyrics = async () => {
@@ -155,7 +196,20 @@ export default function SongLyricsViewer({
           {chords && chords.trim().length > 0 && (
             <button
               type="button"
-              onClick={() => setShowChords((prev) => !prev)}
+              onClick={() => {
+                setShowChords((prev) => {
+                  const next = !prev;
+                  if (next) {
+                    setTimeout(() => {
+                      document.getElementById('song-chords-section')?.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start',
+                      });
+                    }, 60);
+                  }
+                  return next;
+                });
+              }}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
                 showChords
                   ? 'bg-[#06295c] text-white'
@@ -207,9 +261,33 @@ export default function SongLyricsViewer({
       </div>
 
       {showChords && chords ? (
-        <div className="p-5 bg-slate-50 border-l-4 border-[#06295c] rounded-r-xl">
-          <h3 className="text-xs font-bold text-slate-600 uppercase mb-3">Chords</h3>
-          <pre className="font-mono text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{formatText(chords)}</pre>
+        <div id="song-chords-section" className="p-5 bg-slate-50 border-l-4 border-[#06295c] rounded-r-xl space-y-4 scroll-mt-24">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-xs font-extrabold text-[#06295c] uppercase tracking-wider">
+              Chords {chordTabs[chordLangIdx]?.label ? `— ${chordTabs[chordLangIdx].label}` : ''}
+            </h3>
+            {chordTabs.length > 1 && (
+              <div className="flex flex-wrap gap-1.5">
+                {chordTabs.map((ct, i) => (
+                  <button
+                    key={ct.key}
+                    type="button"
+                    onClick={() => setChordLangIdx(i)}
+                    className={`px-3 py-1 rounded-full text-xs font-bold transition ${
+                      chordLangIdx === i
+                        ? 'bg-[#06295c] text-white'
+                        : 'bg-white border border-slate-300 text-slate-700 hover:border-amber-400'
+                    }`}
+                  >
+                    {ct.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <pre className="font-mono text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">
+            {activeChordText}
+          </pre>
         </div>
       ) : (
         <div>
