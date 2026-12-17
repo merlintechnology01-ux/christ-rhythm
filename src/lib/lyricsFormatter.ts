@@ -2,13 +2,12 @@
  * Multilingual Christian Worship Lyrics Cleaner & Spell Checker
  * Supports: Tamil, English, Malayalam, Telugu, Hindi, Kannada
  *
- * Guaranteed removal of:
- * - சரணம், பல்லவி, அனுபல்லவி, கோரஸ், ஆராதனை, துதி, கார்ட்ஸ், காட்ஸ்
- * - Pallavi, Anupallavi, Charanam, Chorus, Verse, Stanza, Bridge, Chords, Intro, Outro, Repeat
- * - Malayalam / Telugu / Hindi / Kannada equivalents
- * - Brackets/parens labels like [சரணம்], (பல்லவி), (2), [Chorus], (2x)
- * - Dash/separator lines (---, —, ===, ***, ___) & numbers (1., 2., 3.)
- * - Guitar chords ([G], [Am], C G Am F)
+ * - Keeps real lyric words like "ஆராதனை", "துதி", "Worship", "Praise" untouched!
+ * - Removes "ஆராதனை"/"துதி"/"Worship"/"Praise" ONLY inside dash wrappers (e.g. "--- ஆராதனை ---", "ஆராதனை — ஆராதனை")
+ * - Removes structural section labels: பல்லவி, அனுபல்லவி, சரணம், சரணங்கள், கோரஸ், காட்ஸ்,
+ *   Pallavi, Charanam, Chorus, Verse, Stanza, Verses, Stanzas, Bridge, Chords, Intro, Outro
+ * - Removes numbers (1., 2., 3.), guitar chords ([G], [Am], C G Am F), and dash separator lines
+ * - Fixes vowel-sign/pulli spacing & common worship spelling mistakes
  */
 
 export interface FormatLyricsResult {
@@ -32,7 +31,7 @@ const ENGLISH_FIXES: [RegExp, string][] = [
   [/\b(jehovah|jehova)\b/gi, 'Jehovah'],
   [/\b(emmanuel|emanuel)\b/gi, 'Emmanuel'],
   [/\b(hosana|hossana|hossanna)\b/gi, 'Hosanna'],
-  [/\b(amen)\b/gi, 'Amen'],
+  [/\b(amen)\b/g, 'Amen'],
   [/\b(lord)\b/g, 'Lord'],
   [/\b(god)\b/g, 'God'],
   [/\b(holy spirit)\b/gi, 'Holy Spirit'],
@@ -92,35 +91,46 @@ const INDIC_SIGN_FIXES: [RegExp, string][] = [
   [/\s+([ಾಿೀುೂೃೆೇೈೊೋೌ್])/g, '$1'],
 ];
 
-const KEYWORD_CORE =
-  'pallavi|anupallavi|charanam|saranam|stanza|verse|chorus|pre[- ]?chorus|bridge|outro|intro|tag|refrain|chords?|repeat|music|interlude|bgm|worship|praise|aaradhanai|aradhanai|aradhana|பல்லவி|அனுபல்லவி|சரணங்கள்|சரனங்கள்|சரணம்|சரனம்|பல்லவிகள்|பல்லவீ|charanangal|saranangal|verses|stanzas|choruses|ஆராதனை|துதி|கார்ட்ஸ்|காட்ஸ்|கோரஸ்|പല്ലവി|അനുപല്ലവി|ചരണം|ആരാധന|పల్లవి|అనుపల్లవి|చరణం|ఆరాధన|मुखड़ा|मुखडा|अंतरा|कोरस|आराधना|ಪಲ್ಲವಿ|ಅನುಪಲ್ಲವಿ|ಚರಣ|ಆರಾಧನೆ';
+// ONLY structural section labels (never real lyric words like ஆராதனை / துதி / Worship / Praise!)
+const STRUCT_LABELS =
+  'pallavi|anupallavi|charanangal|charanam|saranangal|saranam|stanzas|stanza|verses|verse|choruses|chorus|pre[- ]?chorus|bridge|outro|intro|tag|refrain|chords?|repeat|music|interlude|bgm|பல்லவிகள்|பல்லவி|பல்லவீ|அனுபல்லவி|சரணங்கள்|சரனங்கள்|சரணம்|சரனம்|கார்ட்ஸ்|காட்ஸ்|கோரஸ்|പല്ലവി|അനുപല്ലവി|ചരണം|పల్లవి|అనుపల్లవి|చరణం|मुखड़ा|मुखडा|अंतरा|कोरस|ಪಲ್ಲವಿ|ಅನುಪಲ್ಲವಿ|ಚರಣ';
+
+// Extra banner words ONLY removed when wrapped inside dashes (e.g. "--- ஆராதனை ---" or "ஆராதனை — ஆராதனை")
+const DASHED_ONLY_WORDS =
+  'worship|praise|aaradhanai|aradhanai|aradhana|ஆராதனை|துதி|ആരാധന|ఆరాధన|आराधना|ಆರಾಧನೆ';
 
 const WRAP = "[\\s\\-–—_=*~•·:.,;!?()\\[\\]{}<>|/#']+";
 const WRAP_OPT = "[\\s\\-–—_=*~•·:.,;!?()\\[\\]{}<>|/#']*";
 
 const SEPARATOR_ONLY_RE = /^[\s\-–—_=*~•·|\\/()\[\]{}<>#]+$/;
 
-// Inline bracketed or parenthesized labels anywhere in a line: [சரணம் 1], (பல்லவி), [Chorus], (2x)
+// Dash-wrapped banner lines ONLY: "--- ஆராதனை ---", "=== Worship ===", "ஆராதனை — ஆராதனை"
+const DASHED_BANNER_RE = new RegExp(
+  `^(?:[\\s\\-–—_=*~•·]+(?:${DASHED_ONLY_WORDS})[\\s\\-–—_=*~•·]+|(?:${DASHED_ONLY_WORDS})\\s*[\\-–—_=*~•·]+\\s*(?:${DASHED_ONLY_WORDS})[\\s\\-–—_=*~•·]*)$`,
+  'i'
+);
+
+// Inline bracketed or parenthesized structural tags: [சரணம் 1], (பல்லவி), [Chorus], (2x)
 const INLINE_TAG_RE = new RegExp(
-  `[\\[({]\\s*(?:${KEYWORD_CORE}|\\d{1,2}x?|x\\d{1,2})(?:\\s*(?:\\d+|[A-Z]))?\\s*[\\])}]`,
+  `[\\[({]\\s*(?:${STRUCT_LABELS}|\\d{1,2}x?|x\\d{1,2})(?:\\s*(?:\\d+|[A-Z]))?\\s*[\\])}]`,
   'gi'
 );
 
-// Standalone label/keyword/number line (even wrapped in dashes, brackets, repeated twice, with numbers)
+// Standalone structural label or number line
 const STANDALONE_LABEL_RE = new RegExp(
-  `^${WRAP_OPT}(?:(?:${KEYWORD_CORE})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?)(?:${WRAP}(?:(?:${KEYWORD_CORE})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?|\\d{1,2}))*${WRAP_OPT}$|^${WRAP_OPT}\\d{1,2}[.)]?${WRAP_OPT}$`,
+  `^${WRAP_OPT}(?:(?:${STRUCT_LABELS})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?)(?:${WRAP}(?:(?:${STRUCT_LABELS})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?|\\d{1,2}))*${WRAP_OPT}$|^${WRAP_OPT}\\d{1,2}[.)]?${WRAP_OPT}$`,
   'i'
 );
 
-// Leading label/dash/number prefix (strips even with just a space: "சரணம் 1 இயேசுவே" -> "இயேசுவே")
+// Leading structural label/dash/number prefix (keeps real lyrics intact!)
 const LEADING_LABEL_RE = new RegExp(
-  `^(?:${WRAP}|(?:${KEYWORD_CORE})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?(?:\\s*[:.\\-–—=)]+\\s*|\\s+)|\\(?\\d{1,2}\\)?[.)]\\s*)`,
+  `^(?:${WRAP}|(?:${STRUCT_LABELS})(?:\\s*[-–—]?\\s*(?:\\d+|[A-Z]))?(?:\\s*[:.\\-–—=)]+\\s*|\\s+)|\\(?\\d{1,2}\\)?[.)]\\s*)`,
   'i'
 );
 
-// Trailing dash-wrapped keyword
+// Trailing dash-wrapped structural label or repeated dash
 const TRAILING_LABEL_DASH_RE = new RegExp(
-  `\\s*[\\-–—_=*~]{1,}\\s*(?:${KEYWORD_CORE})(?:\\s*(?:\\d+|[A-Z]))?${WRAP_OPT}$|\\s*[\\-–—_=*~]{2,}${WRAP_OPT}$`,
+  `\\s*[\\-–—_=*~]{1,}\\s*(?:${STRUCT_LABELS}|${DASHED_ONLY_WORDS})(?:\\s*(?:\\d+|[A-Z]))?${WRAP_OPT}$|\\s*[\\-–—_=*~]{2,}${WRAP_OPT}$`,
   'i'
 );
 
@@ -199,7 +209,7 @@ export function formatAndFixLyrics(raw: string, _lang = 'Tamil'): FormatLyricsRe
     text = cleanedInvisible;
   }
 
-  // 2. Remove inline bracketed guitar chords [G] [Am] & inline tags [சரணம் 1], (பல்லவி), (2x)
+  // 2. Remove inline bracketed guitar chords [G] [Am] & structural tags [சரணம் 1], (பல்லவி), (2x)
   text = text.replace(INLINE_BRACKET_CHORD_RE, () => {
     removedLabels += 1;
     return '';
@@ -223,7 +233,7 @@ export function formatAndFixLyrics(raw: string, _lang = 'Tamil'): FormatLyricsRe
   text = engRes.text;
   fixes += engRes.count;
 
-  // 5. Line-by-line aggressive label/dash/number stripping
+  // 5. Line-by-line cleanup (ONLY strip structural labels, dashed banners, numbers & chords!)
   const cleanedLines: string[] = [];
   for (const rawLine of text.split('\n')) {
     const trimmed = rawLine.trim();
@@ -239,12 +249,16 @@ export function formatAndFixLyrics(raw: string, _lang = 'Tamil'): FormatLyricsRe
       continue;
     }
 
+    if (DASHED_BANNER_RE.test(trimmed)) {
+      removedLabels += 1;
+      continue;
+    }
+
     if (STANDALONE_LABEL_RE.test(trimmed)) {
       removedLabels += 1;
       continue;
     }
 
-    // Loop until all leading/trailing labels, dashes, numbers are completely gone
     let line = trimmed;
     for (let pass = 0; pass < 4; pass++) {
       const prev = line;
@@ -274,7 +288,7 @@ export function formatAndFixLyrics(raw: string, _lang = 'Tamil'): FormatLyricsRe
       .replace(/!{2,}/g, '!')
       .trim();
 
-    if (!line || STANDALONE_LABEL_RE.test(line) || SEPARATOR_ONLY_RE.test(line)) {
+    if (!line || STANDALONE_LABEL_RE.test(line) || DASHED_BANNER_RE.test(line) || SEPARATOR_ONLY_RE.test(line)) {
       removedLabels += 1;
       continue;
     }
