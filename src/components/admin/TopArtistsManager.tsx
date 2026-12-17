@@ -289,6 +289,88 @@ export default function TopArtistsManager({ dbArtists }: { dbArtists: DbArtist[]
   const publishedCount = items.filter((i) => i.status === 'PUBLISHED').length;
   const featuredCount = items.filter((i) => i.featured).length;
 
+  const handleExportArtistsExcel = async () => {
+    try {
+      flash('Preparing Artists Excel report...');
+      const XLSX = await import('xlsx');
+
+      // Fetch live songs from DB API (supports array or { songs } shape)
+      let dbSongs: any[] = [];
+      try {
+        const res = await fetch('/api/songs?limit=5000');
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data)) dbSongs = data;
+          else if (Array.isArray(data?.songs)) dbSongs = data.songs;
+        }
+      } catch {
+        // Continue with artist list even if API is unreachable
+      }
+
+      const norm = (v: string) =>
+        (v || '').toLowerCase().replace(/[^a-z0-9\u0B80-\u0BFF]+/g, '').trim();
+
+      const matchSongs = (artistName: string, tamilName?: string) => {
+        const k1 = norm(artistName);
+        const k2 = norm(tamilName || '');
+        return dbSongs.filter((s) => {
+          const sa = norm(String(s?.artist || ''));
+          const st = norm(String(s?.tags || ''));
+          if (k1 && (sa === k1 || sa.includes(k1) || st.includes(k1))) return true;
+          if (k2 && (sa === k2 || sa.includes(k2))) return true;
+          return false;
+        });
+      };
+
+      const summaryRows = items.map((a, idx) => {
+        const matched = matchSongs(a.name, a.tamilName);
+        const titles = matched.map((s) => s?.title || '').filter(Boolean);
+        return {
+          'S.No': idx + 1,
+          'Artist Name': a.name,
+          'Tamil Name': a.tamilName || '',
+          Status: a.status || 'PUBLISHED',
+          'Front Page (Featured)': a.featured ? 'YES' : 'NO',
+          'Song Count': titles.length,
+          'Song Titles': titles.join(' | '),
+        };
+      });
+
+      const hiddenRows = summaryRows.filter((r) => r.Status === 'HIDDEN');
+
+      const songsDetailRows = dbSongs.map((s, idx) => ({
+        'S.No': idx + 1,
+        Artist: s?.artist || '',
+        Title: s?.title || '',
+        Language: s?.language || '',
+        Category: s?.category || '',
+        Status: s?.status || '',
+        Lyrics: s?.tamilLyrics || s?.lyrics || s?.englishLyrics || '',
+      }));
+
+      const wb = XLSX.utils.book_new();
+      const wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+      const wsSongs = XLSX.utils.json_to_sheet(
+        songsDetailRows.length > 0
+          ? songsDetailRows
+          : [{ Info: 'No songs returned from /api/songs' }]
+      );
+      const wsHidden = XLSX.utils.json_to_sheet(
+        hiddenRows.length > 0
+          ? hiddenRows
+          : [{ Info: 'No hidden artists found' }]
+      );
+
+      XLSX.utils.book_append_sheet(wb, wsSummary, 'All Artists');
+      XLSX.utils.book_append_sheet(wb, wsSongs, 'Songs & Lyrics');
+      XLSX.utils.book_append_sheet(wb, wsHidden, 'Hidden Artists');
+      XLSX.writeFile(wb, 'christ-rhythm-artists-report.xlsx');
+      flash(`Downloaded Excel (${items.length} artists, ${dbSongs.length} songs).`);
+    } catch {
+      flash('Could not export Excel. Please try again.');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Stats + Actions */}
@@ -339,6 +421,13 @@ export default function TopArtistsManager({ dbArtists }: { dbArtists: DbArtist[]
               className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm transition"
             >
               💾 Save Changes
+            </button>
+            <button
+              type="button"
+              onClick={handleExportArtistsExcel}
+              className="px-3.5 py-1.5 rounded-lg bg-[#06295c] hover:bg-[#0a3d88] text-white text-xs font-extrabold shadow-sm transition"
+            >
+              📊 Export Artists Excel
             </button>
             <button
               type="button"

@@ -1,5 +1,6 @@
+﻿'use client';
+
 import { formatAndFixLyrics } from '@/lib/lyricsFormatter';
-'use client';
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -1193,3 +1194,4 @@ export default function SongUploadForm({
     </div>
   );
 }
+
