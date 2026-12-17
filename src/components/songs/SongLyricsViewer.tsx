@@ -285,49 +285,61 @@ export default function SongLyricsViewer({
               </div>
             )}
           </div>
-          <div className="space-y-5 overflow-x-auto">
-            {activeChordText.split(/\n\s*\n+/).map((block, bIdx) => (
-              <div key={bIdx} className="space-y-2.5">
-                {block.split(/\r?\n/).map((line, lIdx) => {
-                  const trimmed = line.trim();
-                  if (!trimmed) return null;
-                  const isMeta = /^scale:|^tempo:|^intro:/i.test(trimmed);
-                  const isChord =
-                    !isMeta &&
-                    /^(?:[A-G][#b]?(?:m|maj|min|sus|dim|aug|add)?\d*(?:\/[A-G][#b]?)?(?:\s+|$))+$/.test(
-                      trimmed
-                    );
-                  if (isMeta) {
-                    return (
-                      <div
-                        key={lIdx}
-                        className="inline-block mr-2 mb-1 px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#06295c]"
-                      >
-                        {trimmed}
-                      </div>
-                    );
-                  }
-                  if (isChord) {
-                    return (
-                      <div
-                        key={lIdx}
-                        className="font-mono text-sm font-extrabold text-amber-700 tracking-wider pt-2 whitespace-pre"
-                      >
-                        {line}
-                      </div>
-                    );
-                  }
-                  return (
-                    <div
-                      key={lIdx}
-                      className="text-base font-medium text-slate-800 leading-relaxed pb-1"
-                    >
-                      {line}
+          <div className="space-y-6 overflow-x-auto">
+            {activeChordText.split(/\n\s*\n+/).map((block, bIdx) => {
+              const rawLines = block.split(/\r?\n/).filter((l) => l.trim().length > 0);
+              const metaLines = rawLines.filter((l) => /^scale:|^tempo:|^intro:/i.test(l.trim()));
+              const bodyLines = rawLines.filter((l) => !/^scale:|^tempo:|^intro:/i.test(l.trim()));
+              const isChordLine = (s: string) =>
+                /^(?:[A-G][#b]?(?:m|maj|min|sus|dim|aug|add)?\d*(?:\/[A-G][#b]?)?(?:\s+|$))+$/.test(
+                  s.trim()
+                );
+
+              const pairs: { chord?: string; lyric?: string }[] = [];
+              for (let i = 0; i < bodyLines.length; i++) {
+                const cur = bodyLines[i];
+                const nxt = bodyLines[i + 1];
+                if (isChordLine(cur) && nxt && !isChordLine(nxt)) {
+                  pairs.push({ chord: cur, lyric: nxt });
+                  i++;
+                } else if (isChordLine(cur)) {
+                  pairs.push({ chord: cur });
+                } else {
+                  pairs.push({ lyric: cur });
+                }
+              }
+
+              return (
+                <div key={bIdx} className="space-y-3">
+                  {metaLines.length > 0 && (
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {metaLines.map((m, mIdx) => (
+                        <span
+                          key={mIdx}
+                          className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-[#06295c]"
+                        >
+                          {m.trim()}
+                        </span>
+                      ))}
                     </div>
-                  );
-                })}
-              </div>
-            ))}
+                  )}
+                  {pairs.map((pair, pIdx) => (
+                    <div key={pIdx} className="leading-none">
+                      {pair.chord && (
+                        <div className="font-mono text-[13px] font-extrabold text-amber-700 leading-[1.15] whitespace-pre m-0 p-0">
+                          {pair.chord}
+                        </div>
+                      )}
+                      {pair.lyric && (
+                        <div className="font-mono text-[15px] font-medium text-slate-900 leading-[1.3] whitespace-pre m-0 p-0">
+                          {pair.lyric}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : (
