@@ -1,4 +1,3 @@
-import { POPULAR_TAMIL_ARTISTS } from '@/lib/topArtistsPresets';
 import {
   DEFAULT_SEASONAL_COLLECTIONS,
   SEASONAL_STORAGE_KEY,
@@ -21,8 +20,8 @@ export const TAG_FOLDERS: {
   subtitle: string;
 }[] = [
   { key: 'categories', title: 'Categories / Worship', subtitle: 'Worship, Praise, Christmas, Inspirational' },
-  { key: 'sections', title: 'Sections & Collections', subtitle: 'All Seasonal Collections & Sections' },
-  { key: 'artists', title: 'Artists', subtitle: 'Open / Published Worship Leaders only' },
+  { key: 'sections', title: 'Sections & Collections', subtitle: 'Published Seasonal Collections & Sections' },
+  { key: 'artists', title: 'Artists', subtitle: 'Front page (Featured) Artists only' },
   { key: 'atoz', title: 'A to Z', subtitle: 'Alphabetical song index tags (A–Z)' },
 ];
 
@@ -45,11 +44,6 @@ const DEFAULT_SECTIONS = [
   'Old Tamil Songs',
 ];
 
-/**
- * Normalizes a label for strict global deduplication.
- * e.g. "New Year" & "newyear" -> "newyear"
- *      "Fr. S. J. Berchmans" & "Fr S J Berchmans" -> "frsjberchmans"
- */
 export function normalizeTagKey(label: string): string {
   return label
     .toLowerCase()
@@ -78,11 +72,18 @@ function dedupePush(
   });
 }
 
-function readStoredArtists(): { hasSaved: boolean; publishedKeys: Set<string>; hiddenKeys: Set<string>; list: { name: string; status?: string }[] } {
-  const publishedKeys = new Set<string>();
-  const hiddenKeys = new Set<string>();
+/**
+ * Reads ONLY the artists placed on the Home / Front Page
+ * (featured === true && status !== 'HIDDEN') from cr_top_artists_v2.
+ */
+function readFrontPageArtists(): {
+  featuredList: { name: string; status?: string; featured?: boolean }[];
+  featuredKeys: Set<string>;
+} {
+  const featuredList: { name: string; status?: string; featured?: boolean }[] = [];
+  const featuredKeys = new Set<string>();
   if (typeof window === 'undefined') {
-    return { hasSaved: false, publishedKeys, hiddenKeys, list: POPULAR_TAMIL_ARTISTS };
+    return { featuredList, featuredKeys };
   }
   try {
     const raw = window.localStorage.getItem('cr_top_artists_v2');
@@ -91,19 +92,18 @@ function readStoredArtists(): { hasSaved: boolean; publishedKeys: Set<string>; h
       if (Array.isArray(parsed)) {
         parsed.forEach((a) => {
           if (!a || !a.name) return;
-          const k = normalizeTagKey(String(a.name));
-          if (!k) return;
-          if (a.status === 'HIDDEN') {
-            hiddenKeys.add(k);
-          } else {
-            publishedKeys.add(k);
+          if (a.featured === true && a.status !== 'HIDDEN') {
+            const k = normalizeTagKey(String(a.name));
+            if (k && !featuredKeys.has(k)) {
+              featuredKeys.add(k);
+              featuredList.push(a);
+            }
           }
         });
-        return { hasSaved: true, publishedKeys, hiddenKeys, list: parsed };
       }
     }
   } catch {}
-  return { hasSaved: false, publishedKeys, hiddenKeys, list: POPULAR_TAMIL_ARTISTS };
+  return { featuredList, featuredKeys };
 }
 
 function readStoredSeasonal(): { hiddenKeys: Set<string>; list: { en?: string; status?: string }[] } {
@@ -151,7 +151,7 @@ export function buildDefaultMasterTags(extraCategoryNames: string[] = []): Maste
     dedupePush(out, seen, 'categories', name, 'cat');
   });
 
-  // 2. Sections & Seasonal Collections (only PUBLISHED, no duplicates with Categories)
+  // 2. Sections & Published Seasonal Collections (deduped globally)
   DEFAULT_SECTIONS.forEach((s) => dedupePush(out, seen, 'sections', s, 'sec'));
   const seasonal = readStoredSeasonal();
   seasonal.list.forEach((sc) => {
@@ -160,12 +160,10 @@ export function buildDefaultMasterTags(extraCategoryNames: string[] = []): Maste
     }
   });
 
-  // 3. Only OPEN / PUBLISHED Artists from Admin -> Artists
-  const artists = readStoredArtists();
-  artists.list.forEach((a) => {
-    if (a && a.name && a.status !== 'HIDDEN') {
-      dedupePush(out, seen, 'artists', a.name, 'art');
-    }
+  // 3. ONLY Front Page (Featured) Artists from Admin -> Artists
+  const { featuredList } = readFrontPageArtists();
+  featuredList.forEach((a) => {
+    dedupePush(out, seen, 'artists', a.name, 'art');
   });
 
   // 4. A to Z
@@ -191,36 +189,43 @@ export function loadMasterTags(extraCategoryNames: string[] = []): MasterTagItem
 }
 
 /**
- * Strictly returns ONLY unique, PUBLISHED tags synced with:
- * - Admin -> Tag Folders (PUBLISHED only)
- * - Admin -> Artists (excludes HIDDEN or removed artists when saved list exists)
- * - Admin -> Seasonal Collections (excludes HIDDEN collections)
+ * Strictly returns ONLY unique, PUBLISHED tags:
+ * - Artists: ONLY Front Page (featured === true && status !== 'HIDDEN') artists!
+ * - Sections: excludes HIDDEN seasonal collections
+ * - Categories & A-Z: PUBLISHED only
  */
 export function getVisiblePublishedTags(extraCategoryNames: string[] = []): MasterTagItem[] {
   const base = loadMasterTags(extraCategoryNames);
-  const artists = readStoredArtists();
+  const { featuredList, featuredKeys } = readFrontPageArtists();
   const seasonal = readStoredSeasonal();
 
-  const filtered = base.filter((it) => {
+  // Keep non-artist published tags
+  const nonArtist = base.filter((it) => {
     if (!it || it.status !== 'PUBLISHED') return false;
+    if (it.folder === 'artists') return false;
     const key = normalizeTagKey(it.label);
     if (!key) return false;
-
-    if (it.folder === 'artists') {
-      if (artists.hiddenKeys.has(key)) return false;
-      if (artists.hasSaved && artists.publishedKeys.size > 0 && !artists.publishedKeys.has(key)) {
-        return false;
-      }
-    }
-
-    if (it.folder === 'sections' && seasonal.hiddenKeys.has(key)) {
-      return false;
-    }
-
+    if (it.folder === 'sections' && seasonal.hiddenKeys.has(key)) return false;
     return true;
   });
 
-  return deduplicateMasterTags(filtered);
+  // Replace artist tags strictly with Front Page (Featured) artists only
+  const out = deduplicateMasterTags(nonArtist);
+  const seen = new Set(out.map((it) => normalizeTagKey(it.label)));
+  featuredList.forEach((a) => {
+    const k = normalizeTagKey(a.name);
+    if (k && featuredKeys.has(k) && !seen.has(k)) {
+      seen.add(k);
+      out.push({
+        id: `art-front-${k}`,
+        label: a.name.trim(),
+        folder: 'artists',
+        status: 'PUBLISHED',
+      });
+    }
+  });
+
+  return out;
 }
 
 export function saveMasterTags(items: MasterTagItem[]): void {
