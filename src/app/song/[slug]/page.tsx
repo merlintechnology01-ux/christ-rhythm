@@ -5,6 +5,8 @@ import SongLyricsViewer from '@/components/songs/SongLyricsViewer';
 import FavoriteButton from '@/components/songs/FavoriteButton';
 import CorrectionForm from '@/components/songs/CorrectionForm';
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata({
   params,
 }: {
@@ -39,6 +41,18 @@ export default async function SongDetailPage({
   });
 
   if (!song) notFound();
+
+  try {
+    await prisma.song.update({
+      where: { id: song.id },
+      data: {
+        views: { increment: 1 },
+        lastViewedAt: new Date(),
+      },
+    });
+  } catch {
+    // non-blocking view counter update
+  }
 
   const jsonLd = {
     '@context': 'https://schema.org',

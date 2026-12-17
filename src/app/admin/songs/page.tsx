@@ -27,6 +27,20 @@ export default async function AdminSongsPage() {
 
   const totalViews = songs.reduce((sum, s) => sum + (s.views || 0), 0);
   const publishedCount = songs.filter((s) => s.status === 'PUBLISHED').length;
+  const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
+  const langCounts: Record<string, number> = {
+    Tamil: 0,
+    English: 0,
+    Malayalam: 0,
+    Telugu: 0,
+    Hindi: 0,
+    Kannada: 0,
+  };
+  songs.forEach((s) => {
+    const raw = (s.language || '').trim().toLowerCase();
+    const matched = LANGS.find((l) => raw.includes(l.toLowerCase()));
+    if (matched) langCounts[matched] += 1;
+  });
 
   return (
     <div className="space-y-6">
@@ -52,7 +66,7 @@ export default async function AdminSongsPage() {
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
-                <th className="p-3.5">ID</th>
+                <th className="p-3.5">#</th>
                 <th className="p-3.5">Title</th>
                 <th className="p-3.5 text-center">Song Views</th>
                 <th className="p-3.5">Date Posted</th>
@@ -72,9 +86,9 @@ export default async function AdminSongsPage() {
                   </td>
                 </tr>
               ) : (
-                songs.map((song) => (
+                songs.map((song, idx) => (
                   <tr key={song.id} className="hover:bg-slate-50">
-                    <td className="p-3.5 text-slate-500 font-mono text-xs">{song.id}</td>
+                    <td className="p-3.5 text-slate-700 font-bold text-xs">{idx + 1}</td>
                     <td className="p-3.5">
                       <p className="font-bold text-[#06295c]">{song.title}</p>
                       {song.tamilTitle && (
@@ -137,13 +151,21 @@ export default async function AdminSongsPage() {
             </tbody>
             <tfoot>
               <tr className="bg-slate-50 border-t-2 border-slate-200 text-sm font-extrabold text-[#06295c]">
-                <td className="p-4" colSpan={2}>
+                <td className="p-4 whitespace-nowrap" colSpan={2}>
                   Total Songs: {songs.length.toLocaleString()} ({publishedCount.toLocaleString()} Published)
                 </td>
-                <td className="p-4 text-center text-amber-700">
+                <td className="p-4 text-center text-amber-700 whitespace-nowrap">
                   {totalViews.toLocaleString()} views
                 </td>
-                <td className="p-4" colSpan={7}></td>
+                <td className="p-4 text-xs font-bold text-slate-700 whitespace-nowrap" colSpan={7}>
+                  {LANGS.map((l, i) => (
+                    <span key={l}>
+                      {i > 0 && <span className="mx-2 text-slate-300">|</span>}
+                      <span>{l}:</span>{' '}
+                      <span className="text-[#06295c] font-extrabold">{langCounts[l].toLocaleString()}</span>
+                    </span>
+                  ))}
+                </td>
               </tr>
             </tfoot>
           </table>
