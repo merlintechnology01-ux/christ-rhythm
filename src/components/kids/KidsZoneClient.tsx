@@ -128,6 +128,13 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
   const [translatedCache, setTranslatedCache] = useState<Record<string, Record<string, string>>>({});
   const [translating, setTranslating] = useState(false);
   const cacheRef = useRef<Record<string, Record<string, string>>>({});
+  const [audioId, setAudioId] = useState<string | null>(null);
+  const [audioStatus, setAudioStatus] = useState<'idle' | 'loading' | 'playing' | 'paused'>('idle');
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const audioQueueRef = useRef<string[]>([]);
+  const audioIdxRef = useRef<number>(0);
+  const audioModeRef = useRef<'mp3' | 'speech' | null>(null);
+  const audioRunIdRef = useRef<number>(0);
 
   // Participant info for Quiz & Login Tracking
   const [sessionUser, setSessionUser] = useState<{ name?: string; email?: string } | null>(null);
@@ -376,20 +383,183 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
     }).catch(() => {});
   };
 
-  const speakText = (text: string) => {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    const codeMap: Record<string, string> = {
-      Tamil: 'ta-IN',
-      Malayalam: 'ml-IN',
-      Telugu: 'te-IN',
-      Hindi: 'hi-IN',
-  Kannada: 'kn-IN',
-      English: 'en-US',
+  const LOCALE_MAP: Record<string, string> = {
+    Tamil: 'ta-IN',
+    English: 'en-IN',
+    Telugu: 'te-IN',
+    Malayalam: 'ml-IN',
+    Hindi: 'hi-IN',
+    Kannada: 'kn-IN',
+    Bengali: 'bn-IN',
+    Marathi: 'mr-IN',
+    Odia: 'or-IN',
+    Assamese: 'as-IN',
+  };
+
+  const stopAudio = useCallback(() => {
+    audioRunIdRef.current += 1;
+    if (audioElRef.current) {
+      audioElRef.current.pause();
+      audioElRef.current.src = '';
+      audioElRef.current = null;
+    }
+    audioQueueRef.current = [];
+    audioIdxRef.current = 0;
+    audioModeRef.current = null;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setAudioId(null);
+    setAudioStatus('idle');
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopAudio();
     };
-    u.lang = codeMap[language] || 'en-US';
-    window.speechSynthesis.speak(u);
+  }, [stopAudio]);
+
+  useEffect(() => {
+    stopAudio();
+  }, [tab, language, stopAudio]);
+
+  const togglePauseAudio = () => {
+    if (audioModeRef.current === 'mp3' && audioElRef.current) {
+      if (audioStatus === 'playing') {
+        audioElRef.current.pause();
+        setAudioStatus('paused');
+      } else if (audioStatus === 'paused') {
+        audioElRef.current.play().catch(() => {});
+        setAudioStatus('playing');
+      }
+    } else if (audioModeRef.current === 'speech' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      if (audioStatus === 'playing') {
+        window.speechSynthesis.pause();
+        setAudioStatus('paused');
+      } else if (audioStatus === 'paused') {
+        window.speechSynthesis.resume();
+        setAudioStatus('playing');
+      }
+    }
+  };
+
+  const playWithSpeechFallback = (text: string, id: string, runId: number) => {
+    if (audioRunIdRef.current !== runId) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      stopAudio();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    audioModeRef.current = 'speech';
+    const langCode = LOCALE_MAP[language] || 'en-IN';
+    const cleanText = text.replace(/\s+/g, ' ').trim();
+    if (!cleanText) {
+      stopAudio();
+      return;
+    }
+    // Split long stories into sentence chunks so browser TTS never silently cuts off
+    const sentences = cleanText.match(/[^.!?।\n]+[.!?।\n]*/g) || [cleanText];
+    const parts: string[] = [];
+    let buf = '';
+    for (const s of sentences) {
+      if ((buf + ' ' + s).trim().length <= 220) {
+        buf = (buf + ' ' + s).trim();
+      } else {
+        if (buf) parts.push(buf);
+        buf = s.trim();
+      }
+    }
+    if (buf) parts.push(buf);
+
+    let idx = 0;
+    const speakNext = () => {
+      if (audioRunIdRef.current !== runId) return;
+      if (idx >= parts.length) {
+        stopAudio();
+        return;
+      }
+      const u = new SpeechSynthesisUtterance(parts[idx]);
+      u.lang = langCode;
+      u.rate = 0.92;
+      const voices = window.speechSynthesis.getVoices();
+      const match =
+        voices.find((v) => v.lang.toLowerCase() === langCode.toLowerCase()) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(langCode.slice(0, 2).toLowerCase()));
+      if (match) u.voice = match;
+      u.onend = () => {
+        idx += 1;
+        speakNext();
+      };
+      u.onerror = () => {
+        stopAudio();
+      };
+      setAudioId(id);
+      setAudioStatus('playing');
+      window.speechSynthesis.speak(u);
+    };
+    speakNext();
+  };
+
+  const speakText = async (text: string, id = 'modal') => {
+    const clean = text.replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    if (audioId === id && audioStatus !== 'idle') {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    const runId = audioRunIdRef.current;
+    setAudioId(id);
+    setAudioStatus('loading');
+
+    try {
+      const res = await fetch('/api/kids/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean, language }),
+      });
+      if (audioRunIdRef.current !== runId) return;
+      const data = res.ok ? await res.json() : { chunks: [] };
+      const chunks: string[] = Array.isArray(data?.chunks) ? data.chunks.filter(Boolean) : [];
+      if (chunks.length === 0) {
+        playWithSpeechFallback(clean, id, runId);
+        return;
+      }
+      audioModeRef.current = 'mp3';
+      audioQueueRef.current = chunks;
+      audioIdxRef.current = 0;
+
+      const playChunk = () => {
+        if (audioRunIdRef.current !== runId) return;
+        const url = audioQueueRef.current[audioIdxRef.current];
+        if (!url) {
+          stopAudio();
+          return;
+        }
+        const el = new Audio(url);
+        audioElRef.current = el;
+        el.onended = () => {
+          audioIdxRef.current += 1;
+          playChunk();
+        };
+        el.onerror = () => {
+          playWithSpeechFallback(clean, id, runId);
+        };
+        el.play()
+          .then(() => {
+            if (audioRunIdRef.current === runId) {
+              setAudioId(id);
+              setAudioStatus('playing');
+            }
+          })
+          .catch(() => {
+            playWithSpeechFallback(clean, id, runId);
+          });
+      };
+      playChunk();
+    } catch {
+      playWithSpeechFallback(clean, id, runId);
+    }
   };
 
   const score = quizzes.reduce(
@@ -570,13 +740,39 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                     <p className="text-sm text-slate-300 leading-relaxed line-clamp-3 whitespace-pre-line">
                       {fullText}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setOpenStory(s)}
-                      className="px-4 py-2 rounded-xl bg-amber-400 text-[#06295c] text-xs font-extrabold hover:bg-amber-300 transition"
-                    >
-                      {ui.readFull}
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setOpenStory(s)}
+                        className="px-4 py-2 rounded-xl bg-amber-400 text-[#06295c] text-xs font-extrabold hover:bg-amber-300 transition"
+                      >
+                        {ui.readFull}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => speakText(`${titleText}. ${fullText}`, `story-${s.id}`)}
+                        className={`px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${
+                          audioId === `story-${s.id}` && audioStatus !== 'idle'
+                            ? 'bg-red-500 text-white hover:bg-red-400'
+                            : 'bg-blue-600 text-white hover:bg-blue-500'
+                        }`}
+                      >
+                        {audioId === `story-${s.id}` && audioStatus === 'loading'
+                          ? '⏳ Loading...'
+                          : audioId === `story-${s.id}` && audioStatus !== 'idle'
+                          ? '⏹ Stop'
+                          : '🔊 Listen'}
+                      </button>
+                      {audioId === `story-${s.id}` && (audioStatus === 'playing' || audioStatus === 'paused') && (
+                        <button
+                          type="button"
+                          onClick={togglePauseAudio}
+                          className="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 text-amber-300 text-xs font-bold hover:bg-slate-700"
+                        >
+                          {audioStatus === 'playing' ? '⏸ Pause' : '▶ Resume'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -638,13 +834,31 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                       <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-100">
                         #{absIdx + 1} • {language} • {tr(v.subtitle || 'Memory Verse', v.language)}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => toggleStar(v.id)}
-                        className="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 hover:bg-white/30"
-                      >
-                        {stars.includes(v.id) ? '★ Memorized' : '☆ Mark'}
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            speakText(
+                              `${tr(v.content, v.language)}. ${tr(v.title, v.language)}`,
+                              `verse-${v.id}`
+                            )
+                          }
+                          className={`px-2.5 py-1 rounded-full text-xs font-bold transition ${
+                            audioId === `verse-${v.id}` && audioStatus !== 'idle'
+                              ? 'bg-red-500 text-white'
+                              : 'bg-white/20 hover:bg-white/30 text-white'
+                          }`}
+                        >
+                          {audioId === `verse-${v.id}` && audioStatus !== 'idle' ? '⏹ Stop' : '🔊'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleStar(v.id)}
+                          className="px-2.5 py-1 rounded-full text-xs font-bold bg-white/20 hover:bg-white/30"
+                        >
+                          {stars.includes(v.id) ? '★ Memorized' : '☆ Mark'}
+                        </button>
+                      </div>
                     </div>
                     <p className="text-lg font-bold leading-snug">
                       &ldquo;{tr(v.content, v.language)}&rdquo;
@@ -789,7 +1003,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
       {openStory && (
         <div
           className="fixed inset-0 z-50 bg-slate-950/85 flex items-center justify-center p-4"
-          onClick={() => setOpenStory(null)}
+          onClick={() => { stopAudio(); setOpenStory(null); }}
         >
           <div
             className="bg-slate-900 text-white border border-slate-700 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 md:p-8 space-y-4 shadow-2xl"
@@ -806,7 +1020,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
               </div>
               <button
                 type="button"
-                onClick={() => setOpenStory(null)}
+                onClick={() => { stopAudio(); setOpenStory(null); }}
                 className="px-3 py-1.5 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs hover:bg-slate-700"
               >
                 {ui.close}
@@ -823,18 +1037,41 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
               );
             })()}
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() =>
                   speakText(
-                    `${tr(openStory.title, openStory.language)}. ${tr(openStory.content, openStory.language)}`
+                    `${tr(openStory.title, openStory.language)}. ${tr(openStory.content, openStory.language)}`,
+                    `modal-${openStory.id}`
                   )
                 }
-                className="px-4 py-2 rounded-xl bg-blue-600 text-white hover:bg-blue-500 text-xs font-bold"
+                className={`px-4 py-2 rounded-xl text-xs font-extrabold transition ${
+                  audioId === `modal-${openStory.id}` && audioStatus !== 'idle'
+                    ? 'bg-red-500 text-white hover:bg-red-400'
+                    : 'bg-blue-600 text-white hover:bg-blue-500'
+                }`}
               >
-                {ui.listen}
+                {audioId === `modal-${openStory.id}` && audioStatus === 'loading'
+                  ? '⏳ Loading Audio...'
+                  : audioId === `modal-${openStory.id}` && audioStatus !== 'idle'
+                  ? '⏹ Stop Story Audio'
+                  : ui.listen}
               </button>
+              {audioId === `modal-${openStory.id}` && (audioStatus === 'playing' || audioStatus === 'paused') && (
+                <button
+                  type="button"
+                  onClick={togglePauseAudio}
+                  className="px-4 py-2 rounded-xl bg-slate-800 border border-slate-600 text-amber-300 text-xs font-bold hover:bg-slate-700"
+                >
+                  {audioStatus === 'playing' ? '⏸ Pause' : '▶ Resume'}
+                </button>
+              )}
+              {audioId === `modal-${openStory.id}` && audioStatus === 'playing' && (
+                <span className="px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-bold">
+                  ● Storytelling Playing ({language})
+                </span>
+              )}
             </div>
 
             <div className="text-base text-slate-200 leading-relaxed whitespace-pre-line bg-slate-800/70 p-5 rounded-2xl border border-slate-700">

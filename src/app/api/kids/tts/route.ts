@@ -48,8 +48,8 @@ function splitIntoChunks(text: string, maxLen = 170): string[] {
   }
   if (current) chunks.push(current);
 
-  // Limit to first 14 chunks (~2200 chars) so response is fast
-  return chunks.slice(0, 14);
+  // Support full storytelling up to 30 chunks (~5000 chars)
+  return chunks.slice(0, 30);
 }
 
 async function fetchTtsChunk(text: string, tl: string): Promise<string | null> {
