@@ -70,8 +70,9 @@ export default function SongLyricsViewer({
   const [theme, setTheme] = useState<PresenterTheme>('teal');
   const [fontScale, setFontScale] = useState<'md' | 'lg' | 'xl'>('lg');
   const [copied, setCopied] = useState(false);
+  const [showChords, setShowChords] = useState(false);
 
-  const displayed = tabs.length > 0 ? tabs[active]?.text || lyrics : lyrics;
+  const displayed = showChords && chords ? chords : tabs.length > 0 ? tabs[active]?.text || lyrics : lyrics;
   const slides = splitSlides(displayed);
 
   const handleCopyLyrics = async () => {
@@ -138,9 +139,12 @@ export default function SongLyricsViewer({
               <button
                 key={tab.label}
                 type="button"
-                onClick={() => setActive(i)}
+                onClick={() => {
+                  setShowChords(false);
+                  setActive(i);
+                }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
-                  active === i
+                  !showChords && active === i
                     ? 'bg-[#06295c] text-white'
                     : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                 }`}
@@ -148,6 +152,19 @@ export default function SongLyricsViewer({
                 {tab.label}
               </button>
             ))}
+          {chords && chords.trim().length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowChords((prev) => !prev)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
+                showChords
+                  ? 'bg-[#06295c] text-white'
+                  : 'bg-amber-100 text-[#06295c] hover:bg-amber-200'
+              }`}
+            >
+              Chords
+            </button>
+          )}
         </div>
 
         <button
@@ -189,19 +206,19 @@ export default function SongLyricsViewer({
         </button>
       </div>
 
-      {chords && (
-        <div className="p-4 bg-slate-50 border-l-4 border-[#06295c] rounded-r-xl">
-          <h3 className="text-xs font-bold text-slate-600 uppercase mb-2">Chords</h3>
-          <pre className="font-mono text-sm text-slate-800 whitespace-pre-wrap">{chords}</pre>
+      {showChords && chords ? (
+        <div className="p-5 bg-slate-50 border-l-4 border-[#06295c] rounded-r-xl">
+          <h3 className="text-xs font-bold text-slate-600 uppercase mb-3">Chords</h3>
+          <pre className="font-mono text-sm text-slate-800 whitespace-pre-wrap leading-relaxed">{formatText(chords)}</pre>
+        </div>
+      ) : (
+        <div>
+          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Lyrics</h3>
+          <div className="text-slate-800 whitespace-pre-wrap leading-relaxed text-base">
+            {formatText(displayed)}
+          </div>
         </div>
       )}
-
-      <div>
-        <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">Lyrics</h3>
-        <div className="text-slate-800 whitespace-pre-wrap leading-relaxed text-base">
-          {formatText(displayed)}
-        </div>
-      </div>
 
       {/* Real .pptx Auto-Download Bar below Lyrics */}
       <SongAutoPptBar
