@@ -109,6 +109,7 @@ export default function SongUploadForm({
   const [lyrics3, setLyrics3] = useState(initialSong?.tamilTanglishLyrics || '');
   const [lyrics4, setLyrics4] = useState(initialSong?.tamilEnglishLyrics || '');
   const [lyrics5, setLyrics5] = useState(initialSong?.englishLyrics || '');
+  const [chords, setChords] = useState(initialSong?.chords || '');
   const [autoConvert, setAutoConvert] = useState(true);
 
   const [thumbnail, setThumbnail] = useState(initialSong?.thumbnail || '');
@@ -554,6 +555,31 @@ export default function SongUploadForm({
     );
   };
 
+  const handleGenerateChordsTemplate = () => {
+    const source = (lyrics2 || lyrics5 || lyrics1 || '').trim();
+    if (!source) {
+      setMessage('Paste lyrics first to generate a Chords sheet.');
+      return;
+    }
+    const header = `Scale: C Major\nTempo: 4/4\nIntro: C   G   Am   F\n`;
+    const progression = ['C   G   Am   F', 'F   G   C', 'Am   F   C   G', 'F   G   Em   Am'];
+    const blocks = source
+      .split(/\n\s*\n/)
+      .map((block) => block.trim())
+      .filter(Boolean)
+      .map((block, bIdx) => {
+        const lines = block
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        return lines
+          .map((line, lIdx) => `${progression[(bIdx + lIdx) % progression.length]}\n${line}`)
+          .join('\n');
+      });
+    setChords(`${header}\n${blocks.join('\n\n')}`);
+    setMessage('Chords template generated — adjust scale/chords to match the song.');
+  };
+
   const handleAutoGenerateVariants = async () => {
     if (!lyrics1.trim()) {
       setMessage('Please paste the original lyrics in Box 1 first.');
@@ -679,6 +705,7 @@ export default function SongUploadForm({
           tamilTanglishLyrics: lyrics3,
           tamilEnglishLyrics: lyrics4,
           englishLyrics: lyrics5,
+          chords: chords.trim() || null,
           thumbnail,
           pptUrl,
           presenterUrl,
@@ -951,6 +978,44 @@ export default function SongUploadForm({
                   <option value="#">#</option>
                 </select>
               </div>
+            </div>
+
+            <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-[#06295c]">
+                    Chords Sheet (Guitar / Keyboard)
+                  </label>
+                  <p className="text-[11px] text-slate-500">
+                    Auto-builds a starter chord template above your lyrics (edit chords to match your key)
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleGenerateChordsTemplate}
+                    className="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition"
+                  >
+                    Generate Chords Sheet
+                  </button>
+                  {chords && (
+                    <button
+                      type="button"
+                      onClick={() => setChords('')}
+                      className="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 text-xs font-bold hover:bg-slate-100"
+                    >
+                      Clear
+                    </button>
+                  )}
+                </div>
+              </div>
+              <textarea
+                rows={6}
+                value={chords}
+                onChange={(e) => setChords(e.target.value)}
+                placeholder="Scale: C Major&#10;Intro: C   G   Am   F&#10;Click 'Generate Chords Sheet' to create a chord template from your lyrics..."
+                className="w-full p-3.5 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-800"
+              />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -1347,6 +1412,7 @@ export default function SongUploadForm({
                     setLyrics3('');
                     setLyrics4('');
                     setLyrics5('');
+                    setChords('');
                     setMessage('Form cleared.');
                   }
                 }}
