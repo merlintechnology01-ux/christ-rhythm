@@ -2,12 +2,13 @@
  * Multilingual Christian Worship Lyrics Cleaner & Spell Checker
  * Supports: Tamil, English, Malayalam, Telugu, Hindi, Kannada
  *
- * - Strips ALL labels (Pallavi, Charanam, Chorus, Verse, Stanza, Bridge, Chords,
- *   பல்லவி, அனுபல்லவி, சரணம், പല്ലവി, ചരണം, పల్లవి, చరణం, मुखड़ा, अंतरा, ಪಲ್ಲವಿ, ಚರಣ)
- * - Strips ALL numbers (1., 2., 3., (1), (2), standalone 1 / 2 / 3)
+ * - Removes ALL dash/separator lines (---, —, ===, ***, ___)
+ * - Removes dash-wrapped & repeated keyword headers (e.g. "--- ஆராதனை ---", "ஆராதனை — ஆராதனை",
+ *   "சரணம்", "பல்லவி", "துதி", "கோரஸ்", "Worship", "Chorus", "Verse", "Stanza", "Chords")
+ * - Removes ALL numbers (1., 2., 3., (1), (2), standalone 1 / 2 / 3)
+ * - Collapses consecutive duplicate dash/keyword lines & stray dash separators
  * - Fixes vowel-sign/pulli spacing & common worship spelling mistakes (all 6 languages)
- * - Does NOT reorder stanzas or force-chunk lines into 4-line blocks
- * - Flags suspicious words (e.g. 'க்' / 'கா' vowel-sign or pulli anomalies) for quick review
+ * - Does NOT reorder stanzas
  */
 
 export interface FormatLyricsResult {
@@ -49,7 +50,6 @@ const ENGLISH_FIXES: [RegExp, string][] = [
 ];
 
 const TAMIL_FIXES: [RegExp, string][] = [
-  // Common worship word typos
   [/ஹல்லேலூயா|அல்லேலுய்யா|அல்லேலுயா|ஹல்லேலுயா/g, 'அல்லேலூயா'],
   [/ஸ்தோதரம்|ஸ்தோத்ரம்|ஸ்தோத்தரம்/g, 'ஸ்தோத்திரம்'],
   [/ஆராதிபேன்/g, 'ஆராதிப்பேன்'],
@@ -62,7 +62,6 @@ const TAMIL_FIXES: [RegExp, string][] = [
   [/மகிமைக(?![்])/g, 'மகிமைக்'],
   [/உமக்கா(?![\s,.;:!?]|$)(?=க)/g, 'உமக்காக'],
   [/எனக்கா(?![\s,.;:!?]|$)(?=க)/g, 'எனக்காக'],
-  // Duplicate vowel signs & duplicate pulli
   [/்{2,}/g, '்'],
   [/ா{2,}/g, 'ா'],
   [/ி{2,}/g, 'ி'],
@@ -72,46 +71,58 @@ const TAMIL_FIXES: [RegExp, string][] = [
   [/ெ{2,}/g, 'ெ'],
   [/ே{2,}/g, 'ே'],
   [/ை{2,}/g, 'ை'],
-  // Stray space before Tamil vowel signs / pulli (e.g. "க ா" -> "கா", "க ்" -> "க்")
   [/\s+([ாிீுூெேைொோௌ்ௗ])/g, '$1'],
-  // Invalid pulli + vowel sign collision (e.g. "க்ா" -> "கா", "க்ி" -> "கி")
   [/([க-ஹ])்([ாிீுூெேைொோௌ])/g, '$1$2'],
-  // Wrong 'க' + 'ா' separated by stray punctuation or zero-width
   [/([க-ஹ])\u00A0+([ாிீுூெேைொோௌ்])/g, '$1$2'],
 ];
 
 const INDIC_SIGN_FIXES: [RegExp, string][] = [
-  // Malayalam
   [/്{2,}/g, '്'],
   [/ാ{2,}/g, 'ാ'],
   [/\s+([ാിീുൂൃെേൈൊോൌ്ൗ])/g, '$1'],
   [/([ക-ഹ])്([ാിീുൂൃെേൈൊോൌ])/g, '$1$2'],
-  // Telugu
   [/్{2,}/g, '్'],
   [/ా{2,}/g, 'ా'],
   [/\s+([ాిీుూృేైొోౌ్])/g, '$1'],
-  // Hindi (Devanagari)
   [/्{2,}/g, '्'],
   [/ा{2,}/g, 'ा'],
   [/\s+([ािीुूृेैोौ्ंःँ])/g, '$1'],
-  // Kannada
   [/್{2,}/g, '್'],
   [/ಾ{2,}/g, 'ಾ'],
   [/\s+([ಾಿೀುೂೃೆೇೈೊೋೌ್])/g, '$1'],
 ];
 
-// Standalone section / label / chords header lines to remove completely
-const STANDALONE_LABEL_RE =
-  /^\s*(?:(?:pallavi|anupallavi|charanam|stanza|verse|chorus|pre[- ]?chorus|bridge|outro|intro|tag|refrain|chords?|repeat|music|interlude|bgm|பல்லவி|அனுபல்லவி|சரணம்|கார்ட்ஸ்|காட்ஸ்|கோரஸ்|പല്ലവി|അനുപല്ലവി|ചരണം|పల్లవి|అనుపల్లవి|చరణం|मुखड़ा|मुखडा|अंतरा|कोरस|ಪಲ್ಲವಿ|ಅನುಪಲ್ಲವಿ|ಚರಣ)\s*(?:\d+|[A-Z])?\s*[:.\-–)]*|\(?\d{1,2}\)?[.)]?\s*)$/i;
+// Keyword list stripped when standalone, repeated, or wrapped in dashes
+const KEYWORD_GROUP =
+  '(?:pallavi|anupallavi|charanam|stanza|verse|chorus|pre[- ]?chorus|bridge|outro|intro|tag|refrain|chords?|repeat|music|interlude|bgm|worship|praise|aaradhanai|aradhanai|aradhana|பல்லவி|அனுபல்லவி|சரணம்|ஆராதனை|துதி|கார்ட்ஸ்|காட்ஸ்|கோரஸ்|പല്ലവി|അനുപല്ലവി|ചരണം|ആരാധന|పల్లవి|అనుపల్లవి|చరణం|ఆరాధన|मुखड़ा|मुखडा|अंतरा|कोरस|आराधना|ಪಲ್ಲವಿ|ಅನುಪಲ್ಲವಿ|ಚರಣ|ಆರಾಧನೆ)';
 
-// Leading label prefix on a lyric line (strip prefix, keep the lyric line!)
-const LEADING_LABEL_RE =
-  /^\s*(?:(?:pallavi|anupallavi|charanam|stanza|verse|chorus|pre[- ]?chorus|bridge|outro|intro|tag|refrain|chords?|பல்லவி|அனுபல்லவி|சரணம்|கார்ட்ஸ்|காட்ஸ்|கோரஸ்|പല്ലവി|അനുപല്ലവി|ചരണം|పల్లవి|అనుపల్లవి|చరణం|मुखड़ा|मुखडा|अंतरा|कोरस|ಪಲ್ಲವಿ|ಅನುಪಲ್ಲವಿ|ಚರಣ)\s*(?:\d+|[A-Z])?\s*[:.\-–)]+\s*|\(?\d{1,2}\)?[.)]\s*)+/i;
+// Pure separator / dash lines (---, —, ===, ***, ___, •••)
+const SEPARATOR_ONLY_RE = /^[\s\-–—_=*~•·|\\/]+$/;
 
-// Inline bracketed guitar chords like [G], [Am], [C#m7], [D/F#]
-const INLINE_BRACKET_CHORD_RE = /\[(?:[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?\d*(?:\/[A-G][#b]?)?)\]/g;
+// Standalone label/keyword lines, including dash-wrapped ("--- ஆராதனை ---", "ஆராதனை - ஆராதனை", "சரணம் 1")
+const STANDALONE_LABEL_RE = new RegExp(
+  `^[\\s\\-–—_=*~•·:().,]*${KEYWORD_GROUP}(?:\\s*(?:\\d+|[A-Z]))?(?:[\\s\\-–—_=*~•·:().,]+${KEYWORD_GROUP}(?:\\s*(?:\\d+|[A-Z]))?)*[\\s\\-–—_=*~•·:().,]*$|^[\\s\\-–—_=*~•·()]*\\d{1,2}[.)]?[\\s\\-–—_=*~•·()]*$`,
+  'i'
+);
 
-// Chord-only line like: C   G   Am   F   Dm7
+// Leading label/dash/number prefix on a lyric line (strip prefix, keep the lyric!)
+const LEADING_LABEL_RE = new RegExp(
+  `^(?:[\\s\\-–—_=*~•·]+|${KEYWORD_GROUP}\\s*(?:\\d+|[A-Z])?\\s*[:.\\-–—=)]+\\s*|\\(?\\d{1,2}\\)?[.)]\\s*)+`,
+  'i'
+);
+
+// Trailing dash-wrapped keyword like "... --- ஆராதனை ---" or "... ---"
+const TRAILING_LABEL_DASH_RE = new RegExp(
+  `\\s*[\\-–—_=*~]{2,}\\s*(?:${KEYWORD_GROUP})?[\\s\\-–—_=*~]*$`,
+  'i'
+);
+
+// Inline repeated dash-keyword chunks like "ஆராதனை --- ஆராதனை" or " --- --- "
+const INLINE_DASH_SEP_RE = /\s*(?:[-–—_=*~]{2,})\s*/g;
+
+const INLINE_BRACKET_CHORD_RE =
+  /\[(?:[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?\d*(?:\/[A-G][#b]?)?)\]/g;
+
 const CHORD_ONLY_LINE_RE =
   /^\s*(?:[A-G][#b]?(?:m|maj|min|dim|aug|sus|add)?\d*(?:\/[A-G][#b]?)?\s*){2,}$/;
 
@@ -132,11 +143,6 @@ function applyReplacements(
   return { text, count };
 }
 
-/**
- * Finds suspicious Tamil / Indic tokens that look like typing mistakes
- * (e.g. stray standalone vowel sign, triple repeated consonant with pulli,
- * or unusual 'கா'/'க்' ending artifacts) without guessing wrong replacements.
- */
 function findSpellWarnings(text: string): string[] {
   const warnings: string[] = [];
   const seen = new Set<string>();
@@ -144,7 +150,6 @@ function findSpellWarnings(text: string): string[] {
 
   lines.forEach((line, idx) => {
     const lineNo = idx + 1;
-    // Flag standalone vowel signs or pulli detached from consonant
     if (/(?:^|\s)[ாிீுூெேைொோௌ்ௗ]/.test(line)) {
       const msg = `Line ${lineNo}: detached Tamil vowel sign / pulli`;
       if (!seen.has(msg)) {
@@ -152,20 +157,6 @@ function findSpellWarnings(text: string): string[] {
         warnings.push(msg);
       }
     }
-    // Flag words ending in unusual doubled consonant pulli like "க்க்" or "த்த்"
-    const oddPulli = line.match(/[க-ஹ]்[க-ஹ]்[க-ஹ]?/g);
-    if (oddPulli) {
-      oddPulli.forEach((w) => {
-        if (w.endsWith('்') && !w.includes(' ') && w.length >= 4) {
-          const msg = `Line ${lineNo}: check pulli cluster "${w}"`;
-          if (!seen.has(msg) && warnings.length < 8) {
-            seen.add(msg);
-            warnings.push(msg);
-          }
-        }
-      });
-    }
-    // Flag very common Tamil 'க்' / 'கா' end-of-word confusion candidates
     const suspiciousKa = line.match(/\S*(?:க்கா|க்க்)\b/g);
     if (suspiciousKa) {
       suspiciousKa.forEach((w) => {
@@ -202,14 +193,13 @@ export function formatAndFixLyrics(raw: string, _lang = 'Tamil'): FormatLyricsRe
     text = cleanedInvisible;
   }
 
-  // 2. Remove inline bracketed guitar chords [G] [Am] etc.
-  const withoutBracketChords = text.replace(INLINE_BRACKET_CHORD_RE, () => {
+  // 2. Remove inline bracketed guitar chords [G] [Am]
+  text = text.replace(INLINE_BRACKET_CHORD_RE, () => {
     removedLabels += 1;
     return '';
   });
-  text = withoutBracketChords;
 
-  // 3. Apply Indic vowel-sign / pulli & Tamil typo fixes (fixes 'க்ா' -> 'கா', 'க ா' -> 'கா', '்்' -> '்')
+  // 3. Apply Indic vowel-sign / pulli & Tamil typo fixes
   const tamilRes = applyReplacements(text, TAMIL_FIXES);
   text = tamilRes.text;
   fixes += tamilRes.count;
@@ -223,7 +213,7 @@ export function formatAndFixLyrics(raw: string, _lang = 'Tamil'): FormatLyricsRe
   text = engRes.text;
   fixes += engRes.count;
 
-  // 5. Line-by-line cleanup: strip labels, numbers, chord-only lines — NO reordering, NO forced chunking!
+  // 5. Line-by-line cleanup (remove dash lines, dash-wrapped keywords, repeated keywords, labels, numbers, chords)
   const cleanedLines: string[] = [];
   for (const rawLine of text.split('\n')) {
     const trimmed = rawLine.trim();
@@ -234,17 +224,40 @@ export function formatAndFixLyrics(raw: string, _lang = 'Tamil'): FormatLyricsRe
       continue;
     }
 
-    // Drop standalone label / number / chords lines completely
+    // Drop pure separator lines (---, ===, ***, ——)
+    if (SEPARATOR_ONLY_RE.test(trimmed)) {
+      removedLabels += 1;
+      continue;
+    }
+
+    // Drop standalone labels, repeated dash keywords ("--- ஆராதனை ---", "ஆராதனை - ஆராதனை", "சரணம் 1"), chords
     if (STANDALONE_LABEL_RE.test(trimmed) || CHORD_ONLY_LINE_RE.test(trimmed)) {
       removedLabels += 1;
       continue;
     }
 
-    // Strip leading labels/numbers ("1. ", "பல்லவி: ", "Chorus: ", "சரணம் 1 - ")
-    let line = trimmed.replace(LEADING_LABEL_RE, () => {
+    // Strip leading & trailing labels/dashes/numbers
+    let line = trimmed
+      .replace(LEADING_LABEL_RE, () => {
+        removedLabels += 1;
+        return '';
+      })
+      .replace(TRAILING_LABEL_DASH_RE, () => {
+        removedLabels += 1;
+        return '';
+      });
+
+    // Replace inline multi-dash separators ("---", "——", "--") with single space
+    if (INLINE_DASH_SEP_RE.test(line)) {
+      line = line.replace(INLINE_DASH_SEP_RE, ' ');
       removedLabels += 1;
-      return '';
-    });
+    }
+
+    // Re-check if line became just a keyword after stripping dashes
+    if (!line.trim() || STANDALONE_LABEL_RE.test(line.trim())) {
+      removedLabels += 1;
+      continue;
+    }
 
     // Clean spacing & punctuation
     line = line

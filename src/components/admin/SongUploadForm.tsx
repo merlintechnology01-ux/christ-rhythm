@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { formatAndFixLyrics } from '@/lib/lyricsFormatter';
 
@@ -1194,4 +1194,3 @@ export default function SongUploadForm({
     </div>
   );
 }
-
