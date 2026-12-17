@@ -241,12 +241,12 @@ textarea::placeholder {
 }
 
 /* Protected rich dark surfaces (Hero, Language Cards, Seasonal Pills, Badges, Buttons) */
-[data-keep-dark="true"],
-[data-keep-dark="true"] h1,
-[data-keep-dark="true"] h2,
-[data-keep-dark="true"] p,
-[data-keep-dark="true"] span,
-[data-keep-dark="true"] a,
+[data-keep-dark="true"]:not([style*="color"]),
+[data-keep-dark="true"]:not([style*="color"]) h1,
+[data-keep-dark="true"]:not([style*="color"]) h2,
+[data-keep-dark="true"]:not([style*="color"]) p,
+[data-keep-dark="true"]:not([style*="color"]) span,
+[data-keep-dark="true"]:not([style*="color"]) a,
 button.bg-\[\#06295c\],
 a.bg-\[\#06295c\],
 button.bg-slate-900,
@@ -397,9 +397,11 @@ html.cr-light main [class*="bg-gradient-to-"] span {
   color: inherit;
 }
 
-/* Preserve full contrast on inline dark buttons (Presenter, Admin, etc.) */
-html.cr-light main button[data-keep-dark="true"],
-html.cr-light main a[data-keep-dark="true"] {
+/* Respect inline solid colors on [data-keep-dark="true"] buttons identically in Day & Night Mode */
+html.cr-light main button[data-keep-dark="true"]:not([style*="background"]),
+html.cr-dark main button[data-keep-dark="true"]:not([style*="background"]),
+html.cr-light main a[data-keep-dark="true"]:not([style*="background"]),
+html.cr-dark main a[data-keep-dark="true"]:not([style*="background"]) {
   background-color: #0b2230 !important;
   color: #f5ad42 !important;
   border-color: #f5ad42 !important;
@@ -519,4 +521,51 @@ html.cr-light body:not(:has(aside)) main .bg-violet-100 * {
 /* Disabled pagination Prev button in Day Mode */
 html.cr-light body:not(:has(aside)) main button:disabled {
   opacity: 0.65 !important;
+}
+
+
+/* ==================== IDENTICAL DAY & NIGHT COLORS: SONG PAGE & SONG LIST ==================== */
+html.cr-light body:not(:has(aside)) main .bg-amber-100,
+html.cr-dark body:not(:has(aside)) main .bg-amber-100,
+html.cr-light body:not(:has(aside)) main .bg-amber-50,
+html.cr-dark body:not(:has(aside)) main .bg-amber-50 {
+  background-color: #f5ad42 !important;
+  color: #07131c !important;
+  border-color: #d97706 !important;
+}
+
+html.cr-light body:not(:has(aside)) main .bg-amber-100 *,
+html.cr-dark body:not(:has(aside)) main .bg-amber-100 *,
+html.cr-light body:not(:has(aside)) main .bg-amber-50 *,
+html.cr-dark body:not(:has(aside)) main .bg-amber-50 * {
+  color: #07131c !important;
+}
+
+/* Keep Worship / Chords / Navy active pills identical across Day & Night Mode */
+html.cr-light body:not(:has(aside)) main .bg-\[\#06295c\],
+html.cr-dark body:not(:has(aside)) main .bg-\[\#06295c\] {
+  background-color: #06295c !important;
+  color: #ffffff !important;
+}
+
+/* Keep Auto PPT Bar crisp & identical in BOTH modes */
+html.cr-light .cr-ppt-bar,
+html.cr-dark .cr-ppt-bar {
+  background-color: #0b1f2c !important;
+  border-color: rgba(45, 212, 191, 0.5) !important;
+  color: #f8fafc !important;
+}
+
+/* Ensure Song List page cards clearly flip to dark surface in Night Mode */
+html.cr-dark body:not(:has(aside)) main a.bg-white,
+html.cr-dark body:not(:has(aside)) main div.bg-white:not([data-keep-light="true"]) {
+  background-color: #0f1c2a !important;
+  border-color: rgba(148, 163, 184, 0.24) !important;
+  color: #f8fafc !important;
+}
+html.cr-dark body:not(:has(aside)) main a.bg-white h2,
+html.cr-dark body:not(:has(aside)) main a.bg-white h3,
+html.cr-dark body:not(:has(aside)) main div.bg-white:not([data-keep-light="true"]) h2,
+html.cr-dark body:not(:has(aside)) main div.bg-white:not([data-keep-light="true"]) h3 {
+  color: #f8fafc !important;
 }
