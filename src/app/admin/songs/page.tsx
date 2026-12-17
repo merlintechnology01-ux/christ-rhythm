@@ -88,7 +88,7 @@ export default async function AdminSongsPage() {
               ) : (
                 songs.map((song, idx) => (
                   <tr key={song.id} className="hover:bg-slate-50">
-                    <td className="p-3.5 text-slate-700 font-bold text-xs">{idx + 1}</td>
+                    <td className="p-3.5 text-slate-700 font-bold text-xs">{songs.length - idx}</td>
                     <td className="p-3.5">
                       <Link href={`/admin/songs/${song.id}/edit`} className="group block">
                         <p className="font-bold text-[#06295c] group-hover:text-blue-700 group-hover:underline transition">
