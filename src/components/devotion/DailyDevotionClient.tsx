@@ -1,10 +1,73 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { transliterateLyrics } from '@/lib/transliterate';
 import type { DevotionEntry } from '@/lib/dailyDevotionData';
 
-const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
+const LANGS = [
+  'Tamil',
+  'English',
+  'Telugu',
+  'Malayalam',
+  'Hindi',
+  'Kannada',
+  'Bengali',
+  'Marathi',
+  'Odia',
+  'Assamese',
+] as const;
 type Lang = (typeof LANGS)[number];
+
+const DEV_ROMAN_LABEL: Record<Lang, string> = {
+  Tamil: 'Tanglish',
+  English: 'English',
+  Telugu: 'Telugish',
+  Malayalam: 'Manglish',
+  Hindi: 'Hinglish',
+  Kannada: 'Kannadish',
+  Bengali: 'Banglish',
+  Marathi: 'Marathish',
+  Odia: 'Odiash',
+  Assamese: 'Assamesh',
+};
+
+const D_KN_V: Record<string, string> = { 'ಅ':'a','ಆ':'aa','ಇ':'i','ಈ':'ee','ಉ':'u','ಊ':'oo','ಋ':'ri','ಎ':'e','ಏ':'ae','ಐ':'ai','ಒ':'o','ಓ':'oo','ಔ':'au' };
+const D_KN_S: Record<string, string> = { 'ಾ':'aa','ಿ':'i','ೀ':'ee','ು':'u','ೂ':'oo','ೃ':'ri','ೆ':'e','ೇ':'ae','ೈ':'ai','ೊ':'o','ೋ':'oo','ೌ':'au','ಂ':'m','ಃ':'h' };
+const D_KN_C: Record<string, string> = { 'ಕ':'k','ಖ':'kh','ಗ':'g','ಘ':'gh','ಙ':'ng','ಚ':'ch','ಛ':'chh','ಜ':'j','ಝ':'jh','ಞ':'nj','ಟ':'t','ಠ':'th','ಡ':'d','ಢ':'dh','ಣ':'n','ತ':'th','ಥ':'thh','ದ':'d','ಧ':'dh','ನ':'n','ಪ':'p','ಫ':'ph','ಬ':'b','ಭ':'bh','ಮ':'m','ಯ':'y','ರ':'r','ಲ':'l','ವ':'v','ಶ':'sh','ಷ':'sh','ಸ':'s','ಹ':'h','ಳ':'l' };
+
+const D_BN_V: Record<string, string> = { 'অ':'o','আ':'aa','ই':'i','ঈ':'ee','উ':'u','ঊ':'oo','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou' };
+const D_BN_S: Record<string, string> = { 'া':'aa','ি':'i','ী':'ee','ু':'u','ূ':'oo','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou','ং':'ng','ঃ':'h','ঁ':'n' };
+const D_BN_C: Record<string, string> = { 'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'nj','ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'th','থ':'thh','দ':'d','ধ':'dh','ন':'n','প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ৰ':'r','ল':'l','ৱ':'w','শ':'sh','ষ':'sh','স':'s','হ':'h' };
+
+const D_OR_V: Record<string, string> = { 'ଅ':'a','ଆ':'aa','ଇ':'i','ଈ':'ee','ଉ':'u','ଊ':'oo','ଋ':'ri','ଏ':'e','ଐ':'ai','ଓ':'o','ଔ':'au' };
+const D_OR_S: Record<string, string> = { 'ା':'aa','ି':'i','ୀ':'ee','ୁ':'u','ୂ':'oo','ୃ':'ri','େ':'e','ୈ':'ai','ୋ':'o','ୌ':'au','ଂ':'m','ଃ':'h','ଁ':'n' };
+const D_OR_C: Record<string, string> = { 'କ':'k','ଖ':'kh','ଗ':'g','ଘ':'gh','ଙ':'ng','ଚ':'ch','ଛ':'chh','ଜ':'j','ଝ':'jh','ଞ':'nj','ଟ':'t','ଠ':'th','ଡ':'d','ଢ':'dh','ଣ':'n','ତ':'th','ଥ':'thh','ଦ':'d','ଧ':'dh','ନ':'n','ପ':'p','ଫ':'ph','ବ':'b','ଭ':'bh','ମ':'m','ଯ':'j','ୟ':'y','ର':'r','ଲ':'l','ଳ':'l','ଵ':'v','ଶ':'sh','ଷ':'sh','ସ':'s','ହ':'h' };
+
+function devTrTable(text: string, v: Record<string,string>, c: Record<string,string>, s: Record<string,string>, vir: string): string {
+  let out = '';
+  const chs = Array.from(text);
+  for (let i = 0; i < chs.length; i++) {
+    const ch = chs[i];
+    if (v[ch]) out += v[ch];
+    else if (c[ch]) {
+      const nxt = chs[i+1];
+      if (nxt === vir) { out += c[ch]; i++; }
+      else if (nxt && s[nxt]) { out += c[ch] + s[nxt]; i++; }
+      else out += c[ch] + 'a';
+    } else if (s[ch]) out += s[ch];
+    else if (ch !== vir) out += ch;
+  }
+  return out;
+}
+
+function toDevRoman(text: string, lang: Lang): string {
+  if (!text || lang === 'English') return text;
+  if (lang === 'Kannada') return devTrTable(text, D_KN_V, D_KN_C, D_KN_S, '್');
+  if (lang === 'Bengali' || lang === 'Assamese') return devTrTable(text, D_BN_V, D_BN_C, D_BN_S, '্');
+  if (lang === 'Odia') return devTrTable(text, D_OR_V, D_OR_C, D_OR_S, '୍');
+  if (lang === 'Marathi') return transliterateLyrics(text, 'Hindi');
+  return transliterateLyrics(text, lang);
+}
 
 type SectionTab = 'devotion' | 'poem' | 'story' | 'commentary';
 
@@ -137,6 +200,7 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
   }, [entries]);
   const [tab, setTab] = useState<SectionTab>('devotion');
   const [language, setLanguage] = useState<Lang>('Tamil');
+  const [scriptMode, setScriptMode] = useState<'native' | 'roman' | 'both'>('native');
   const [translating, setTranslating] = useState(false);
   const [trMap, setTrMap] = useState<Record<string, string>>({});
   const [audioState, setAudioState] = useState<'idle' | 'loading' | 'playing'>('idle');
@@ -204,6 +268,14 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
     };
   }, [entry, language, trMap]);
 
+  const formatDevText = (text: string) => {
+    const base = tr(text);
+    if (language === 'English' || scriptMode === 'native') return base;
+    const roman = toDevRoman(base, language);
+    if (scriptMode === 'roman') return roman;
+    return `${base}\n\n${roman}`;
+  };
+
   const tr = (text: string) => {
     if (language === 'Tamil') return text;
     return trMap[`${language}::${text}`] || text;
@@ -223,7 +295,7 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
         ? entry.shortStory
         : entry.commentary;
 
-    const speakContent = `${tr(entry.title)}. ${tr(entry.verse)}. ${tr(sectionText)}`;
+    const speakContent = `${tr(entry.title)}. ${formatDevText(entry.verse)}. ${tr(sectionText)}`;
     setAudioState('loading');
 
     try {
@@ -324,6 +396,53 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
           )}
         </div>
 
+        {/* Native | Tanglish / Romanized | Both toggle */}
+        {language !== 'English' && (
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-full overflow-hidden border border-slate-400">
+              <button
+                type="button"
+                onClick={() => setScriptMode('native')}
+                data-keep-dark="true"
+                style={
+                  scriptMode === 'native'
+                    ? { backgroundColor: '#06295c', color: '#ffffff' }
+                    : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+                }
+                className="px-3.5 py-1 text-xs font-bold transition"
+              >
+                {language}
+              </button>
+              <button
+                type="button"
+                onClick={() => setScriptMode('roman')}
+                data-keep-dark="true"
+                style={
+                  scriptMode === 'roman'
+                    ? { backgroundColor: '#f5ad42', color: '#07131c' }
+                    : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+                }
+                className="px-3.5 py-1 text-xs font-bold transition"
+              >
+                {DEV_ROMAN_LABEL[language]}
+              </button>
+              <button
+                type="button"
+                onClick={() => setScriptMode('both')}
+                data-keep-dark="true"
+                style={
+                  scriptMode === 'both'
+                    ? { backgroundColor: '#06295c', color: '#ffffff' }
+                    : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+                }
+                className="px-3.5 py-1 text-xs font-bold transition"
+              >
+                Both
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* Day selector */}
         <div className="flex flex-wrap gap-2">
           {liveEntries.map((e, idx) => (
@@ -353,13 +472,13 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
             <div className="space-y-3">
               <div
                 data-keep-dark="true"
-                style={{ background: DEV_SCENE_BG[activeScene], color: '#ffffff' }}
+                style={{ backgroundImage: `url('/images/manna/${activeScene}.jpg'), ${DEV_SCENE_BG[activeScene]}`, backgroundSize: 'cover', backgroundPosition: 'center', color: '#ffffff' }}
                 className="relative overflow-hidden rounded-3xl border border-amber-400/40 p-6 sm:p-8 space-y-3 shadow-xl"
               >
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0"
-                  style={{ background: 'rgba(2, 6, 23, 0.36)' }}
+                  style={{ background: 'rgba(2, 6, 23, 0.48)' }}
                 />
                 {activeScene === 'singing' && (
                   <div aria-hidden="true" className="pointer-events-none absolute right-5 top-4 text-4xl opacity-45 select-none">
@@ -386,7 +505,7 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
                   {tr(entry.title)}
                 </h2>
                 <p style={{ color: '#fef3c7' }} className="relative z-10 text-lg sm:text-xl font-semibold leading-relaxed">
-                  “{tr(entry.verse)}”
+                  “{formatDevText(entry.verse)}”
                 </p>
                 <p style={{ color: '#f5ad42' }} className="relative z-10 text-xs font-extrabold uppercase tracking-wider">
                   — {tr(entry.reference)}
@@ -441,7 +560,7 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
             <>
               <h3 className="text-xl font-extrabold text-amber-300">🙏 Daily Devotion</h3>
               <p className="text-base text-slate-200 leading-8 whitespace-pre-line">
-                {tr(entry.devotion)}
+                {formatDevText(entry.devotion)}
               </p>
             </>
           )}
@@ -449,7 +568,7 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
             <>
               <h3 className="text-xl font-extrabold text-amber-300">✍️ கவிதை</h3>
               <p className="text-base sm:text-lg text-amber-100 leading-9 whitespace-pre-line font-medium">
-                {tr(entry.poem)}
+                {formatDevText(entry.poem)}
               </p>
             </>
           )}
@@ -457,7 +576,7 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
             <>
               <h3 className="text-xl font-extrabold text-amber-300">📖 சுருக்கமான கதை</h3>
               <p className="text-base text-slate-200 leading-8 whitespace-pre-line">
-                {tr(entry.shortStory)}
+                {formatDevText(entry.shortStory)}
               </p>
             </>
           )}
@@ -465,7 +584,7 @@ export default function DailyDevotionClient({ entries }: { entries: DevotionEntr
             <>
               <h3 className="text-xl font-extrabold text-amber-300">📜 பைபிளின் விளக்கவுரைகள்</h3>
               <p className="text-base text-slate-200 leading-8 whitespace-pre-line">
-                {tr(entry.commentary)}
+                {formatDevText(entry.commentary)}
               </p>
             </>
           )}
