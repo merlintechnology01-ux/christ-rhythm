@@ -13,6 +13,13 @@ import {
   transliterateLyrics,
 } from '@/lib/transliterate';
 
+const ALPHABET_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+const getAlphabetLetter = (text: string): string => {
+  const m = (text || '').trim().match(/[A-Za-z]/);
+  return m ? m[0].toUpperCase() : '#';
+};
+
 const LANG_GROUPS: { group: string; options: string[] }[] = [
   { group: 'Tamil', options: ['Tamil', 'Tanglish', 'Tamil + Tanglish', 'Tamil + English', 'English'] },
   { group: 'Malayalam', options: ['Malayalam', 'Manglish', 'Malayalam + Manglish', 'Malayalam + English', 'English'] },
@@ -63,6 +70,8 @@ export default function SongUploadForm({
 
   const [title, setTitle] = useState(initialSong?.title || '');
   const [tamilTitle, setTamilTitle] = useState(initialSong?.tamilTitle || '');
+  const [manualLetter, setManualLetter] = useState('');
+  const alphabetLetter = manualLetter || (title.trim() ? getAlphabetLetter(title) : '');
   const [artistName, setArtistName] = useState(initialSong?.artist?.name || 'Christ Rhythm');
   const [category, setCategory] = useState(initialSong?.category?.name || 'Christmas');
   const [primaryLang, setPrimaryLang] = useState(initialSong?.language || 'Tamil');
@@ -555,6 +564,7 @@ export default function SongUploadForm({
   const resetForm = () => {
     setTitle('');
     setTamilTitle('');
+    setManualLetter('');
     setTags('worship, praise');
     setLyrics1('');
     setLyrics2('');
@@ -582,7 +592,12 @@ export default function SongUploadForm({
     }
   };
 
-  const submitSong = async (action: 'save' | 'add_another' | 'continue') => {
+  const submitSong = async (
+    action: 'save' | 'add_another' | 'continue',
+    overrideStatus?: string
+  ) => {
+    const effectiveStatus = overrideStatus || status;
+    if (overrideStatus) setStatus(overrideStatus);
     setLoading(true);
     setMessage('');
     try {
@@ -596,7 +611,7 @@ export default function SongUploadForm({
           tamilTitle,
           artistName,
           category,
-          status,
+          status: effectiveStatus,
           section,
           tags,
           language: primaryLang,
@@ -810,14 +825,40 @@ export default function SongUploadForm({
       {mode === 'single' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-9 space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
+              <div className="md:col-span-5">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Song Title *</label>
-                <input value={title} onChange={(e) => setTitle(e.target.value)} required className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+                <input
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (!e.target.value.trim()) setManualLetter('');
+                  }}
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm"
+                />
               </div>
-              <div>
+              <div className="md:col-span-5">
                 <label className="block text-xs font-bold text-slate-600 mb-1">Regional Title ({primaryLang})</label>
                 <input value={tamilTitle} onChange={(e) => setTamilTitle(e.target.value)} className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-xs font-bold text-slate-600 mb-1">
+                  Letter (A–Z){!manualLetter && alphabetLetter ? ' · Auto' : ''}
+                </label>
+                <select
+                  value={alphabetLetter}
+                  onChange={(e) => setManualLetter(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-sm font-bold text-[#06295c]"
+                >
+                  <option value="">Auto</option>
+                  {ALPHABET_LETTERS.map((ltr) => (
+                    <option key={ltr} value={ltr}>
+                      {ltr}
+                    </option>
+                  ))}
+                  <option value="#">#</option>
+                </select>
               </div>
             </div>
 
@@ -1143,11 +1184,6 @@ export default function SongUploadForm({
             <button type="button" disabled={loading} onClick={() => submitSong('save')} className="w-full py-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition">
               {loading ? 'Saving...' : 'Save'}
             </button>
-            {isEdit && (
-              <button type="button" disabled={loading} onClick={handleDelete} className="w-full py-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">
-                Delete
-              </button>
-            )}
             <button type="button" disabled={loading} onClick={() => submitSong('add_another')} className="w-full py-3 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-sm transition">
               Save and add another
             </button>
@@ -1157,6 +1193,61 @@ export default function SongUploadForm({
             <button type="button" onClick={() => setShowHistory((v) => !v)} className="w-full py-3 rounded-lg bg-slate-500 hover:bg-slate-600 text-white font-bold text-sm transition">
               History
             </button>
+
+            <div className="pt-2 border-t border-slate-200 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => submitSong('continue', 'DRAFT')}
+                className="py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition"
+              >
+                Hide
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => submitSong('continue', 'PUBLISHED')}
+                className="py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition"
+              >
+                Publish
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  if (isEdit) {
+                    submitSong('continue');
+                  } else {
+                    router.push('/admin/songs');
+                  }
+                }}
+                className="py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition"
+              >
+                Edit
+              </button>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  if (isEdit) {
+                    handleDelete();
+                  } else if (confirm('Clear all fields on this new song form?')) {
+                    setTitle('');
+                    setTamilTitle('');
+                    setManualLetter('');
+                    setLyrics1('');
+                    setLyrics2('');
+                    setLyrics3('');
+                    setLyrics4('');
+                    setLyrics5('');
+                    setMessage('Form cleared.');
+                  }
+                }}
+                className="py-2.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition"
+              >
+                Delete
+              </button>
+            </div>
             {isEdit && initialSong?.slug && (
               <a href={`/song/${initialSong.slug}`} target="_blank" rel="noreferrer" className="block text-center w-full py-3 rounded-lg bg-slate-500 hover:bg-slate-600 text-white font-bold text-sm transition">
                 View on site
