@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma';
 import Link from 'next/link';
 import BulkThumbnailReapplyButton from '@/components/admin/BulkThumbnailReapplyButton';
+import AutoFixBulkSongsButton from '@/components/admin/AutoFixBulkSongsButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,6 +55,7 @@ export default async function AdminSongsPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
+          <AutoFixBulkSongsButton />
           <BulkThumbnailReapplyButton songs={songs} />
           <Link href="/admin/songs/upload" className="bg-blue-600 text-white px-5 py-2.5 rounded-xl font-bold text-sm hover:bg-blue-700 transition shadow-sm">
             + Upload Song
