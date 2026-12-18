@@ -91,7 +91,7 @@ export default function HomeHeroDark({ verse, reference }: { verse?: string; ref
         color: '#ffffff',
       }}
     >
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-5">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-5">
         <div
           className="inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold tracking-wide"
           style={{
@@ -203,10 +203,14 @@ export default function HomeHeroDark({ verse, reference }: { verse?: string; ref
                 {[
                   { label: 'தமிழ்', lang: 'Tamil' },
                   { label: 'English', lang: 'English' },
-                  { label: 'മലയാളം', lang: 'Malayalam' },
                   { label: 'తెలుగు', lang: 'Telugu' },
+                  { label: 'മലയാളം', lang: 'Malayalam' },
                   { label: 'हिन्दी', lang: 'Hindi' },
                   { label: 'ಕನ್ನಡ', lang: 'Kannada' },
+                  { label: 'বাংলা', lang: 'Bengali' },
+                  { label: 'मराठी', lang: 'Marathi' },
+                  { label: 'ଓଡ଼ିଆ', lang: 'Odia' },
+                  { label: 'অসমীয়া', lang: 'Assamese' },
                 ].map((lp) => (
                   <Link
                     key={lp.lang}
