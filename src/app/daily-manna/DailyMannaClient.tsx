@@ -2,16 +2,20 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-const LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'] as const;
+const LANGS = ['Tamil', 'English', 'Telugu', 'Malayalam', 'Hindi', 'Kannada', 'Bengali', 'Marathi', 'Odia', 'Assamese'] as const;
 type Lang = (typeof LANGS)[number];
 
 const LANG_NATIVE: Record<Lang, string> = {
   Tamil: 'தமிழ்',
   English: 'English',
-  Malayalam: 'മലയാളം',
   Telugu: 'తెలుగు',
+  Malayalam: 'മലയാളം',
   Hindi: 'हिन्दी',
   Kannada: 'ಕನ್ನಡ',
+  Bengali: 'বাংলা',
+  Marathi: 'मराठी',
+  Odia: 'ଓଡ଼ିଆ',
+  Assamese: 'অসমীয়া',
 };
 
 interface DbVerse {
@@ -580,17 +584,11 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    if (bgMode === 'scene') {
-      drawVerseScene(ctx, width, height, activeScene);
-    } else {
-      const grad = ctx.createLinearGradient(0, 0, width, height);
-      grad.addColorStop(0, theme.bg1);
-      grad.addColorStop(1, theme.bg2);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, width, height);
-    }
+    let cancelled = false;
 
-    ctx.strokeStyle = theme.accent + '55';
+    const drawOverlay = () => {
+      if (cancelled) return;
+      ctx.strokeStyle = theme.accent + '66';
     ctx.lineWidth = 4;
     ctx.strokeRect(48, 48, width - 96, height - 96);
 
@@ -635,6 +633,48 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
       ctx.font = '600 24px system-ui, sans-serif';
       ctx.fillText(`✝ Christ Rhythm · Daily Manna (${language})`, width / 2, height - 90);
     }
+    };
+
+    const drawFallbackBg = () => {
+      if (bgMode === 'scene') {
+        drawVerseScene(ctx, width, height, activeScene);
+      } else {
+        const grad = ctx.createLinearGradient(0, 0, width, height);
+        grad.addColorStop(0, theme.bg1);
+        grad.addColorStop(1, theme.bg2);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, width, height);
+      }
+      drawOverlay();
+    };
+
+    if (bgMode === 'scene') {
+      drawFallbackBg();
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (cancelled) return;
+        const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
+        const dw = img.naturalWidth * scale;
+        const dh = img.naturalHeight * scale;
+        const dx = (width - dw) / 2;
+        const dy = (height - dh) / 2;
+        ctx.drawImage(img, dx, dy, dw, dh);
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.46)';
+        ctx.fillRect(0, 0, width, height);
+        drawOverlay();
+      };
+      img.onerror = () => {
+        if (!cancelled) drawFallbackBg();
+      };
+      img.src = `/images/manna/${activeScene}.jpg`;
+    } else {
+      drawFallbackBg();
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, [tab, todayDisplay.verse, todayDisplay.ref, language, theme, ratio, fontSize, showWatermark, bgMode, activeScene]);
 
   const openInMakeover = (text: string, ref: string) => {
