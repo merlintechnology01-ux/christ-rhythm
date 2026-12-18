@@ -66,7 +66,7 @@ function generate60DayPlan(): StudyDay[] {
       first.ta === last.ta
         ? `${first.ta} ${first.ch}${first.ch === last.ch ? '' : `–${last.ch}`}`
         : `${first.ta} ${first.ch} – ${last.ta} ${last.ch}`;
-    plan.push({ day: d, readingEn, readingTa, chapterCount: slice.length });
+    plan.push({ day: d, readingEn, readingTa, readingMl: readingEn, readingTe: readingEn, readingHi: readingEn, chapterCount: slice.length } as StudyDay);
   }
   return plan;
 }
