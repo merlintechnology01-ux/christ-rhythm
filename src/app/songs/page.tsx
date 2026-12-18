@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import BulkPptRequestBar from '@/components/ppt/BulkPptRequestBar';
 import CopyLyricsButton from '@/components/songs/CopyLyricsButton';
 import { prisma } from '@/lib/prisma';
 import SongCard from '@/components/songs/SongCard';
@@ -242,6 +243,10 @@ export default async function SongsPage({
             </Link>
           );
         })}
+      </div>
+
+      <div className="flex justify-start">
+        <BulkPptRequestBar />
       </div>
 
       {songs.length === 0 ? (
