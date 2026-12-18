@@ -1,81 +1,128 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
   BIBLE_BOOKS,
   generate365DayPlan,
   generate90DayPlan,
-  type BibleBook,
   type StudyDay,
 } from '@/lib/biblePlans';
+import { transliterateLyrics } from '@/lib/transliterate';
 
-const PLAN_LANGS = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi'] as const;
+const PLAN_LANGS = [
+  'Tamil',
+  'English',
+  'Telugu',
+  'Malayalam',
+  'Hindi',
+  'Kannada',
+  'Bengali',
+  'Marathi',
+  'Odia',
+  'Assamese',
+] as const;
 type PlanLang = (typeof PLAN_LANGS)[number];
 
+const ROMAN_LABEL: Record<PlanLang, string> = {
+  Tamil: 'Tanglish',
+  English: 'English',
+  Telugu: 'Telugish',
+  Malayalam: 'Manglish',
+  Hindi: 'Hinglish',
+  Kannada: 'Kannadish',
+  Bengali: 'Banglish',
+  Marathi: 'Marathish',
+  Odia: 'Odiash',
+  Assamese: 'Assamesh',
+};
+
+function generate60DayPlan(): StudyDay[] {
+  const allChapters: { en: string; ta: string; ch: number }[] = [];
+  for (const b of BIBLE_BOOKS) {
+    for (let c = 1; c <= b.chapters; c++) {
+      allChapters.push({ en: b.en, ta: b.ta, ch: c });
+    }
+  }
+  const total = allChapters.length;
+  const days = 60;
+  const perDay = Math.floor(total / days);
+  const rem = total % days;
+  const plan: StudyDay[] = [];
+  let idx = 0;
+
+  for (let d = 1; d <= days; d++) {
+    const count = perDay + (d <= rem ? 1 : 0);
+    const slice = allChapters.slice(idx, idx + count);
+    idx += count;
+    if (slice.length === 0) break;
+    const first = slice[0];
+    const last = slice[slice.length - 1];
+    const readingEn =
+      first.en === last.en
+        ? `${first.en} ${first.ch}${first.ch === last.ch ? '' : `–${last.ch}`}`
+        : `${first.en} ${first.ch} – ${last.en} ${last.ch}`;
+    const readingTa =
+      first.ta === last.ta
+        ? `${first.ta} ${first.ch}${first.ch === last.ch ? '' : `–${last.ch}`}`
+        : `${first.ta} ${first.ch} – ${last.ta} ${last.ch}`;
+    plan.push({ day: d, readingEn, readingTa, chapterCount: slice.length });
+  }
+  return plan;
+}
+
 export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: boolean }) {
-  const [tab, setTab] = useState<'365' | '90' | 'books'>('365');
+  const [tab, setTab] = useState<'365' | '90' | '60' | 'books'>('365');
   const [lang, setLang] = useState<PlanLang>('Tamil');
+  const [scriptMode, setScriptMode] = useState<'native' | 'roman' | 'both'>('native');
   const [search, setSearch] = useState('');
   const [monthFilter, setMonthFilter] = useState<number>(0);
   const [completed365, setCompleted365] = useState<number[]>([]);
   const [completed90, setCompleted90] = useState<number[]>([]);
+  const [completed60, setCompleted60] = useState<number[]>([]);
 
   const plan365 = useMemo(() => generate365DayPlan(), []);
   const plan90 = useMemo(() => generate90DayPlan(), []);
+  const plan60 = useMemo(() => generate60DayPlan(), []);
 
   useEffect(() => {
     try {
       const s365 = localStorage.getItem('cr_bible_plan_365');
       const s90 = localStorage.getItem('cr_bible_plan_90');
+      const s60 = localStorage.getItem('cr_bible_plan_60');
       if (s365) setCompleted365(JSON.parse(s365));
       if (s90) setCompleted90(JSON.parse(s90));
+      if (s60) setCompleted60(JSON.parse(s60));
     } catch {
       // ignore storage errors
     }
   }, []);
 
-  const toggleDay = (planType: '365' | '90', day: number) => {
+  const toggleDay = (planType: '365' | '90' | '60', day: number) => {
     if (planType === '365') {
       setCompleted365((prev) => {
         const next = prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day];
         try { localStorage.setItem('cr_bible_plan_365', JSON.stringify(next)); } catch {}
         return next;
       });
-    } else {
+    } else if (planType === '90') {
       setCompleted90((prev) => {
         const next = prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day];
         try { localStorage.setItem('cr_bible_plan_90', JSON.stringify(next)); } catch {}
         return next;
       });
+    } else {
+      setCompleted60((prev) => {
+        const next = prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day];
+        try { localStorage.setItem('cr_bible_plan_60', JSON.stringify(next)); } catch {}
+        return next;
+      });
     }
   };
 
-  const getReading = (d: StudyDay, targetLang: PlanLang) => {
-    switch (targetLang) {
-      case 'Tamil': return d.readingTa;
-      case 'Malayalam': return d.readingMl;
-      case 'Telugu': return d.readingTe;
-      case 'Hindi': return d.readingHi;
-      case 'English':
-      default:
-        return d.readingEn;
-    }
-  };
-
-  const getBookName = (b: BibleBook, targetLang: PlanLang) => {
-    switch (targetLang) {
-      case 'Tamil': return b.ta;
-      case 'Malayalam': return b.ml;
-      case 'Telugu': return b.te;
-      case 'Hindi': return b.hi;
-      case 'English':
-      default:
-        return b.en;
-    }
-  };
-
-  const activePlan: StudyDay[] = tab === '365' ? plan365 : plan90;
-  const activeCompleted = tab === '365' ? completed365 : completed90;
+  const activePlan: StudyDay[] = tab === '365' ? plan365 : tab === '90' ? plan90 : plan60;
+  const activeCompleted = tab === '365' ? completed365 : tab === '90' ? completed90 : completed60;
+  const totalDays = tab === '365' ? 365 : tab === '90' ? 90 : 60;
 
   const filteredDays = useMemo(() => {
     return activePlan.filter((d) => {
@@ -89,10 +136,7 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
         return (
           `day ${d.day}`.includes(q) ||
           d.readingEn.toLowerCase().includes(q) ||
-          d.readingTa.toLowerCase().includes(q) ||
-          d.readingMl.toLowerCase().includes(q) ||
-          d.readingTe.toLowerCase().includes(q) ||
-          d.readingHi.toLowerCase().includes(q)
+          d.readingTa.toLowerCase().includes(q)
         );
       }
       return true;
@@ -101,11 +145,13 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
 
   const exportCsv = () => {
     const rows = [
-      ['Day', `${lang} Reading`, 'English Reading', 'Chapters'],
+      ['Day', 'Language', 'Script Mode', 'English Reading', 'Tamil Reading', 'Chapters'],
       ...activePlan.map((d) => [
         `Day ${d.day}`,
-        `"${getReading(d, lang)}"`,
+        lang,
+        scriptMode,
         `"${d.readingEn}"`,
+        `"${d.readingTa}"`,
         String(d.chapterCount),
       ]),
     ];
@@ -114,26 +160,42 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `christ-rhythm-${tab}-day-${lang.toLowerCase()}-bible-plan.csv`;
+    a.download = `christ-rhythm-${tab}-day-bible-study-plan-${lang.toLowerCase()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
   const progressPct =
-    tab === 'books'
-      ? 100
-      : Math.round((activeCompleted.length / (tab === '365' ? 365 : 90)) * 100);
+    tab === 'books' ? 100 : Math.min(100, Math.round((activeCompleted.length / totalDays) * 100));
+
+  const formatReading = (en: string, ta: string) => {
+    if (lang === 'English') return { primary: en, secondary: '' };
+    const roman = transliterateLyrics(ta, 'Tamil');
+    if (lang === 'Tamil') {
+      if (scriptMode === 'roman') return { primary: roman, secondary: en };
+      if (scriptMode === 'both') return { primary: `${ta} (${roman})`, secondary: en };
+      return { primary: ta, secondary: en };
+    }
+    if (scriptMode === 'roman') return { primary: `${en} (${ROMAN_LABEL[lang]})`, secondary: roman };
+    if (scriptMode === 'both') return { primary: `${en} — ${lang} + ${ROMAN_LABEL[lang]}`, secondary: ta };
+    return { primary: en, secondary: `${lang}: Open Bible reader to read in ${lang}` };
+  };
+
+  const readHref = `/bible?lang=${encodeURIComponent(lang)}&mode=${scriptMode}`;
 
   return (
     <div className="space-y-6">
+      {/* Header & Tabs */}
       <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-extrabold text-[#06295c]">
-              {isAdmin ? `Bible & 365/90-Day Study Plans (${lang})` : `Bible Study Plans — ${lang} (365 & 90 Days)`}
+              {isAdmin
+                ? `Bible Study Plans (${lang})`
+                : `Bible Study Plans — 365, 90 & 60 Days (${lang})`}
             </h1>
             <p className="text-sm text-slate-600 mt-1">
-              Choose your language (Tamil, English, Malayalam, Telugu, Hindi) to follow the 365-day or 90-day reading plan.
+              Complete 66-book reading plans (1,189 chapters) in all 10 languages with Native, {ROMAN_LABEL[lang]}, and Both modes.
             </p>
           </div>
           {tab !== 'books' && (
@@ -142,28 +204,80 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
               onClick={exportCsv}
               className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition"
             >
-              Download {tab}-Day ({lang}) CSV
+              Download {tab}-Day CSV
             </button>
           )}
         </div>
 
-        {/* Language Selector */}
-        <div className="flex flex-wrap gap-2">
+        {/* 10 Language Buttons */}
+        <div className="flex flex-wrap items-center gap-1.5">
           {PLAN_LANGS.map((l) => (
             <button
               key={l}
               type="button"
-              onClick={() => setLang(l)}
-              className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
-                lang === l ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-              }`}
+              onClick={() => {
+                setLang(l);
+                if (l === 'English') setScriptMode('native');
+              }}
+              data-keep-dark="true"
+              style={
+                lang === l
+                  ? { backgroundColor: '#f5ad42', color: '#07131c' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3 py-1 rounded-full text-xs font-bold transition hover:brightness-95"
             >
               {l}
             </button>
           ))}
         </div>
 
-        {/* Plan Tabs */}
+        {/* Native | Tanglish/Romanized | Both rounded pill */}
+        {lang !== 'English' && (
+          <div className="inline-flex rounded-full overflow-hidden border border-slate-400">
+            <button
+              type="button"
+              onClick={() => setScriptMode('native')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'native'
+                  ? { backgroundColor: '#06295c', color: '#ffffff' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              {lang}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScriptMode('roman')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'roman'
+                  ? { backgroundColor: '#f5ad42', color: '#07131c' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              {ROMAN_LABEL[lang]}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScriptMode('both')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'both'
+                  ? { backgroundColor: '#06295c', color: '#ffffff' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              Both
+            </button>
+          </div>
+        )}
+
+        {/* Plan Tabs: 365 / 90 / 60 / 66 Books */}
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
@@ -185,12 +299,21 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
           </button>
           <button
             type="button"
+            onClick={() => { setTab('60'); setMonthFilter(0); }}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
+              tab === '60' ? 'bg-[#06295c] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            60-Day Express Plan (2 Months)
+          </button>
+          <button
+            type="button"
             onClick={() => setTab('books')}
             className={`px-4 py-2 rounded-xl text-xs font-bold transition ${
               tab === 'books' ? 'bg-[#06295c] text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
-            66 Bible Books ({lang})
+            66 Bible Books (10 Languages)
           </button>
         </div>
 
@@ -198,7 +321,7 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
           <div className="pt-2 space-y-3">
             <div className="flex items-center justify-between text-xs font-bold text-slate-600">
               <span>
-                Progress: {activeCompleted.length} / {tab === '365' ? 365 : 90} days completed
+                Progress: {activeCompleted.length} / {totalDays} days completed
               </span>
               <span className="text-[#06295c]">{progressPct}%</span>
             </div>
@@ -209,11 +332,17 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
               />
             </div>
 
+            {progressPct === 100 && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 text-sm font-bold text-emerald-800">
+                🎉 Congratulations! You completed the {tab}-Day Bible Study Plan ({lang})!
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-3 pt-1">
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search day or book..."
+                placeholder="Search day or book (e.g., Psalms, சங்கீதம், Day 12)..."
                 className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
               />
               {tab === '365' && (
@@ -235,70 +364,84 @@ export default function BibleStudyPlansClient({ isAdmin = false }: { isAdmin?: b
         )}
       </div>
 
+      {/* Content */}
       {tab === 'books' ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {BIBLE_BOOKS.map((b, idx) => (
-            <div
-              key={b.en}
-              className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between"
-            >
-              <div>
-                <div className="text-xs font-bold text-amber-600">
-                  #{idx + 1} • {b.testament === 'OT' ? 'Old Testament' : 'New Testament'}
+          {BIBLE_BOOKS.map((b, idx) => {
+            const disp = formatReading(b.en, b.ta);
+            return (
+              <div
+                key={b.en}
+                className="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex items-center justify-between gap-2"
+              >
+                <div>
+                  <div className="text-xs font-bold text-amber-600">
+                    #{idx + 1} • {b.testament === 'OT' ? 'Old Testament' : 'New Testament'}
+                  </div>
+                  <div className="font-bold text-[#06295c]">{disp.primary}</div>
+                  {disp.secondary && <div className="text-sm text-slate-600">{disp.secondary}</div>}
                 </div>
-                <div className="font-bold text-[#06295c]">{getBookName(b, lang)}</div>
-                {lang !== 'English' && <div className="text-xs text-slate-500">{b.en}</div>}
+                <Link
+                  href={readHref}
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-400 text-slate-700 hover:text-[#07131c] text-xs font-bold shrink-0 transition"
+                >
+                  {b.chapters} ch →
+                </Link>
               </div>
-              <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">
-                {b.chapters} ch
-              </span>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div className="divide-y divide-slate-100 max-h-[680px] overflow-y-auto">
             {filteredDays.map((item) => {
               const done = activeCompleted.includes(item.day);
+              const disp = formatReading(item.readingEn, item.readingTa);
               return (
-                <label
+                <div
                   key={item.day}
-                  className={`flex items-start gap-4 p-4 cursor-pointer hover:bg-slate-50 transition ${
+                  className={`flex items-start justify-between gap-4 p-4 hover:bg-slate-50 transition ${
                     done ? 'bg-emerald-50/40' : ''
                   }`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={done}
-                    onChange={() => toggleDay(tab, item.day)}
-                    className="mt-1 h-4 w-4 accent-[#06295c]"
-                  />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="px-2.5 py-0.5 rounded-md bg-[#06295c] text-white text-xs font-bold">
-                        Day {item.day}
-                      </span>
-                      <span className="text-xs font-semibold text-slate-500">
-                        {item.chapterCount} chapters
-                      </span>
-                    </div>
-                    <div className={`font-bold text-[#06295c] mt-1 ${done ? 'line-through opacity-60' : ''}`}>
-                      {getReading(item, lang)}
-                    </div>
-                    {lang !== 'English' && (
-                      <div className={`text-xs text-slate-500 mt-0.5 ${done ? 'line-through opacity-60' : ''}`}>
-                        {item.readingEn}
+                  <label className="flex items-start gap-4 flex-1 min-w-0 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={done}
+                      onChange={() => toggleDay(tab, item.day)}
+                      className="mt-1 h-4 w-4 accent-[#06295c]"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-md bg-[#06295c] text-white text-xs font-bold">
+                          Day {item.day}
+                        </span>
+                        <span className="text-xs font-semibold text-slate-500">
+                          {item.chapterCount} chapters
+                        </span>
+                        {done && (
+                          <span className="text-xs font-bold text-emerald-700">✓ Completed</span>
+                        )}
                       </div>
-                    )}
-                  </div>
-                </label>
+                      <div className={`font-bold text-slate-900 mt-1 ${done ? 'line-through opacity-60' : ''}`}>
+                        {disp.primary}
+                      </div>
+                      {disp.secondary && (
+                        <div className={`text-sm text-[#06295c] mt-0.5 ${done ? 'line-through opacity-60' : ''}`}>
+                          {disp.secondary}
+                        </div>
+                      )}
+                    </div>
+                  </label>
+                  <Link
+                    href={readHref}
+                    className="px-3 py-1.5 rounded-lg bg-[#06295c] hover:bg-blue-900 text-white text-xs font-bold shrink-0 transition"
+                  >
+                    Read in {lang === 'English' ? 'English' : scriptMode === 'roman' ? ROMAN_LABEL[lang] : scriptMode === 'both' ? `${lang}+${ROMAN_LABEL[lang]}` : lang} →
+                  </Link>
+                </div>
               );
             })}
-            {filteredDays.length === 0 && (
-              <div className="p-8 text-center text-sm text-slate-500">
-                No matching days found for &ldquo;{search}&rdquo;.
-              </div>
-            )}
           </div>
         </div>
       )}
