@@ -1,5 +1,9 @@
 'use client';
 
+const ADMIN_MANNA_LANGS = ['Tamil', 'English', 'Telugu', 'Malayalam', 'Hindi', 'Kannada', 'Bengali', 'Marathi', 'Odia', 'Assamese'] as const;
+
+
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 type VerseItem = {
@@ -108,6 +112,8 @@ export default function DailyMannaClient() {
   const [formCat, setFormCat] = useState('Popular');
   const [formRef, setFormRef] = useState('');
   const [formVerse, setFormVerse] = useState('');
+  const [trLang, setTrLang] = useState<string>('Tamil');
+  const [trBusy, setTrBusy] = useState(false);
   const [formStatus, setFormStatus] = useState<'PUBLISHED' | 'HIDDEN'>('PUBLISHED');
   const [notice, setNotice] = useState('');
   const [search, setSearch] = useState('');
@@ -555,6 +561,48 @@ export default function DailyMannaClient() {
                   placeholder="Type Tamil / English verse for this date..."
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 text-slate-900"
                 />
+              </div>
+
+              <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-2">
+                <label className="block text-xs font-bold text-slate-700">10 Languages Quick Translate (for this Date)</label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={trLang}
+                    onChange={(e) => setTrLang(e.target.value)}
+                    className="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-bold text-slate-900"
+                  >
+                    {ADMIN_MANNA_LANGS.map((l) => (
+                      <option key={l} value={l}>{l}</option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    disabled={trBusy || !formVerse.trim()}
+                    onClick={async () => {
+                      if (!formVerse.trim()) return;
+                      setTrBusy(true);
+                      try {
+                        const res = await fetch('/api/daily-manna/translate', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ targetLanguage: trLang, texts: [formVerse.trim()] }),
+                        });
+                        const data = await res.json();
+                        const out = data?.translations?.[0];
+                        if (typeof out === 'string' && out.trim()) {
+                          setFormVerse(out.trim());
+                        }
+                      } catch {
+                        // ignore
+                      } finally {
+                        setTrBusy(false);
+                      }
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
+                  >
+                    {trBusy ? 'Translating...' : `Translate to ${trLang}`}
+                  </button>
+                </div>
               </div>
 
               <div>
