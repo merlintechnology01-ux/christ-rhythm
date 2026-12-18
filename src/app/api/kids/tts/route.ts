@@ -19,7 +19,7 @@ function splitIntoChunks(text: string, maxLen = 170): string[] {
   const cleaned = text.replace(/\s+/g, ' ').trim();
   if (!cleaned) return [];
 
-  const sentences = cleaned.split(/(?<=[.!?।])\s+/);
+  const sentences = (cleaned.match(/[^.!?।]+[.!?।]*/g) || [cleaned]).map((s) => s.trim()).filter(Boolean);
   const chunks: string[] = [];
   let current = '';
 
