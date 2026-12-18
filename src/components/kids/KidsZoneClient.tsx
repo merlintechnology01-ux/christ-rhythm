@@ -2,6 +2,58 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { transliterateLyrics } from '@/lib/transliterate';
+const ROMAN_LABEL: Record<string, string> = {
+  Tamil: 'Tanglish',
+  English: 'English',
+  Telugu: 'Telugish',
+  Malayalam: 'Manglish',
+  Hindi: 'Hinglish',
+  Kannada: 'Kannadish',
+  Bengali: 'Banglish',
+  Marathi: 'Marathish',
+  Odia: 'Odiash',
+  Assamese: 'Assamesh',
+};
+
+const TR_KN_V: Record<string, string> = { 'ಅ':'a','ಆ':'aa','ಇ':'i','ಈ':'ee','ಉ':'u','ಊ':'oo','ಋ':'ri','ಎ':'e','ಏ':'ae','ಐ':'ai','ಒ':'o','ಓ':'oo','ಔ':'au' };
+const TR_KN_S: Record<string, string> = { 'ಾ':'aa','ಿ':'i','ೀ':'ee','ು':'u','ೂ':'oo','ೃ':'ri','ೆ':'e','ೇ':'ae','ೈ':'ai','ೊ':'o','ೋ':'oo','ೌ':'au','ಂ':'m','ಃ':'h' };
+const TR_KN_C: Record<string, string> = { 'ಕ':'k','ಖ':'kh','ಗ':'g','ಘ':'gh','ಙ':'ng','ಚ':'ch','ಛ':'chh','ಜ':'j','ಝ':'jh','ಞ':'nj','ಟ':'t','ಠ':'th','ಡ':'d','ಢ':'dh','ಣ':'n','ತ':'th','ಥ':'thh','ದ':'d','ಧ':'dh','ನ':'n','ಪ':'p','ಫ':'ph','ಬ':'b','ಭ':'bh','ಮ':'m','ಯ':'y','ರ':'r','ಲ':'l','ವ':'v','ಶ':'sh','ಷ':'sh','ಸ':'s','ಹ':'h','ಳ':'l' };
+
+const TR_BN_V: Record<string, string> = { 'অ':'o','আ':'aa','ই':'i','ঈ':'ee','উ':'u','ঊ':'oo','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou' };
+const TR_BN_S: Record<string, string> = { 'া':'aa','ি':'i','ী':'ee','ু':'u','ূ':'oo','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou','ং':'ng','ঃ':'h','ঁ':'n' };
+const TR_BN_C: Record<string, string> = { 'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'nj','ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'th','থ':'thh','দ':'d','ধ':'dh','ন':'n','প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ৰ':'r','ল':'l','ৱ':'w','শ':'sh','ষ':'sh','স':'s','হ':'h' };
+
+const TR_OR_V: Record<string, string> = { 'ଅ':'a','ଆ':'aa','ଇ':'i','ଈ':'ee','ଉ':'u','ଊ':'oo','ଋ':'ri','ଏ':'e','ଐ':'ai','ଓ':'o','ଔ':'au' };
+const TR_OR_S: Record<string, string> = { 'ା':'aa','ି':'i','ୀ':'ee','ୁ':'u','ୂ':'oo','ୃ':'ri','େ':'e','ୈ':'ai','ୋ':'o','ୌ':'au','ଂ':'m','ଃ':'h','ଁ':'n' };
+const TR_OR_C: Record<string, string> = { 'କ':'k','ଖ':'kh','ଗ':'g','ଘ':'gh','ଙ':'ng','ଚ':'ch','ଛ':'chh','ଜ':'j','ଝ':'jh','ଞ':'nj','ଟ':'t','ଠ':'th','ଡ':'d','ଢ':'dh','ଣ':'n','ତ':'th','ଥ':'thh','ଦ':'d','ଧ':'dh','ନ':'n','ପ':'p','ଫ':'ph','ବ':'b','ଭ':'bh','ମ':'m','ଯ':'j','ୟ':'y','ର':'r','ଲ':'l','ଳ':'l','ଵ':'v','ଶ':'sh','ଷ':'sh','ସ':'s','ହ':'h' };
+
+function trTable(text: string, v: Record<string,string>, c: Record<string,string>, s: Record<string,string>, vir: string): string {
+  let out = '';
+  const chs = Array.from(text);
+  for (let i = 0; i < chs.length; i++) {
+    const ch = chs[i];
+    if (v[ch]) out += v[ch];
+    else if (c[ch]) {
+      const nxt = chs[i + 1];
+      if (nxt === vir) { out += c[ch]; i++; }
+      else if (nxt && s[nxt]) { out += c[ch] + s[nxt]; i++; }
+      else out += c[ch] + 'a';
+    } else if (s[ch]) out += s[ch];
+    else if (ch !== vir) out += ch;
+  }
+  return out;
+}
+
+function toRoman(text: string, lang: string): string {
+  if (!text || lang === 'English') return text;
+  if (lang === 'Kannada') return trTable(text, TR_KN_V, TR_KN_C, TR_KN_S, '್');
+  if (lang === 'Bengali' || lang === 'Assamese') return trTable(text, TR_BN_V, TR_BN_C, TR_BN_S, '্');
+  if (lang === 'Odia') return trTable(text, TR_OR_V, TR_OR_C, TR_OR_S, '୍');
+  if (lang === 'Marathi') return transliterateLyrics(text, 'Hindi');
+  return transliterateLyrics(text, lang);
+}
+
 import { getStoryScene } from '@/lib/kidsStoryArt';
 import StoryColourCanvas from './StoryColourCanvas';
 import KidsPuzzleGames, { DbKidsItem } from './KidsPuzzleGames';
@@ -128,6 +180,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
   const [translatedCache, setTranslatedCache] = useState<Record<string, Record<string, string>>>({});
   const [translating, setTranslating] = useState(false);
   const cacheRef = useRef<Record<string, Record<string, string>>>({});
+  const [scriptMode, setScriptMode] = useState<'native' | 'roman' | 'both'>('native');
   const [audioId, setAudioId] = useState<string | null>(null);
   const [audioStatus, setAudioStatus] = useState<'idle' | 'loading' | 'playing' | 'paused'>('idle');
   const audioElRef = useRef<HTMLAudioElement | null>(null);
@@ -275,6 +328,14 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
     },
     [language, translatedCache]
   );
+
+  const fmtKids = (text: string | null | undefined, itemLang?: string) => {
+    const base = tr(text, itemLang);
+    if (!base || language === 'English' || scriptMode === 'native') return base;
+    const roman = toRoman(base, language);
+    if (scriptMode === 'roman') return roman;
+    return roman && roman !== base ? `${base} (${roman})` : base;
+  };
 
   const filterSearch = useCallback(
     (list: DbKidsItem[]) => {
@@ -634,7 +695,50 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                 {l.label}
               </button>
             ))}
-            {translating && (
+            {language !== 'English' && (
+          <div className="inline-flex rounded-full overflow-hidden border border-slate-400">
+            <button
+              type="button"
+              onClick={() => setScriptMode('native')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'native'
+                  ? { backgroundColor: '#06295c', color: '#ffffff' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              {language}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScriptMode('roman')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'roman'
+                  ? { backgroundColor: '#f5ad42', color: '#07131c' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              {ROMAN_LABEL[language] || 'Romanized'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScriptMode('both')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'both'
+                  ? { backgroundColor: '#06295c', color: '#ffffff' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              Both
+            </button>
+          </div>
+        )}
+        {translating && (
               <span className="text-xs font-bold text-amber-300 animate-pulse ml-2">
                 Translating to {language}...
               </span>
@@ -722,7 +826,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                           onClick={() => setOpenStory(s)}
                           className="text-lg font-extrabold text-white cursor-pointer hover:text-amber-300"
                         >
-                          {titleText}
+                          {fmtKids(s.title, s.language)}
                         </h3>
                       </div>
                       <button
@@ -738,7 +842,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                       </button>
                     </div>
                     <p className="text-sm text-slate-300 leading-relaxed line-clamp-3 whitespace-pre-line">
-                      {fullText}
+                      {fmtKids(s.content, s.language)}
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                       <button
@@ -794,7 +898,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                           #{absIdx + 1} • {language}
                         </span>
                         <h3 className="text-lg font-extrabold text-white">
-                          {tr(song.title, song.language)}
+                          {fmtKids(song.title, song.language)}
                         </h3>
                         {song.subtitle && (
                           <p className="text-xs text-slate-400">{tr(song.subtitle, song.language)}</p>
@@ -861,10 +965,10 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
                       </div>
                     </div>
                     <p className="text-lg font-bold leading-snug">
-                      &ldquo;{tr(v.content, v.language)}&rdquo;
+                      &ldquo;{fmtKids(v.content, v.language)}&rdquo;
                     </p>
                     <div className="text-sm font-extrabold text-amber-200">
-                      — {tr(v.title, v.language)}
+                      — {fmtKids(v.title, v.language)}
                     </div>
                   </div>
                 );
@@ -1075,7 +1179,7 @@ export default function KidsZoneClient({ initialTab = 'stories' }: { initialTab?
             </div>
 
             <div className="text-base text-slate-200 leading-relaxed whitespace-pre-line bg-slate-800/70 p-5 rounded-2xl border border-slate-700">
-              {tr(openStory.content, openStory.language)}
+              {fmtKids(openStory.content, openStory.language)}
             </div>
           </div>
         </div>
