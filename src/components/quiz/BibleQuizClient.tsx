@@ -3,6 +3,71 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { DbKidsItem } from '@/components/kids/KidsPuzzleGames';
+import { transliterateLyrics } from '@/lib/transliterate';
+const ROMAN_LABEL: Record<string, string> = {
+  Tamil: 'Tanglish',
+  English: 'English',
+  Telugu: 'Telugish',
+  Malayalam: 'Manglish',
+  Hindi: 'Hinglish',
+  Kannada: 'Kannadish',
+  Bengali: 'Banglish',
+  Marathi: 'Marathish',
+  Odia: 'Odiash',
+  Assamese: 'Assamesh',
+};
+
+const TR_KN_V: Record<string, string> = { 'ಅ':'a','ಆ':'aa','ಇ':'i','ಈ':'ee','ಉ':'u','ಊ':'oo','ಋ':'ri','ಎ':'e','ಏ':'ae','ಐ':'ai','ಒ':'o','ಓ':'oo','ಔ':'au' };
+const TR_KN_S: Record<string, string> = { 'ಾ':'aa','ಿ':'i','ೀ':'ee','ು':'u','ೂ':'oo','ೃ':'ri','ೆ':'e','ೇ':'ae','ೈ':'ai','ೊ':'o','ೋ':'oo','ೌ':'au','ಂ':'m','ಃ':'h' };
+const TR_KN_C: Record<string, string> = { 'ಕ':'k','ಖ':'kh','ಗ':'g','ಘ':'gh','ಙ':'ng','ಚ':'ch','ಛ':'chh','ಜ':'j','ಝ':'jh','ಞ':'nj','ಟ':'t','ಠ':'th','ಡ':'d','ಢ':'dh','ಣ':'n','ತ':'th','ಥ':'thh','ದ':'d','ಧ':'dh','ನ':'n','ಪ':'p','ಫ':'ph','ಬ':'b','ಭ':'bh','ಮ':'m','ಯ':'y','ರ':'r','ಲ':'l','ವ':'v','ಶ':'sh','ಷ':'sh','ಸ':'s','ಹ':'h','ಳ':'l' };
+
+const TR_BN_V: Record<string, string> = { 'অ':'o','আ':'aa','ই':'i','ঈ':'ee','উ':'u','ঊ':'oo','ঋ':'ri','এ':'e','ঐ':'oi','ও':'o','ঔ':'ou' };
+const TR_BN_S: Record<string, string> = { 'া':'aa','ি':'i','ী':'ee','ু':'u','ূ':'oo','ৃ':'ri','ে':'e','ৈ':'oi','ো':'o','ৌ':'ou','ং':'ng','ঃ':'h','ঁ':'n' };
+const TR_BN_C: Record<string, string> = { 'ক':'k','খ':'kh','গ':'g','ঘ':'gh','ঙ':'ng','চ':'ch','ছ':'chh','জ':'j','ঝ':'jh','ঞ':'nj','ট':'t','ঠ':'th','ড':'d','ঢ':'dh','ণ':'n','ত':'th','থ':'thh','দ':'d','ধ':'dh','ন':'n','প':'p','ফ':'ph','ব':'b','ভ':'bh','ম':'m','য':'j','র':'r','ৰ':'r','ল':'l','ৱ':'w','শ':'sh','ষ':'sh','স':'s','হ':'h' };
+
+const TR_OR_V: Record<string, string> = { 'ଅ':'a','ଆ':'aa','ଇ':'i','ଈ':'ee','ଉ':'u','ଊ':'oo','ଋ':'ri','ଏ':'e','ଐ':'ai','ଓ':'o','ଔ':'au' };
+const TR_OR_S: Record<string, string> = { 'ା':'aa','ି':'i','ୀ':'ee','ୁ':'u','ୂ':'oo','ୃ':'ri','େ':'e','ୈ':'ai','ୋ':'o','ୌ':'au','ଂ':'m','ଃ':'h','ଁ':'n' };
+const TR_OR_C: Record<string, string> = { 'କ':'k','ଖ':'kh','ଗ':'g','ଘ':'gh','ଙ':'ng','ଚ':'ch','ଛ':'chh','ଜ':'j','ଝ':'jh','ଞ':'nj','ଟ':'t','ଠ':'th','ଡ':'d','ଢ':'dh','ଣ':'n','ତ':'th','ଥ':'thh','ଦ':'d','ଧ':'dh','ନ':'n','ପ':'p','ଫ':'ph','ବ':'b','ଭ':'bh','ମ':'m','ଯ':'j','ୟ':'y','ର':'r','ଲ':'l','ଳ':'l','ଵ':'v','ଶ':'sh','ଷ':'sh','ସ':'s','ହ':'h' };
+
+function trTable(text: string, v: Record<string,string>, c: Record<string,string>, s: Record<string,string>, vir: string): string {
+  let out = '';
+  const chs = Array.from(text);
+  for (let i = 0; i < chs.length; i++) {
+    const ch = chs[i];
+    if (v[ch]) out += v[ch];
+    else if (c[ch]) {
+      const nxt = chs[i + 1];
+      if (nxt === vir) { out += c[ch]; i++; }
+      else if (nxt && s[nxt]) { out += c[ch] + s[nxt]; i++; }
+      else out += c[ch] + 'a';
+    } else if (s[ch]) out += s[ch];
+    else if (ch !== vir) out += ch;
+  }
+  return out;
+}
+
+function toRoman(text: string, lang: string): string {
+  if (!text || lang === 'English') return text;
+  if (lang === 'Kannada') return trTable(text, TR_KN_V, TR_KN_C, TR_KN_S, '್');
+  if (lang === 'Bengali' || lang === 'Assamese') return trTable(text, TR_BN_V, TR_BN_C, TR_BN_S, '্');
+  if (lang === 'Odia') return trTable(text, TR_OR_V, TR_OR_C, TR_OR_S, '୍');
+  if (lang === 'Marathi') return transliterateLyrics(text, 'Hindi');
+  return transliterateLyrics(text, lang);
+}
+
+const LOCALE_MAP: Record<string, string> = {
+  Tamil: 'ta-IN',
+  English: 'en-IN',
+  Telugu: 'te-IN',
+  Malayalam: 'ml-IN',
+  Hindi: 'hi-IN',
+  Kannada: 'kn-IN',
+  Bengali: 'bn-IN',
+  Marathi: 'mr-IN',
+  Odia: 'or-IN',
+  Assamese: 'as-IN',
+};
+
 
 const LANGS = [
   { key: 'Tamil', label: 'தமிழ் (Tamil)' },
@@ -23,38 +88,73 @@ const UI_LABELS: Record<
 > = {
   English: {
     title: 'Bible Quiz',
-    subtitle: "Test your Scripture knowledge with Children's & Adult Bible Quizzes in 5 languages.",
+    subtitle: "Test your Scripture knowledge with Children's & Adult Bible Quizzes in 10 languages.",
     children: "🧒 Children's Quiz",
     adult: '🧑 Adult Quiz',
     score: 'Score',
   },
   Tamil: {
     title: 'பைபிள் வினாடி-வினா (Bible Quiz)',
-    subtitle: 'சிறுவர் மற்றும் பெரியவர்களுக்கான பைபிள் வினாடி-வினா — 5 மொழிகளில்.',
+    subtitle: 'சிறுவர் மற்றும் பெரியவர்களுக்கான பைபிள் வினாடி-வினா — 10 மொழிகளில்.',
     children: '🧒 சிறுவர் வினாடி-வினா',
     adult: '🧑 பெரியவர் வினாடி-வினா',
     score: 'மதிப்பெண்',
   },
   Malayalam: {
     title: 'ബൈബിൾ ക്വിസ് (Bible Quiz)',
-    subtitle: 'കുട്ടികൾക്കും മുതിർന്നവർക്കുമുള്ള ബൈബിൾ ക്വിസ് — 5 ഭാഷകളിൽ.',
+    subtitle: 'കുട്ടികൾക്കും മുതിർന്നവർക്കുമുള്ള ബൈബിൾ ക്വിസ് — 10 ഭാഷകളിൽ.',
     children: '🧒 കുട്ടികളുടെ ക്വിസ്',
     adult: '🧑 മുതിർന്നവരുടെ ക്വിസ്',
     score: 'സ്കോർ',
   },
   Telugu: {
     title: 'బైబిల్ క్విజ్ (Bible Quiz)',
-    subtitle: 'పిల్లలు మరియు పెద్దల కోసం బైబిల్ క్విజ్ — 5 భాషల్లో.',
+    subtitle: 'పిల్లలు మరియు పెద్దల కోసం బైబిల్ క్విజ్ — 10 భాషల్లో.',
     children: '🧒 పిల్లల క్విజ్',
     adult: '🧑 పెద్దల క్విజ్',
     score: 'స్కోరు',
   },
   Hindi: {
     title: 'बाइबिल क्विज़ (Bible Quiz)',
-    subtitle: 'बच्चों और बड़ों के लिए बाइबिल क्विज़ — 5 भाषाओं में।',
+    subtitle: 'बच्चों और बड़ों के लिए बाइबिल क्विज़ — 10 भाषाओं में।',
     children: '🧒 बच्चों का क्विज़',
     adult: '🧑 बड़ों का क्विज़',
     score: 'स्कोर',
+  },
+  Kannada: {
+    title: 'ಬೈಬಲ್ ಕ್ವಿಜ್ (Bible Quiz)',
+    subtitle: 'ಮಕ್ಕಳ ಮತ್ತು ದೊಡ್ಡವರ ಬೈಬಲ್ ಕ್ವಿಜ್ — 10 ಭಾಷೆಗಳಲ್ಲಿ.',
+    children: '🧒 ಮಕ್ಕಳ ಕ್ವಿಜ್',
+    adult: '🧑 ದೊಡ್ಡವರ ಕ್ವಿಜ್',
+    score: 'ಅಂಕ',
+  },
+  Bengali: {
+    title: 'বাইবেল কুইজ (Bible Quiz)',
+    subtitle: 'শিশু ও বড়দের জন্য বাইবেল কুইজ — ১০টি ভাষায়।',
+    children: '🧒 শিশুদের কুইজ',
+    adult: '🧑 বড়দের কুইজ',
+    score: 'স্কোর',
+  },
+  Marathi: {
+    title: 'बायबल क्विझ (Bible Quiz)',
+    subtitle: 'मुलांसाठी आणि मोठ्यांसाठी बायबल क्विझ — 10 भाषांमध्ये.',
+    children: '🧒 मुलांची क्विझ',
+    adult: '🧑 मोठ्यांची क्विझ',
+    score: 'गुण',
+  },
+  Odia: {
+    title: 'ବାଇବଲ କ୍ୱିଜ୍ (Bible Quiz)',
+    subtitle: 'ପିଲା ଓ ବଡ଼ମାନଙ୍କ ପାଇଁ ବାଇବଲ କ୍ୱିଜ୍ — ୧୦ଟି ଭାଷାରେ।',
+    children: '🧒 ପିଲାଙ୍କ କ୍ୱିଜ୍',
+    adult: '🧑 ବଡ଼ଙ୍କ କ୍ୱିଜ୍',
+    score: 'ସ୍କୋର',
+  },
+  Assamese: {
+    title: 'বাইবেল কুইজ (Bible Quiz)',
+    subtitle: 'শিশু আৰু ডাঙৰৰ বাবে বাইবেল কুইজ — ১০টা ভাষাত।',
+    children: '🧒 শিশুৰ কুইজ',
+    adult: '🧑 ডাঙৰৰ কুইজ',
+    score: 'স্ক’ৰ',
   },
 };
 
@@ -73,6 +173,13 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
   const [translatedCache, setTranslatedCache] = useState<Record<string, Record<string, string>>>({});
   const [translating, setTranslating] = useState(false);
   const cacheRef = useRef<Record<string, Record<string, string>>>({});
+  const [scriptMode, setScriptMode] = useState<'native' | 'roman' | 'both'>('native');
+  const [audioId, setAudioId] = useState<string | null>(null);
+  const [audioStatus, setAudioStatus] = useState<'idle' | 'loading' | 'playing'>('idle');
+  const audioElRef = useRef<HTMLAudioElement | null>(null);
+  const audioQueueRef = useRef<string[]>([]);
+  const audioIdxRef = useRef<number>(0);
+  const audioRunRef = useRef<number>(0);
 
   const [sessionUser, setSessionUser] = useState<{ name?: string; email?: string } | null>(null);
   const [guestName, setGuestName] = useState('');
@@ -136,7 +243,7 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
       const langBucket = cacheRef.current[language] || {};
       const missing: string[] = [];
       for (const t of texts) {
-        if (t.trim() && !langBucket[t] && !missing.includes(t)) missing.push(t);
+        if (t.trim() && (!langBucket[t] || langBucket[t] === t) && !missing.includes(t)) missing.push(t);
       }
       if (missing.length === 0) return;
 
@@ -217,6 +324,105 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
     if (!text) return '';
     if (language === 'English' || itemLang === language) return text;
     return translatedCache[language]?.[text] || text;
+  };
+
+  const fmtText = (text: string | null | undefined, itemLang?: string) => {
+    const base = tr(text, itemLang);
+    if (!base || language === 'English' || scriptMode === 'native') return base;
+    const roman = toRoman(base, language);
+    if (scriptMode === 'roman') return roman;
+    return roman && roman !== base ? `${base} (${roman})` : base;
+  };
+
+  const stopAudio = useCallback(() => {
+    audioRunRef.current += 1;
+    if (audioElRef.current) {
+      audioElRef.current.pause();
+      audioElRef.current.src = '';
+      audioElRef.current = null;
+    }
+    audioQueueRef.current = [];
+    audioIdxRef.current = 0;
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setAudioId(null);
+    setAudioStatus('idle');
+  }, []);
+
+  useEffect(() => {
+    return () => stopAudio();
+  }, [stopAudio]);
+
+  useEffect(() => {
+    stopAudio();
+  }, [language, quizType, currentPage, stopAudio]);
+
+  const speakQuiz = async (text: string, id: string) => {
+    const clean = text.replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    if (audioId === id && audioStatus !== 'idle') {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    const runId = audioRunRef.current;
+    setAudioId(id);
+    setAudioStatus('loading');
+
+    const speechFallback = () => {
+      if (audioRunRef.current !== runId) return;
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        stopAudio();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const langCode = LOCALE_MAP[language] || 'en-IN';
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = langCode;
+      u.rate = 0.94;
+      const voices = window.speechSynthesis.getVoices();
+      const match =
+        voices.find((v) => v.lang.toLowerCase() === langCode.toLowerCase()) ||
+        voices.find((v) => v.lang.toLowerCase().startsWith(langCode.slice(0, 2).toLowerCase()));
+      if (match) u.voice = match;
+      u.onend = () => stopAudio();
+      u.onerror = () => stopAudio();
+      setAudioStatus('playing');
+      window.speechSynthesis.speak(u);
+    };
+
+    try {
+      const res = await fetch('/api/kids/tts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: clean, language }),
+      });
+      if (audioRunRef.current !== runId) return;
+      const data = res.ok ? await res.json() : { chunks: [] };
+      const chunks: string[] = Array.isArray(data?.chunks) ? data.chunks.filter(Boolean) : [];
+      if (chunks.length === 0) {
+        speechFallback();
+        return;
+      }
+      audioQueueRef.current = chunks;
+      audioIdxRef.current = 0;
+      const playNext = () => {
+        if (audioRunRef.current !== runId) return;
+        const url = audioQueueRef.current[audioIdxRef.current];
+        if (!url) { stopAudio(); return; }
+        const el = new Audio(url);
+        audioElRef.current = el;
+        el.onended = () => { audioIdxRef.current += 1; playNext(); };
+        el.onerror = () => speechFallback();
+        el.play()
+          .then(() => { if (audioRunRef.current === runId) setAudioStatus('playing'); })
+          .catch(() => speechFallback());
+      };
+      playNext();
+    } catch {
+      speechFallback();
+    }
   };
 
   const saveParticipant = (e: React.FormEvent) => {
@@ -330,7 +536,50 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
               {l.label}
             </button>
           ))}
-          {translating && (
+          {language !== 'English' && (
+          <div className="inline-flex rounded-full overflow-hidden border border-slate-400">
+            <button
+              type="button"
+              onClick={() => setScriptMode('native')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'native'
+                  ? { backgroundColor: '#06295c', color: '#ffffff' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              {language}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScriptMode('roman')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'roman'
+                  ? { backgroundColor: '#f5ad42', color: '#07131c' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              {ROMAN_LABEL[language] || 'Romanized'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setScriptMode('both')}
+              data-keep-dark="true"
+              style={
+                scriptMode === 'both'
+                  ? { backgroundColor: '#06295c', color: '#ffffff' }
+                  : { backgroundColor: '#e2e8f0', color: '#0f172a' }
+              }
+              className="px-3.5 py-1 text-xs font-bold transition"
+            >
+              Both
+            </button>
+          </div>
+        )}
+        {translating && (
             <span className="text-xs font-bold text-amber-300 animate-pulse ml-2">
               Translating to {language}...
             </span>
@@ -439,18 +688,40 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
                 key={q.id}
                 className="bg-slate-900 text-white rounded-2xl p-6 border border-slate-700 shadow-sm space-y-3"
               >
-                <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[11px] font-bold">
-                    Q{absIdx + 1} • {language}
-                  </span>
-                  {q.subtitle && (
-                    <span className="text-xs font-bold text-slate-400">
-                      {tr(q.subtitle, q.language)}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 text-[11px] font-bold">
+                      Q{absIdx + 1} • {language}
                     </span>
-                  )}
+                    {q.subtitle && (
+                      <span className="text-xs font-bold text-slate-400">
+                        {fmtText(q.subtitle, q.language)}
+                      </span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      speakQuiz(
+                        `${tr(q.title, q.language)}. ${options.map((o, i) => `${i + 1}. ${tr(o, q.language)}`).join('. ')}`,
+                        `quiz-${q.id}`
+                      )
+                    }
+                    className={`px-3 py-1 rounded-full text-xs font-extrabold transition ${
+                      audioId === `quiz-${q.id}` && audioStatus !== 'idle'
+                        ? 'bg-red-500 text-white hover:bg-red-400'
+                        : 'bg-blue-600 text-white hover:bg-blue-500'
+                    }`}
+                  >
+                    {audioId === `quiz-${q.id}` && audioStatus === 'loading'
+                      ? '⏳ Loading...'
+                      : audioId === `quiz-${q.id}` && audioStatus !== 'idle'
+                      ? '⏹ Stop'
+                      : '🔊 Listen'}
+                  </button>
                 </div>
                 <h3 className="font-extrabold text-white text-base">
-                  {tr(q.title, q.language)}
+                  {fmtText(q.title, q.language)}
                 </h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {options.map((opt, idx) => {
@@ -468,7 +739,7 @@ export default function BibleQuizClient({ initialType = 'children' }: { initialT
                         onClick={() => recordQuizAttempt(q, idx, opt)}
                         className={`text-left px-4 py-2.5 rounded-xl border text-sm transition ${cls}`}
                       >
-                        {tr(opt, q.language)}
+                        {fmtText(opt, q.language)}
                       </button>
                     );
                   })}
