@@ -8,8 +8,8 @@ import BibleAudioBar from '@/components/bible/BibleAudioBar';
 import BibleHeroShortcuts from '@/components/bible/BibleHeroShortcuts';
 import ThemeToggle from '@/components/layout/ThemeToggle';
 
-const LANGUAGES = ['Tamil', 'English', 'Hindi', 'Telugu', 'Malayalam', 'Kannada'];
-const BIBLE_LANGUAGES = ['Tamil', 'English', 'Malayalam', 'Telugu', 'Hindi', 'Kannada'];
+const LANGUAGES = ['Tamil', 'English', 'Telugu', 'Malayalam', 'Hindi', 'Kannada', 'Bengali', 'Marathi', 'Odia', 'Assamese'];
+const BIBLE_LANGUAGES = ['Tamil', 'English', 'Telugu', 'Malayalam', 'Hindi', 'Kannada', 'Bengali', 'Marathi', 'Odia', 'Assamese'];
 const KIDS_MENU = [
   { label: '📖 Bible Stories', href: '/kids?tab=stories' },
   { label: '🎵 Kids Songs', href: '/kids?tab=songs' },
@@ -270,6 +270,15 @@ export default function Header() {
               1000 Praises
             </Link>
           )}
+
+          <Link
+            href="/chords"
+            className={`py-2 border-b-2 transition whitespace-nowrap ${
+              pathname === '/chords' ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
+            }`}
+          >
+            Chords
+          </Link>
 
           {!hidden.daily_verses && (
             <Link
