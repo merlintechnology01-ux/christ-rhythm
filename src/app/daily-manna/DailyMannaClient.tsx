@@ -509,7 +509,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
       if (missing.length === 0) return;
       setTranslating(true);
       try {
-        const res = await fetch('/api/praises/translate', {
+        const res = await fetch('/api/daily-manna/translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -524,7 +524,7 @@ export default function DailyMannaClient({ initialVerses }: { initialVerses: DbV
           const next = { ...prev };
           missing.forEach((m, idx) => {
             const val = results[idx];
-            if (typeof val === 'string' && val.trim()) {
+            if (typeof val === 'string' && val.trim() && val.trim() !== m.text.trim()) {
               next[`${targetLang}::${m.key}`] = val.trim();
             }
           });
