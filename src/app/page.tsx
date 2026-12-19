@@ -160,26 +160,101 @@ export default async function HomePage() {
         {/* 6 FLOATING QUICK-ACTION CARDS */}
         <div className="-mt-10 relative z-20 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
-            { href: '/songs', icon: '🎵', title: 'All Songs', sub: `${totalSongs}+ Songs` },
-            { href: '/chords', icon: '🎸', title: 'Chords', sub: 'Chord Library' },
-            { href: '/ppt-request', icon: '📊', title: 'PPT Request', sub: 'Bulk Song PPT' },
-            { href: '/daily-manna', icon: '📖', title: 'Daily Manna', sub: "Today's Verse" },
-            { href: '/praises', icon: '🙏', title: '1000 Praises', sub: 'Devotional' },
-            { href: '/artists', icon: '👥', title: 'Artists', sub: 'Worship Leaders' },
+            {
+              href: '/songs',
+              title: 'All Songs',
+              sub: `${totalSongs}+ Songs`,
+              svg: (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                  <path d="M9 18V5l12-2v13" />
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="16" r="3" />
+                </svg>
+              ),
+            },
+            {
+              href: '/bible',
+              title: 'Bible',
+              sub: 'Read & Audio',
+              svg: (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                  <path d="M12 6v7" />
+                  <path d="M9 9h6" />
+                </svg>
+              ),
+            },
+            {
+              href: '/kids',
+              title: 'All Kids',
+              sub: 'Stories & Games',
+              svg: (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                  <line x1="9" y1="9" x2="9.01" y2="9" strokeWidth="2.5" />
+                  <line x1="15" y1="9" x2="15.01" y2="9" strokeWidth="2.5" />
+                </svg>
+              ),
+            },
+            {
+              href: '/daily-manna',
+              title: 'Daily Manna',
+              sub: "Today's Verse",
+              svg: (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                  <path d="M2 5a2 2 0 0 1 2-2h5a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2V5Z" />
+                  <path d="M22 5a2 2 0 0 0-2-2h-5a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2V5Z" />
+                </svg>
+              ),
+            },
+            {
+              href: '/praises',
+              title: '1000 Praises',
+              sub: 'Devotional',
+              svg: (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                  <path d="M12 3v18" />
+                  <path d="M6 9h12" />
+                </svg>
+              ),
+            },
+            {
+              href: '/quiz',
+              title: 'Bible Quiz',
+              sub: 'Test Knowledge',
+              svg: (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" strokeWidth="2.5" />
+                </svg>
+              ),
+            },
           ].map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="group bg-white border border-slate-200 hover:border-[#f5ad42] rounded-2xl p-3.5 flex items-center gap-3 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition"
+              className="group rounded-2xl p-3.5 flex items-center gap-3 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition border border-slate-200 hover:border-[#f5ad42]"
+              style={{ backgroundColor: '#ffffff' }}
             >
-              <div className="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg shrink-0">
-                {item.icon}
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: '#fef3c7', color: '#b45309' }}
+              >
+                {item.svg}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-extrabold text-[#0c2748] group-hover:text-amber-700 leading-tight truncate">
+                <p
+                  className="text-sm font-extrabold leading-tight truncate"
+                  style={{ color: '#0c2748' }}
+                >
                   {item.title}
                 </p>
-                <p className="text-xs text-slate-500 truncate mt-0.5">{item.sub}</p>
+                <p className="text-xs truncate mt-0.5" style={{ color: '#64748b' }}>
+                  {item.sub}
+                </p>
               </div>
             </Link>
           ))}
