@@ -90,7 +90,7 @@ export default function Footer() {
           <div>
             <h4 className="text-sm font-extrabold text-[#f5ad42] mb-3 tracking-wide">Resources</h4>
             <ul className="space-y-2 text-sm text-slate-200">
-              <li><Link href="/1000-praises" className="hover:text-[#f5ad42] transition">1000 Praises</Link></li>
+              <li><Link href="/praises" className="hover:text-[#f5ad42] transition">1000 Praises</Link></li>
               <li><Link href="/bible" className="hover:text-[#f5ad42] transition">Bible</Link></li>
               <li><Link href="/quiz" className="hover:text-[#f5ad42] transition">Bible Quiz</Link></li>
               <li><Link href="/kids" className="hover:text-[#f5ad42] transition">Christ Kids</Link></li>
