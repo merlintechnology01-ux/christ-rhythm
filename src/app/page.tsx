@@ -26,12 +26,34 @@ export default async function HomePage() {
       prisma.song.findMany({
         where: { status: 'PUBLISHED' },
         orderBy: { createdAt: 'desc' },
-        take: 6,
-        select: { id: true, title: true, tamilTitle: true, slug: true, lyrics: true },
+        take: 12,
+        select: {
+          id: true,
+          title: true,
+          tamilTitle: true,
+          slug: true,
+          lyrics: true,
+          language: true,
+          views: true,
+          artist: { select: { name: true } },
+        },
       }),
     ]);
+
     artists = artistsRes;
-    newSongs = songsRes;
+
+    // Deduplicate songs by normalized title so the homepage never repeats the same song
+    const seenTitles = new Set<string>();
+    const uniqueSongs: any[] = [];
+    for (const song of songsRes) {
+      const key = (song.title || '').trim().toLowerCase();
+      if (!key || seenTitles.has(key)) continue;
+      seenTitles.add(key);
+      uniqueSongs.push(song);
+      if (uniqueSongs.length === 6) break;
+    }
+    newSongs = uniqueSongs;
+
     if (verseRes) {
       dailyVerse = { verse: verseRes.verse, reference: verseRes.reference };
     }
@@ -40,18 +62,20 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="flex flex-col bg-[#0d1017] text-white min-h-screen pb-20 md:pb-0">
+    <div className="flex flex-col bg-[#0d1017] text-white min-h-screen pb-24 md:pb-12">
       <HomeHeroDark verse={dailyVerse.verse} reference={dailyVerse.reference} />
-      <LanguageShowcase />
-      <SeasonalCollections />
-      <BibleQuickChapters />
-      <VisibilityGate sectionKey="songs">
-        <NewSongsSection songs={newSongs} />
-      </VisibilityGate>
-      <ChurchToolsShowcase />
-      <VisibilityGate sectionKey="artists">
-        <FeaturedArtistsGrid artists={artists} />
-      </VisibilityGate>
+      <div className="flex flex-col gap-6 sm:gap-8 md:gap-10">
+        <LanguageShowcase />
+        <SeasonalCollections />
+        <BibleQuickChapters />
+        <VisibilityGate sectionKey="songs">
+          <NewSongsSection songs={newSongs} />
+        </VisibilityGate>
+        <ChurchToolsShowcase />
+        <VisibilityGate sectionKey="artists">
+          <FeaturedArtistsGrid artists={artists} />
+        </VisibilityGate>
+      </div>
       <MobileBottomNav />
     </div>
   );
