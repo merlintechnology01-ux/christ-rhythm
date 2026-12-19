@@ -80,7 +80,7 @@ export default function Header() {
               ✝
             </div>
             <div>
-              <span className="cr-brand-title block text-lg xl:text-xl font-extrabold leading-none whitespace-nowrap" style={{ color: "#ffffff" }}>
+              <span className="cr-brand-title cr-keep-white block text-lg xl:text-xl font-extrabold leading-none whitespace-nowrap" style={{ color: "#ffffff" }}>
                 Christ <span style={{ color: "#f5ad42" }}>Rhythm</span>
               </span>
               <span className="block text-[10px] font-medium mt-0.5 whitespace-nowrap" style={{ color: "#cbd5e1" }}>

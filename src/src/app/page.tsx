@@ -52,13 +52,13 @@ export default async function HomePage() {
       prisma.song.findMany({
         where: { status: 'PUBLISHED' },
         orderBy: { createdAt: 'desc' },
-        take: 24,
         select: {
           id: true,
           title: true,
           tamilTitle: true,
           slug: true,
           language: true,
+          tags: true,
           artist: { select: { name: true } },
         },
       }),
@@ -72,7 +72,17 @@ export default async function HomePage() {
       };
     }
 
-    // Deduplicate by normalized title and split cleanly with zero overlap
+    // Respect admin-selected Popular & Trending tags first (stored safely in Song.tags)
+    const hasTag = (raw: string | null | undefined, target: string) =>
+      (raw || '')
+        .split(',')
+        .map((t) => t.trim().toLowerCase())
+        .includes(target);
+
+    const chosenPopular = songsRes.filter((s) => hasTag(s.tags, 'home_popular'));
+    const chosenTrending = songsRes.filter((s) => hasTag(s.tags, 'home_trending'));
+
+    // Graceful fallback only when admin has not picked songs yet
     const seenTitles = new Set<string>();
     const uniqueSongs: any[] = [];
     for (const s of songsRes) {
@@ -83,16 +93,16 @@ export default async function HomePage() {
       if (uniqueSongs.length === 8) break;
     }
 
-    popularSongs = uniqueSongs.slice(0, 4);
-    trendingSongs = uniqueSongs.slice(4, 8);
+    popularSongs = chosenPopular.length > 0 ? chosenPopular : uniqueSongs.slice(0, 4);
+    trendingSongs = chosenTrending.length > 0 ? chosenTrending : uniqueSongs.slice(4, 8);
   } catch (err) {
     console.error('HomePage DB warning:', err);
   }
 
   return (
-    <div className="bg-[#f4f7fb] text-[#10243d] min-h-screen">
+    <div className="cr-page min-h-screen">
       {/* FULL-BLEED WORSHIP HERO */}
-      <section className="relative overflow-hidden" style={{ backgroundColor: "#0b2444", color: "#ffffff" }}>
+      <section className="cr-hero relative overflow-hidden" style={{ backgroundColor: "#0b2444", color: "#ffffff" }}>
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-[1.03]"
@@ -108,7 +118,7 @@ export default async function HomePage() {
             className="text-4xl sm:text-6xl font-black tracking-tight drop-shadow-md"
             style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
           >
-            <span style={{ color: "#ffffff" }}>Christ</span> <span style={{ color: "#f5ad42" }}>Rhythm</span>
+            <span className="cr-keep-white" style={{ color: "#ffffff" }}>Christ</span> <span style={{ color: "#f5ad42" }}>Rhythm</span>
           </h1>
           <p className="mt-3 text-base sm:text-lg font-medium max-w-2xl mx-auto" style={{ color: "#f1f5f9" }}>
             Multilingual Christian Song Lyrics, Chords &amp; Ministry Resources
@@ -236,8 +246,7 @@ export default async function HomePage() {
             <Link
               key={item.href}
               href={item.href}
-              className="group rounded-2xl p-3.5 flex items-center gap-3 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition border border-slate-200 hover:border-[#f5ad42]"
-              style={{ backgroundColor: '#ffffff' }}
+              className="cr-quick-card group rounded-2xl p-3.5 flex items-center gap-3 shadow-md hover:shadow-lg hover:-translate-y-0.5 transition border"
             >
               <div
                 className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
@@ -247,12 +256,11 @@ export default async function HomePage() {
               </div>
               <div className="min-w-0">
                 <p
-                  className="text-sm font-extrabold leading-tight truncate"
-                  style={{ color: '#0c2748' }}
+                  className="cr-heading text-sm font-extrabold leading-tight truncate"
                 >
                   {item.title}
                 </p>
-                <p className="text-xs truncate mt-0.5" style={{ color: '#64748b' }}>
+                <p className="cr-subtext text-xs truncate mt-0.5">
                   {item.sub}
                 </p>
               </div>
@@ -262,7 +270,7 @@ export default async function HomePage() {
 
         {/* BROWSE SONGS BY LANGUAGE */}
         <section className="pt-10 pb-8 text-center">
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[#0c2748] mb-4">
+          <h2 className="cr-heading text-xl sm:text-2xl font-extrabold mb-4">
             🌐 Browse Songs by Language
           </h2>
           <div className="flex flex-wrap justify-center gap-2">
@@ -276,7 +284,7 @@ export default async function HomePage() {
               <Link
                 key={lang}
                 href={`/songs?language=${encodeURIComponent(lang)}`}
-                className="px-4 py-2 rounded-full bg-white border border-slate-200 hover:border-[#0c2748] text-[#10243d] text-sm font-bold shadow-sm transition"
+                className="cr-lang-pill px-4 py-2 rounded-full border text-sm font-bold shadow-sm transition"
               >
                 {lang}
               </Link>
@@ -287,19 +295,19 @@ export default async function HomePage() {
         {/* POPULAR & TRENDING SIDE-BY-SIDE (ZERO DUPLICATES) */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           {/* Popular Songs */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div className="cr-card border rounded-2xl p-5 sm:p-6 shadow-sm">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h2 className="text-xl font-extrabold text-[#0c2748] flex items-center gap-2">
+                <h2 className="cr-heading text-xl font-extrabold flex items-center gap-2">
                   <span>👑</span> Popular Songs
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                <p className="cr-subtext text-xs sm:text-sm mt-0.5">
                   Most loved and frequently viewed songs
                 </p>
               </div>
               <Link
                 href="/songs"
-                className="text-sm font-bold text-[#0c2748] hover:text-amber-600 whitespace-nowrap"
+                className="cr-heading text-sm font-bold hover:text-amber-500 whitespace-nowrap"
               >
                 View All →
               </Link>
@@ -316,7 +324,7 @@ export default async function HomePage() {
                     <Link
                       key={song.id}
                       href={`/song/${song.slug}`}
-                      className="group flex items-center gap-3.5 p-2.5 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-amber-50/60 hover:border-[#f5ad42] transition"
+                      className="cr-song-row group flex items-center gap-3.5 p-2.5 rounded-xl border transition"
                     >
                       <div
                         style={{ background: THUMB_GRADIENTS[idx % THUMB_GRADIENTS.length] }}
@@ -325,11 +333,11 @@ export default async function HomePage() {
                         ✝
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-[15px] font-extrabold text-[#0c2748] group-hover:text-amber-700 truncate leading-snug">
+                        <h3 className="cr-heading text-[15px] font-extrabold group-hover:text-amber-500 truncate leading-snug">
                           {song.title}
                         </h3>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-xs font-medium text-slate-500 truncate">
+                          <span className="cr-subtext text-xs font-medium truncate">
                             {song.artist?.name || 'Christ Rhythm'}
                           </span>
                           <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}`}>
@@ -337,7 +345,7 @@ export default async function HomePage() {
                           </span>
                         </div>
                       </div>
-                      <span className="px-3 py-1.5 rounded-lg bg-[#0c2748] text-white text-xs font-bold group-hover:bg-[#f5ad42] group-hover:text-[#071930] transition shrink-0">
+                      <span className="cr-open-btn px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0">
                         Open
                       </span>
                     </Link>
@@ -348,19 +356,19 @@ export default async function HomePage() {
           </div>
 
           {/* Trending Songs */}
-          <div className="bg-white border border-slate-200 rounded-2xl p-5 sm:p-6 shadow-sm">
+          <div className="cr-card border rounded-2xl p-5 sm:p-6 shadow-sm">
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h2 className="text-xl font-extrabold text-[#0c2748] flex items-center gap-2">
+                <h2 className="cr-heading text-xl font-extrabold flex items-center gap-2">
                   <span>🔥</span> Trending Songs
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
+                <p className="cr-subtext text-xs sm:text-sm mt-0.5">
                   Recently added worship songs
                 </p>
               </div>
               <Link
                 href="/songs"
-                className="text-sm font-bold text-[#0c2748] hover:text-amber-600 whitespace-nowrap"
+                className="cr-heading text-sm font-bold hover:text-amber-500 whitespace-nowrap"
               >
                 View All →
               </Link>
@@ -377,7 +385,7 @@ export default async function HomePage() {
                     <Link
                       key={song.id}
                       href={`/song/${song.slug}`}
-                      className="group flex items-center gap-3.5 p-2.5 rounded-xl border border-slate-100 bg-slate-50/70 hover:bg-amber-50/60 hover:border-[#f5ad42] transition"
+                      className="cr-song-row group flex items-center gap-3.5 p-2.5 rounded-xl border transition"
                     >
                       <div
                         style={{ background: THUMB_GRADIENTS[(idx + 1) % THUMB_GRADIENTS.length] }}
@@ -386,11 +394,11 @@ export default async function HomePage() {
                         🎵
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="text-[15px] font-extrabold text-[#0c2748] group-hover:text-amber-700 truncate leading-snug">
+                        <h3 className="cr-heading text-[15px] font-extrabold group-hover:text-amber-500 truncate leading-snug">
                           {song.title}
                         </h3>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-xs font-medium text-slate-500 truncate">
+                          <span className="cr-subtext text-xs font-medium truncate">
                             {song.artist?.name || 'Christ Rhythm'}
                           </span>
                           <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}`}>
@@ -398,7 +406,7 @@ export default async function HomePage() {
                           </span>
                         </div>
                       </div>
-                      <span className="px-3 py-1.5 rounded-lg bg-[#0c2748] text-white text-xs font-bold group-hover:bg-[#f5ad42] group-hover:text-[#071930] transition shrink-0">
+                      <span className="cr-open-btn px-3 py-1.5 rounded-lg text-xs font-bold transition shrink-0">
                         Open
                       </span>
                     </Link>
@@ -412,16 +420,16 @@ export default async function HomePage() {
         {/* DAILY MANNA & WORSHIP TOOLS */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-12">
           {/* Warm Cream Daily Manna Card */}
-          <div className="lg:col-span-5 bg-gradient-to-br from-[#fdf3dc] to-[#f8e3b3] border border-[#efd08a] rounded-2xl p-6 flex flex-col justify-between shadow-sm">
+          <div className="cr-manna-card lg:col-span-5 border rounded-2xl p-6 flex flex-col justify-between shadow-sm">
             <div>
-              <h2 className="text-2xl font-black text-[#0c2748]">Daily Manna</h2>
-              <p className="text-xs font-bold uppercase tracking-wider text-amber-800 mt-1">
+              <h2 className="cr-heading text-2xl font-black">Daily Manna</h2>
+              <p className="cr-manna-kicker text-xs font-bold uppercase tracking-wider mt-1">
                 Today&apos;s Bible Verse
               </p>
-              <p className="mt-4 text-base sm:text-lg italic font-semibold text-slate-800 leading-relaxed">
+              <p className="cr-manna-verse mt-4 text-base sm:text-lg italic font-semibold leading-relaxed">
                 &ldquo;{dailyVerse.verse}&rdquo;
               </p>
-              <p className="mt-2.5 text-sm font-extrabold text-[#0c2748]">
+              <p className="cr-heading mt-2.5 text-sm font-extrabold">
                 — {dailyVerse.reference}
               </p>
             </div>
@@ -436,27 +444,99 @@ export default async function HomePage() {
           </div>
 
           {/* Worship Tools Grid */}
-          <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-            <h2 className="text-xl font-extrabold text-[#0c2748]">🛠 Worship Tools</h2>
-            <p className="text-xs sm:text-sm text-slate-500 mt-0.5 mb-4">
+          <div className="cr-card lg:col-span-7 border rounded-2xl p-6 shadow-sm">
+            <h2 className="cr-heading text-xl font-extrabold flex items-center gap-2">
+              <span className="inline-flex w-7 h-7 rounded-lg items-center justify-center" style={{ backgroundColor: '#fef3c7', color: '#b45309' }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
+                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+                </svg>
+              </span>
+              Worship Tools
+            </h2>
+            <p className="cr-subtext text-xs sm:text-sm mt-0.5 mb-4">
               Built for churches, worship teams &amp; personal devotion
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {[
-                { href: '/songs', icon: '📄', label: 'Song Lyrics' },
-                { href: '/chords', icon: '🎸', label: 'Chords' },
-                { href: '/bible', icon: '📖', label: 'Holy Bible' },
-                { href: '/ppt-request', icon: '📊', label: 'Bulk PPT' },
-                { href: '/praises', icon: '🙏', label: '1000 Praises' },
-                { href: '/kids', icon: '🎨', label: 'Christ Kids' },
+                {
+                  href: '/songs',
+                  label: 'Song Lyrics',
+                  svg: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <path d="M14 2v6h6" />
+                      <path d="M8 13h8" />
+                      <path d="M8 17h6" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '/chords',
+                  label: 'Chords',
+                  svg: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                      <path d="M12 3v12" />
+                      <path d="M8 7h8" />
+                      <circle cx="12" cy="17" r="4" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '/bible',
+                  label: 'Holy Bible',
+                  svg: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '/ppt-request',
+                  label: 'Bulk PPT',
+                  svg: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                      <rect x="3" y="4" width="18" height="12" rx="2" />
+                      <path d="M8 20h8" />
+                      <path d="M12 16v4" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '/praises',
+                  label: '1000 Praises',
+                  svg: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                      <path d="M12 3v18" />
+                      <path d="M6 9h12" />
+                    </svg>
+                  ),
+                },
+                {
+                  href: '/kids',
+                  label: 'Kids',
+                  svg: (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+                      <circle cx="12" cy="12" r="9" />
+                      <path d="M8 14s1.5 2 4 2 4-2 4-2" />
+                      <line x1="9" y1="9" x2="9.01" y2="9" strokeWidth="2.5" />
+                      <line x1="15" y1="9" x2="15.01" y2="9" strokeWidth="2.5" />
+                    </svg>
+                  ),
+                },
               ].map((tool) => (
                 <Link
                   key={tool.href}
                   href={tool.href}
-                  className="flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200 hover:border-[#f5ad42] hover:bg-amber-50/50 transition text-center"
+                  className="cr-tool-tile flex flex-col items-center justify-center gap-2 p-4 rounded-xl border transition text-center"
                 >
-                  <span className="text-2xl">{tool.icon}</span>
-                  <span className="text-sm font-bold text-[#0c2748]">{tool.label}</span>
+                  <span
+                    className="w-10 h-10 rounded-xl flex items-center justify-center"
+                    style={{ backgroundColor: '#fef3c7', color: '#b45309' }}
+                  >
+                    {tool.svg}
+                  </span>
+                  <span className="cr-heading text-sm font-bold">{tool.label}</span>
                 </Link>
               ))}
             </div>

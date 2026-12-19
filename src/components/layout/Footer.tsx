@@ -44,7 +44,7 @@ export default function Footer() {
                 ✝
               </div>
               <div>
-                <span className="block text-xl font-extrabold tracking-tight leading-none" style={{ color: "#ffffff" }}>
+                <span className="cr-keep-white block text-xl font-extrabold tracking-tight leading-none" style={{ color: "#ffffff" }}>
                   Christ <span style={{ color: "#f5ad42" }}>Rhythm</span>
                 </span>
                 <span className="block text-[11px] font-medium mt-0.5" style={{ color: "#fde68a" }}>

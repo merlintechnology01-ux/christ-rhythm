@@ -1,571 +1,208 @@
-/* =====================================================================
-   Christ Rhythm — Universal Full-Site Day & Night Mode System
-   Applies consistently across Home, Songs, Bible, Quiz, Kids, Praises,
-   Daily Manna, Artists, Contact, Login, Profile, Header & Footer.
-   ===================================================================== */
+/* Christ Rhythm — Complete Day & Night Mode Styles */
 
-:root {
-  --cr-bg: #071018;
-  --cr-surface: #0f1c2a;
-  --cr-surface-2: #152638;
-  --cr-border: rgba(148, 163, 184, 0.24);
-  --cr-text: #f8fafc;
-  --cr-text-muted: #cbd5e1;
-  --cr-accent: #f5ad42;
-  --cr-accent-ink: #07131c;
-}
-
-html.cr-light {
-  color-scheme: light;
-  --cr-bg: #f8fafc;
-  --cr-surface: #ffffff;
-  --cr-surface-2: #f1f5f9;
-  --cr-border: #e2e8f0;
-  --cr-text: #0f172a;
-  --cr-text-muted: #475569;
-}
-
-html.cr-dark {
-  color-scheme: dark;
-  --cr-bg: #071018;
-  --cr-surface: #0f1c2a;
-  --cr-surface-2: #152638;
-  --cr-border: rgba(148, 163, 184, 0.24);
-  --cr-text: #f8fafc;
-  --cr-text-muted: #cbd5e1;
-}
-
-/* Global canvas */
-html.cr-light,
+/* ===== DAY MODE (html.cr-light) ===== */
 html.cr-light body,
-html.cr-dark,
-html.cr-dark body {
-  background-color: var(--cr-bg) !important;
-  color: var(--cr-text) !important;
-  transition: background-color 0.2s ease, color 0.2s ease;
+html.cr-light .cr-page {
+  background-color: #f4f7fb !important;
+  color: #10243d !important;
 }
 
-/* Header & Footer */
-html.cr-light header {
-  background-color: rgba(255, 255, 255, 0.98) !important;
-  border-bottom: 1px solid #e2e8f0 !important;
-  color: #0f172a !important;
-}
-html.cr-light header a,
-html.cr-light header button,
-html.cr-light header svg {
-  color: #0f172a;
-}
-
-html.cr-dark header {
-  background-color: rgba(7, 16, 24, 0.98) !important;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.22) !important;
-  color: #f8fafc !important;
-}
-html.cr-dark header a,
-html.cr-dark header button,
-html.cr-dark header svg {
-  color: #f8fafc;
-}
-
-/* Header Dropdown Menus — crisp in BOTH modes */
-html.cr-light header .absolute,
-html.cr-light header [role="menu"] {
-  background-color: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #0f172a !important;
-  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14) !important;
-}
-html.cr-light header .absolute a,
-html.cr-light header .absolute button,
-html.cr-light header [role="menu"] a,
-html.cr-light header [role="menu"] button {
-  color: #0f172a !important;
-}
-html.cr-light header .absolute a:hover,
-html.cr-light header .absolute button:hover {
-  background-color: #f1f5f9 !important;
-  color: #b45309 !important;
-}
-
-html.cr-dark header .absolute,
-html.cr-dark header [role="menu"] {
-  background-color: #0f1d2b !important;
-  border: 1px solid #334155 !important;
-  color: #f8fafc !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45) !important;
-}
-html.cr-dark header .absolute a,
-html.cr-dark header .absolute button,
-html.cr-dark header [role="menu"] a,
-html.cr-dark header [role="menu"] button {
-  color: #f1f5f9 !important;
-}
-html.cr-dark header .absolute a:hover,
-html.cr-dark header .absolute button:hover {
-  background-color: #1a3044 !important;
-  color: #f5ad42 !important;
-}
-
-/* ==================== FULL DAY MODE (Public Pages) ==================== */
-html.cr-light body:not(:has(aside)) main,
-html.cr-light body:not(:has(aside)) footer {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
-
-html.cr-light body:not(:has(aside)) main .bg-\[\#0f1115\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-\[\#0d1017\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-\[\#111214\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-\[\#11131a\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-\[\#071018\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-slate-950:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-slate-900:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-gray-950:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-gray-900:not([data-keep-dark="true"]) {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
-
-html.cr-light body:not(:has(aside)) main .bg-\[\#171a21\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-\[\#161b22\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-\[\#18191b\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-\[\#151822\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-\[\#0d1f2d\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-\[\#0d1f2d\]\/80:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main .bg-slate-800:not([data-keep-dark="true"]):not(button):not(a) {
+html.cr-light .cr-card,
+html.cr-light .cr-quick-card {
   background-color: #ffffff !important;
   border-color: #e2e8f0 !important;
-  color: #0f172a !important;
+  color: #0c2748 !important;
 }
 
-html.cr-light body:not(:has(aside)) main :not([data-keep-dark="true"]):not([data-keep-dark="true"] *):not(button):not(a).text-white,
-html.cr-light body:not(:has(aside)) main :not([data-keep-dark="true"]):not([data-keep-dark="true"] *).text-slate-100,
-html.cr-light body:not(:has(aside)) main :not([data-keep-dark="true"]):not([data-keep-dark="true"] *).text-slate-200,
-html.cr-light body:not(:has(aside)) main :not([data-keep-dark="true"]):not([data-keep-dark="true"] *).text-slate-300 {
-  color: #0f172a !important;
-}
-
-html.cr-light body:not(:has(aside)) main :not([data-keep-dark="true"]):not([data-keep-dark="true"] *).text-slate-400,
-html.cr-light body:not(:has(aside)) footer .text-slate-400,
-html.cr-light body:not(:has(aside)) footer .text-slate-300 {
-  color: #475569 !important;
-}
-
-html.cr-light body:not(:has(aside)) footer .text-white {
-  color: #0f172a !important;
-}
-
-/* ==================== FULL NIGHT MODE (Public Pages) ==================== */
-html.cr-dark body:not(:has(aside)) main,
-html.cr-dark body:not(:has(aside)) footer {
-  background-color: #071018 !important;
-  color: #f8fafc !important;
-}
-
-html.cr-dark body:not(:has(aside)) main .bg-white:not(input):not(select):not(textarea):not([data-keep-light="true"]),
-html.cr-dark body:not(:has(aside)) main .bg-slate-50:not(input):not(select):not(textarea),
-html.cr-dark body:not(:has(aside)) main .bg-gray-50:not(input):not(select):not(textarea),
-html.cr-dark body:not(:has(aside)) footer .bg-white {
-  background-color: #0f1c2a !important;
-  border-color: rgba(148, 163, 184, 0.24) !important;
-  color: #f8fafc !important;
-}
-
-html.cr-dark body:not(:has(aside)) main .bg-slate-100:not(input):not(select):not(textarea),
-html.cr-dark body:not(:has(aside)) main .bg-gray-100:not(input):not(select):not(textarea),
-html.cr-dark body:not(:has(aside)) main .bg-slate-200:not(input):not(select):not(textarea) {
-  background-color: #152638 !important;
-  border-color: rgba(148, 163, 184, 0.24) !important;
-  color: #f1f5f9 !important;
-}
-
-html.cr-dark body:not(:has(aside)) main .text-black,
-html.cr-dark body:not(:has(aside)) main .text-slate-900,
-html.cr-dark body:not(:has(aside)) main .text-slate-800,
-html.cr-dark body:not(:has(aside)) main .text-slate-700,
-html.cr-dark body:not(:has(aside)) main .text-gray-900,
-html.cr-dark body:not(:has(aside)) main .text-gray-800,
-html.cr-dark body:not(:has(aside)) main .text-gray-700,
-html.cr-dark body:not(:has(aside)) main .text-\[\#06295c\],
-html.cr-dark body:not(:has(aside)) footer .text-slate-900,
-html.cr-dark body:not(:has(aside)) footer .text-slate-800,
-html.cr-dark body:not(:has(aside)) footer .text-\[\#06295c\] {
-  color: #f1f5f9 !important;
-}
-
-html.cr-dark body:not(:has(aside)) main .text-slate-600,
-html.cr-dark body:not(:has(aside)) main .text-slate-500,
-html.cr-dark body:not(:has(aside)) main .text-gray-600,
-html.cr-dark body:not(:has(aside)) main .text-gray-500,
-html.cr-dark body:not(:has(aside)) footer .text-slate-600,
-html.cr-dark body:not(:has(aside)) footer .text-slate-500 {
-  color: #cbd5e1 !important;
-}
-
-html.cr-dark body:not(:has(aside)) main svg:not([data-keep-color="true"]),
-html.cr-dark body:not(:has(aside)) footer svg {
-  color: currentColor;
-}
-
-/* Borders adapt cleanly */
-html.cr-light .border-slate-800:not([data-keep-dark="true"]),
-html.cr-light .border-slate-800\/70:not([data-keep-dark="true"]),
-html.cr-light .border-slate-800\/80:not([data-keep-dark="true"]),
-html.cr-light .border-slate-700:not([data-keep-dark="true"]) {
-  border-color: #e2e8f0 !important;
-}
-
-html.cr-dark .border-slate-200,
-html.cr-dark .border-slate-300,
-html.cr-dark .border-gray-200,
-html.cr-dark .border-gray-300 {
-  border-color: rgba(148, 163, 184, 0.25) !important;
-}
-
-/* Form controls ALWAYS crisp & readable */
-html.cr-light input:not([type="checkbox"]):not([type="radio"]),
-html.cr-light select,
-html.cr-light textarea,
-html.cr-dark input:not([type="checkbox"]):not([type="radio"]),
-html.cr-dark select,
-html.cr-dark textarea {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #94a3b8 !important;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #64748b !important;
-}
-
-/* Protected rich dark surfaces (Hero, Language Cards, Seasonal Pills, Badges, Buttons) */
-[data-keep-dark="true"]:not([style*="color"]),
-[data-keep-dark="true"]:not([style*="color"]) h1,
-[data-keep-dark="true"]:not([style*="color"]) h2,
-[data-keep-dark="true"]:not([style*="color"]) p,
-[data-keep-dark="true"]:not([style*="color"]) span,
-[data-keep-dark="true"]:not([style*="color"]) a,
-button.bg-\[\#06295c\],
-a.bg-\[\#06295c\],
-button.bg-slate-900,
-a.bg-slate-900,
-.bg-blue-600,
-.bg-indigo-600,
-.bg-emerald-600,
-.bg-red-600 {
-  color: #ffffff !important;
-}
-
-/* Amber / Gold CTA buttons ALWAYS sharp dark ink */
-.bg-\[\#f5ad42\],
-.bg-amber-400,
-.bg-amber-500,
-button.bg-\[\#f5ad42\],
-a.bg-\[\#f5ad42\],
-header a.bg-amber-400,
-header a.bg-amber-500,
-header a.bg-\[\#f5ad42\] {
-  color: #07131c !important;
-}
-
-/* Admin Dashboard: clean white workspace + dark navy bright-text sidebar in BOTH modes */
-html.cr-dark body:has(aside) main,
-html.cr-light body:has(aside) main {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
-html.cr-dark body:has(aside) main .bg-white,
-html.cr-light body:has(aside) main .bg-white {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-}
-aside,
-aside a,
-aside button,
-aside span,
-aside svg {
-  color: #f1f5f9 !important;
-}
-
-/* Header Logo, Single-Line Nav, Profile Button & Right-Edge Overflow Fix */
-html.cr-light header a[href="/"] span.text-white,
-html.cr-light header a[href="/"] span:first-child {
-  color: #0f172a !important;
-}
-
-html.cr-dark header a[href="/"] span.text-white,
-html.cr-dark header a[href="/"] span:first-child {
-  color: #ffffff !important;
-}
-
-header nav a,
-header nav button,
-header nav span {
-  white-space: nowrap !important;
-}
-
-header nav {
-  gap: 0.95rem !important;
-}
-
-header form input[type="text"],
-header form input[type="search"] {
-  width: 7.25rem !important;
-}
-
-header a[href="/profile"],
-html.cr-light header a[href="/profile"],
-html.cr-dark header a[href="/profile"] {
-  background-color: #1e293b !important;
-  color: #ffffff !important;
-  white-space: nowrap !important;
-}
-
-header a[href="/admin"],
-html.cr-light header a[href="/admin"],
-html.cr-dark header a[href="/admin"] {
-  background-color: #f5ad42 !important;
-  color: #07131c !important;
-  white-space: nowrap !important;
-}
-
-header > div {
-  padding-left: 1rem !important;
-  padding-right: 1rem !important;
-  gap: 0.65rem !important;
-}
-
-/* Guaranteed Header Brand Title Visibility */
-html.cr-light .cr-brand-title {
-  color: #0f172a !important;
-}
-html.cr-dark .cr-brand-title {
-  color: #ffffff !important;
-}
-
-/* ==================== DAY MODE: PPT BAR, PRESENTER & SONG THUMBNAILS BRIGHTNESS FIX ==================== */
-html.cr-light main img,
-html.cr-dark main img {
-  opacity: 1 !important;
-  filter: none !important;
-}
-
-html.cr-light .cr-ppt-bar,
-html.cr-dark .cr-ppt-bar {
-  background-color: #0b1f2c !important;
-  border: 1px solid rgba(45, 212, 191, 0.45) !important;
-  color: #f8fafc !important;
-  box-shadow: 0 10px 26px rgba(7, 19, 28, 0.16) !important;
-}
-
-html.cr-light .cr-ppt-bar p,
-html.cr-dark .cr-ppt-bar p {
-  color: #e2e8f0 !important;
-}
-
-html.cr-light .cr-ppt-bar select,
-html.cr-dark .cr-ppt-bar select {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #94a3b8 !important;
-}
-
-html.cr-light .cr-ppt-bar button,
-html.cr-dark .cr-ppt-bar button {
-  background-color: #f5ad42 !important;
-  color: #07131c !important;
-}
-
-/* Keep Song Thumbnail Cards vivid and bright in Day Mode */
-html.cr-light main [class*="aspect-video"],
-html.cr-light main [class*="aspect-square"],
-html.cr-light main [class*="aspect-[16/9]"],
-html.cr-light main [class*="bg-gradient-to-"] {
-  filter: none !important;
-  opacity: 1 !important;
-}
-
-/* Ensure white text on gradient/dark song cards stays white in Day Mode */
-html.cr-light main [class*="bg-gradient-to-"] .text-white,
-html.cr-light main [class*="bg-gradient-to-"] h1,
-html.cr-light main [class*="bg-gradient-to-"] h2,
-html.cr-light main [class*="bg-gradient-to-"] h3,
-html.cr-light main [class*="bg-gradient-to-"] p,
-html.cr-light main [class*="bg-gradient-to-"] span {
-  color: inherit;
-}
-
-/* Respect inline solid colors on [data-keep-dark="true"] buttons identically in Day & Night Mode */
-html.cr-light main button[data-keep-dark="true"]:not([style*="background"]),
-html.cr-dark main button[data-keep-dark="true"]:not([style*="background"]),
-html.cr-light main a[data-keep-dark="true"]:not([style*="background"]),
-html.cr-dark main a[data-keep-dark="true"]:not([style*="background"]) {
-  background-color: #0b2230 !important;
-  color: #f5ad42 !important;
+html.cr-light .cr-quick-card:hover,
+html.cr-light .cr-card:hover,
+html.cr-light .cr-tool-tile:hover,
+html.cr-light .cr-song-row:hover {
   border-color: #f5ad42 !important;
 }
 
-/* Presenter & Dark-Card Dropdowns ALWAYS sharp black text on white */
-[data-keep-dark="true"] select,
-[data-keep-dark="true"] select option,
-html.cr-light [data-keep-dark="true"] select,
-html.cr-dark [data-keep-dark="true"] select {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #94a3b8 !important;
-}
-
-/* ==================== 1000 PRAISES + HEADER GO BUTTON CONTRAST FIX ==================== */
-html.cr-light body:not(:has(aside)) main .bg-\[\#0d1117\]:not([data-keep-dark="true"]) {
-  background-color: #ffffff !important;
-  border: 1px solid #cbd5e1 !important;
-  color: #0f172a !important;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06) !important;
-}
-
-html.cr-light body:not(:has(aside)) main .bg-\[\#0d1117\]:not([data-keep-dark="true"]) p,
-html.cr-light body:not(:has(aside)) main .bg-\[\#0d1117\]:not([data-keep-dark="true"]) span {
-  color: #0f172a !important;
-}
-
-html.cr-light body:not(:has(aside)) main .bg-\[\#0d1117\]:not([data-keep-dark="true"]) .divide-slate-800\/50 > * + *,
-html.cr-light body:not(:has(aside)) main .bg-\[\#0d1117\]:not([data-keep-dark="true"]) .divide-slate-800 > * + * {
+html.cr-light .cr-song-row {
+  background-color: #f8fafc !important;
   border-color: #e2e8f0 !important;
 }
 
-html.cr-dark body:not(:has(aside)) main .bg-\[\#0d1117\] {
-  background-color: #0d1117 !important;
-  border: 1px solid rgba(148, 163, 184, 0.22) !important;
-  color: #f8fafc !important;
+html.cr-light .cr-tool-tile {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+  color: #0c2748 !important;
 }
 
-html.cr-dark body:not(:has(aside)) main .bg-\[\#0d1117\] p,
-html.cr-dark body:not(:has(aside)) main .bg-\[\#0d1117\] span {
-  color: #f8fafc !important;
+html.cr-light .cr-lang-pill {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #10243d !important;
 }
 
-/* Header Search "Go" button always razor-sharp in BOTH modes */
-html.cr-light header form button,
-html.cr-light header form button[type="submit"] {
-  background-color: #06295c !important;
+html.cr-light .cr-heading {
+  color: #0c2748 !important;
+}
+
+html.cr-light .cr-subtext {
+  color: #475569 !important;
+}
+
+html.cr-light .cr-open-btn {
+  background-color: #0c2748 !important;
   color: #ffffff !important;
-  border: none !important;
 }
 
-html.cr-dark header form button,
-html.cr-dark header form button[type="submit"] {
-  background-color: #f5ad42 !important;
-  color: #07131c !important;
-  border: none !important;
+html.cr-light .cr-manna-card {
+  background: linear-gradient(135deg, #fdf3dc 0%, #f8e3b3 100%) !important;
+  border-color: #efd08a !important;
+  color: #0c2748 !important;
 }
 
-/* ==================== UNIVERSAL DAY MODE BUTTON, QUIZ & PRAISES TAB FIX ==================== */
-/* Fixes dark-text-on-dark-button bug across Quiz options, Pagination, 1000 Praises language tabs & Audio Stop */
-html.cr-light body:not(:has(aside)) main button.bg-slate-800:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main a.bg-slate-800:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main button.bg-slate-900:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main a.bg-slate-900:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main button.bg-gray-800:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main button.bg-gray-900:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main button.bg-\[\#171a21\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main button.bg-\[\#161b22\]:not([data-keep-dark="true"]),
-html.cr-light body:not(:has(aside)) main button.bg-\[\#0f1c2a\]:not([data-keep-dark="true"]) {
-  background-color: #f1f5f9 !important;
-  border: 1px solid #cbd5e1 !important;
+html.cr-light .cr-manna-kicker {
+  color: #92400e !important;
+}
+
+html.cr-light .cr-manna-verse {
+  color: #1e293b !important;
+}
+
+/* Legacy light mode rules for other pages (scoped away from header/footer/hero/navy buttons) */
+html.cr-light .bg-\[\#0f1115\],
+html.cr-light .bg-\[\#0d1017\],
+html.cr-light .bg-\[\#111214\],
+html.cr-light .bg-\[\#11131a\] {
+  background-color: #f8fafc !important;
   color: #0f172a !important;
 }
 
-html.cr-light body:not(:has(aside)) main button.bg-slate-800:not([data-keep-dark="true"]) *,
-html.cr-light body:not(:has(aside)) main button.bg-slate-900:not([data-keep-dark="true"]) * {
+html.cr-light .bg-\[\#171a21\],
+html.cr-light .bg-\[\#161b22\],
+html.cr-light .bg-\[\#18191b\],
+html.cr-light .bg-\[\#151822\] {
+  background-color: #ffffff !important;
   color: #0f172a !important;
+  border-color: #e2e8f0 !important;
 }
 
-/* Hover state for clean light Day Mode buttons */
-html.cr-light body:not(:has(aside)) main button.bg-slate-800:not([data-keep-dark="true"]):hover,
-html.cr-light body:not(:has(aside)) main button.bg-slate-900:not([data-keep-dark="true"]):hover {
-  background-color: #e2e8f0 !important;
-  border-color: #94a3b8 !important;
-}
-
-/* Fix dark-navy Audio pill (1000 Praises) so Play / Stop / Audio text are always bright */
-html.cr-light body:not(:has(aside)) main .bg-\[\#06295c\] button.bg-slate-800,
-html.cr-light body:not(:has(aside)) main .bg-\[\#06295c\] button.bg-slate-700,
-html.cr-light body:not(:has(aside)) main .bg-\[\#06295c\] button:disabled {
-  background-color: rgba(255, 255, 255, 0.16) !important;
-  border-color: rgba(255, 255, 255, 0.35) !important;
+html.cr-light header {
+  background-color: rgba(11, 36, 68, 0.96) !important;
+  border-bottom-color: rgba(245, 173, 66, 0.35) !important;
   color: #ffffff !important;
 }
 
-html.cr-light body:not(:has(aside)) main .bg-\[\#06295c\] button:disabled * {
+html.cr-light footer {
+  background: linear-gradient(180deg, #0b2444 0%, #071930 100%) !important;
+  color: #f1f5f9 !important;
+}
+
+html.cr-light .border-slate-800,
+html.cr-light .border-slate-800\/70,
+html.cr-light .border-slate-800\/80 {
+  border-color: #e2e8f0 !important;
+}
+
+html.cr-light .bg-\[\#f5ad42\] {
+  color: #071930 !important;
+}
+
+/* Protect white text inside dark/navy surfaces in Day Mode */
+html.cr-light .cr-hero,
+html.cr-light .cr-hero *,
+html.cr-light header .cr-brand-title,
+html.cr-light footer a,
+html.cr-light footer p,
+html.cr-light footer span {
+  text-shadow: none;
+}
+
+html.cr-light .cr-hero .cr-keep-white,
+html.cr-light header .cr-keep-white,
+html.cr-light footer .cr-keep-white {
   color: #ffffff !important;
 }
 
-/* Fix washed-out light purple / violet / indigo badges (Quiz Score & Q1 badge) */
-html.cr-light body:not(:has(aside)) main .bg-purple-100,
-html.cr-light body:not(:has(aside)) main .bg-indigo-100,
-html.cr-light body:not(:has(aside)) main .bg-violet-100,
-html.cr-light body:not(:has(aside)) main .bg-purple-500\/20,
-html.cr-light body:not(:has(aside)) main .bg-indigo-500\/20 {
-  background-color: #ede9fe !important;
-  color: #4c1d95 !important;
-  border-color: #c4b5fd !important;
-}
-html.cr-light body:not(:has(aside)) main .bg-purple-100 *,
-html.cr-light body:not(:has(aside)) main .bg-indigo-100 *,
-html.cr-light body:not(:has(aside)) main .bg-violet-100 * {
-  color: #4c1d95 !important;
+/* ===== NIGHT MODE (html.cr-dark) ===== */
+html.cr-dark body,
+html.cr-dark .cr-page {
+  background-color: #071426 !important;
+  color: #f1f5f9 !important;
 }
 
-/* Disabled pagination Prev button in Day Mode */
-html.cr-light body:not(:has(aside)) main button:disabled {
-  opacity: 0.65 !important;
+html.cr-dark .cr-card,
+html.cr-dark .cr-quick-card {
+  background-color: #0d2038 !important;
+  border-color: #1e3a5f !important;
+  color: #f8fafc !important;
 }
 
+html.cr-dark .cr-quick-card:hover,
+html.cr-dark .cr-card:hover,
+html.cr-dark .cr-tool-tile:hover,
+html.cr-dark .cr-song-row:hover {
+  border-color: #f5ad42 !important;
+}
 
-/* ==================== IDENTICAL DAY & NIGHT COLORS: SONG PAGE & SONG LIST ==================== */
-html.cr-light body:not(:has(aside)) main .bg-amber-100,
-html.cr-dark body:not(:has(aside)) main .bg-amber-100,
-html.cr-light body:not(:has(aside)) main .bg-amber-50,
-html.cr-dark body:not(:has(aside)) main .bg-amber-50 {
+html.cr-dark .cr-song-row {
+  background-color: #122a47 !important;
+  border-color: #1f3f66 !important;
+}
+
+html.cr-dark .cr-tool-tile {
+  background-color: #122a47 !important;
+  border-color: #23456e !important;
+  color: #f8fafc !important;
+}
+
+html.cr-dark .cr-lang-pill {
+  background-color: #122a47 !important;
+  border-color: #254a75 !important;
+  color: #e2e8f0 !important;
+}
+
+html.cr-dark .cr-lang-pill:hover {
+  border-color: #f5ad42 !important;
+  color: #ffffff !important;
+}
+
+html.cr-dark .cr-heading {
+  color: #f8fafc !important;
+}
+
+html.cr-dark .cr-subtext {
+  color: #cbd5e1 !important;
+}
+
+html.cr-dark .cr-open-btn {
   background-color: #f5ad42 !important;
-  color: #07131c !important;
-  border-color: #d97706 !important;
+  color: #071930 !important;
 }
 
-html.cr-light body:not(:has(aside)) main .bg-amber-100 *,
-html.cr-dark body:not(:has(aside)) main .bg-amber-100 *,
-html.cr-light body:not(:has(aside)) main .bg-amber-50 *,
-html.cr-dark body:not(:has(aside)) main .bg-amber-50 * {
-  color: #07131c !important;
+html.cr-dark .cr-manna-card {
+  background: linear-gradient(135deg, #2d220e 0%, #1c1509 100%) !important;
+  border-color: #7c5a18 !important;
+  color: #fef3c7 !important;
 }
 
-/* Keep Worship / Chords / Navy active pills identical across Day & Night Mode */
-html.cr-light body:not(:has(aside)) main .bg-\[\#06295c\],
-html.cr-dark body:not(:has(aside)) main .bg-\[\#06295c\] {
-  background-color: #06295c !important;
+html.cr-dark .cr-manna-kicker {
+  color: #f5ad42 !important;
+}
+
+html.cr-dark .cr-manna-verse {
+  color: #fef9ec !important;
+}
+
+html.cr-dark header {
+  background-color: rgba(7, 20, 38, 0.97) !important;
+  border-bottom-color: #1e3a5f !important;
   color: #ffffff !important;
 }
 
-/* Keep Auto PPT Bar crisp & identical in BOTH modes */
-html.cr-light .cr-ppt-bar,
-html.cr-dark .cr-ppt-bar {
-  background-color: #0b1f2c !important;
-  border-color: rgba(45, 212, 191, 0.5) !important;
-  color: #f8fafc !important;
+html.cr-dark footer {
+  background: linear-gradient(180deg, #091d36 0%, #050f1d 100%) !important;
+  color: #f1f5f9 !important;
 }
 
-/* Ensure Song List page cards clearly flip to dark surface in Night Mode */
-html.cr-dark body:not(:has(aside)) main a.bg-white,
-html.cr-dark body:not(:has(aside)) main div.bg-white:not([data-keep-light="true"]) {
-  background-color: #0f1c2a !important;
-  border-color: rgba(148, 163, 184, 0.24) !important;
-  color: #f8fafc !important;
-}
-html.cr-dark body:not(:has(aside)) main a.bg-white h2,
-html.cr-dark body:not(:has(aside)) main a.bg-white h3,
-html.cr-dark body:not(:has(aside)) main div.bg-white:not([data-keep-light="true"]) h2,
-html.cr-dark body:not(:has(aside)) main div.bg-white:not([data-keep-light="true"]) h3 {
-  color: #f8fafc !important;
+html.cr-dark .cr-hero .cr-keep-white,
+html.cr-dark header .cr-keep-white,
+html.cr-dark footer .cr-keep-white {
+  color: #ffffff !important;
 }
