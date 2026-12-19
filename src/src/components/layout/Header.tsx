@@ -126,6 +126,13 @@ export default function Header() {
                     >
                       All Songs
                     </Link>
+                    <Link
+                      href="/chords"
+                      onClick={() => setSongsOpen(false)}
+                      className="block px-4 py-1.5 text-sm font-semibold text-amber-200 hover:bg-slate-800 transition border-b border-slate-800 mb-1"
+                    >
+                      Chords
+                    </Link>
                     {LANGUAGES.map((lang) => (
                       <Link
                         key={lang}
@@ -190,14 +197,16 @@ export default function Header() {
               </div>
             )}
 
-            <Link
-              href="/chords"
-              className={`py-2 border-b-2 transition whitespace-nowrap ${
-                pathname === '/chords' ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
-              }`}
-            >
-              Chords
-            </Link>
+            {!hidden.kids && (
+              <Link
+                href="/kids"
+                className={`py-2 border-b-2 transition whitespace-nowrap ${
+                  pathname?.startsWith('/kids') ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
+                }`}
+              >
+                Kids
+              </Link>
+            )}
 
             {hasMoreItems && (
               <div
@@ -288,7 +297,7 @@ export default function Header() {
                           onClick={() => setMoreOpen(false)}
                           className="block px-4 py-1.5 text-sm font-semibold text-[#f8c146] hover:bg-slate-800 transition"
                         >
-                          All Christ Kids
+                          Kids
                         </Link>
                         {KIDS_MENU.map((item) => (
                           <Link
