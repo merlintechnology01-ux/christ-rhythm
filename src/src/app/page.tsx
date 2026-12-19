@@ -46,20 +46,19 @@ export default async function HomePage() {
   };
 
   try {
-    const [verseRes, countRes, popularRes] = await Promise.all([
+    const [verseRes, countRes, songsRes] = await Promise.all([
       prisma.dailyVerse.findFirst({ orderBy: { verseDate: 'desc' } }),
       prisma.song.count({ where: { status: 'PUBLISHED' } }),
       prisma.song.findMany({
         where: { status: 'PUBLISHED' },
-        orderBy: [{ views: 'desc' }, { createdAt: 'desc' }],
-        take: 12,
+        orderBy: { createdAt: 'desc' },
+        take: 24,
         select: {
           id: true,
           title: true,
           tamilTitle: true,
           slug: true,
           language: true,
-          views: true,
           artist: { select: { name: true } },
         },
       }),
@@ -73,45 +72,19 @@ export default async function HomePage() {
       };
     }
 
-    // Deduplicate Popular by normalized title (top 4)
-    const seenPopular = new Set<string>();
-    const popularIds: string[] = [];
-    for (const s of popularRes) {
+    // Deduplicate by normalized title and split cleanly with zero overlap
+    const seenTitles = new Set<string>();
+    const uniqueSongs: any[] = [];
+    for (const s of songsRes) {
       const key = (s.title || '').trim().toLowerCase();
-      if (!key || seenPopular.has(key)) continue;
-      seenPopular.add(key);
-      popularSongs.push(s);
-      popularIds.push(s.id);
-      if (popularSongs.length === 4) break;
+      if (!key || seenTitles.has(key)) continue;
+      seenTitles.add(key);
+      uniqueSongs.push(s);
+      if (uniqueSongs.length === 8) break;
     }
 
-    // Fetch Trending excluding Popular IDs so Popular & Trending never repeat songs
-    const trendingRes = await prisma.song.findMany({
-      where: {
-        status: 'PUBLISHED',
-        ...(popularIds.length > 0 ? { id: { notIn: popularIds } } : {}),
-      },
-      orderBy: { createdAt: 'desc' },
-      take: 12,
-      select: {
-        id: true,
-        title: true,
-        tamilTitle: true,
-        slug: true,
-        language: true,
-        views: true,
-        artist: { select: { name: true } },
-      },
-    });
-
-    const seenTrending = new Set<string>(seenPopular);
-    for (const s of trendingRes) {
-      const key = (s.title || '').trim().toLowerCase();
-      if (!key || seenTrending.has(key)) continue;
-      seenTrending.add(key);
-      trendingSongs.push(s);
-      if (trendingSongs.length === 4) break;
-    }
+    popularSongs = uniqueSongs.slice(0, 4);
+    trendingSongs = uniqueSongs.slice(4, 8);
   } catch (err) {
     console.error('HomePage DB warning:', err);
   }
