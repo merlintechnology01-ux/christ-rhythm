@@ -1,47 +1,47 @@
 import type { MetadataRoute } from 'next';
 import { prisma } from '@/lib/prisma';
 
-export const dynamic = 'force-dynamic';
+const SITE_URL = 'https://christ-rhythm.vercel.app';
+
+export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://christrythm.com';
+  const now = new Date();
 
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: `${baseUrl}/`, changeFrequency: 'daily', priority: 1.0 },
-    { url: `${baseUrl}/songs`, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${baseUrl}/praises`, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${baseUrl}/daily-manna`, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${baseUrl}/artists`, changeFrequency: 'weekly', priority: 0.8 },
-    { url: `${baseUrl}/contact`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${SITE_URL}/`, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
+    { url: `${SITE_URL}/songs`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${SITE_URL}/bible`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${SITE_URL}/chords`, lastModified: now, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${SITE_URL}/daily-manna`, lastModified: now, changeFrequency: 'daily', priority: 0.85 },
+    { url: `${SITE_URL}/praises`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${SITE_URL}/kids`, lastModified: now, changeFrequency: 'weekly', priority: 0.8 },
+    { url: `${SITE_URL}/quiz`, lastModified: now, changeFrequency: 'weekly', priority: 0.75 },
+    { url: `${SITE_URL}/artists`, lastModified: now, changeFrequency: 'weekly', priority: 0.75 },
+    { url: `${SITE_URL}/ppt-request`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${SITE_URL}/contact`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
   ];
 
+  let songRoutes: MetadataRoute.Sitemap = [];
   try {
-    const [songs, artists, categories] = await Promise.all([
-      prisma.song.findMany({ where: { status: 'PUBLISHED' }, select: { slug: true, updatedAt: true } }),
-      prisma.artist.findMany({ select: { slug: true } }),
-      prisma.category.findMany({ select: { slug: true } }),
-    ]);
+    const songs = await prisma.song.findMany({
+      where: { status: 'PUBLISHED' },
+      select: { slug: true, createdAt: true },
+      orderBy: { createdAt: 'desc' },
+      take: 5000,
+    });
 
-    return [
-      ...staticRoutes,
-      ...songs.map((s) => ({
-        url: `${baseUrl}/song/${s.slug}`,
-        lastModified: s.updatedAt,
-        changeFrequency: 'weekly' as const,
-        priority: 0.85,
-      })),
-      ...artists.map((a) => ({
-        url: `${baseUrl}/artist/${a.slug}`,
+    songRoutes = songs
+      .filter((song) => Boolean(song.slug))
+      .map((song) => ({
+        url: `${SITE_URL}/song/${song.slug}`,
+        lastModified: song.createdAt || now,
         changeFrequency: 'weekly' as const,
         priority: 0.7,
-      })),
-      ...categories.map((c) => ({
-        url: `${baseUrl}/songs?category=${c.slug}`,
-        changeFrequency: 'weekly' as const,
-        priority: 0.7,
-      })),
-    ];
-  } catch {
-    return staticRoutes;
+      }));
+  } catch (err) {
+    console.error('Sitemap DB warning:', err);
   }
+
+  return [...staticRoutes, ...songRoutes];
 }
