@@ -72,25 +72,25 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-[#0f1115]/95 backdrop-blur border-b border-slate-800/80 shadow-sm">
+      <header className="sticky top-0 z-50 backdrop-blur border-b border-slate-800/80 shadow-sm" style={{ backgroundColor: "rgba(11, 36, 68, 0.96)", color: "#ffffff" }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-xl bg-[#f5ad42] text-[#0f1115] flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0" style={{ backgroundColor: "#f5ad42", color: "#071930" }}>
               ✝
             </div>
             <div>
-              <span className="cr-brand-title block text-lg xl:text-xl font-extrabold text-white leading-none whitespace-nowrap">
-                Christ Rhythm
+              <span className="cr-brand-title block text-lg xl:text-xl font-extrabold leading-none whitespace-nowrap" style={{ color: "#ffffff" }}>
+                Christ <span style={{ color: "#f5ad42" }}>Rhythm</span>
               </span>
-              <span className="block text-[10px] font-medium text-slate-400 mt-0.5 whitespace-nowrap">
+              <span className="block text-[10px] font-medium mt-0.5 whitespace-nowrap" style={{ color: "#cbd5e1" }}>
                 Worship • Praise • Be Blessed
               </span>
             </div>
           </Link>
 
           {/* Clean Desktop Navigation (6 concise items) */}
-          <nav className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-semibold text-slate-200 whitespace-nowrap">
+          <nav className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-semibold whitespace-nowrap" style={{ color: "#e2e8f0" }}>
             <Link
               href="/"
               className={`py-2 border-b-2 transition ${

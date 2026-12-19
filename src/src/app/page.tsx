@@ -92,7 +92,7 @@ export default async function HomePage() {
   return (
     <div className="bg-[#f4f7fb] text-[#10243d] min-h-screen">
       {/* FULL-BLEED WORSHIP HERO */}
-      <section className="relative overflow-hidden bg-[#0b2444] text-white">
+      <section className="relative overflow-hidden" style={{ backgroundColor: "#0b2444", color: "#ffffff" }}>
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-[1.03]"
@@ -108,13 +108,13 @@ export default async function HomePage() {
             className="text-4xl sm:text-6xl font-black tracking-tight drop-shadow-md"
             style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
           >
-            Christ <span className="text-[#f5ad42]">Rhythm</span>
+            <span style={{ color: "#ffffff" }}>Christ</span> <span style={{ color: "#f5ad42" }}>Rhythm</span>
           </h1>
-          <p className="mt-3 text-base sm:text-lg font-medium text-slate-100 max-w-2xl mx-auto">
+          <p className="mt-3 text-base sm:text-lg font-medium max-w-2xl mx-auto" style={{ color: "#f1f5f9" }}>
             Multilingual Christian Song Lyrics, Chords &amp; Ministry Resources
           </p>
 
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs sm:text-sm font-semibold text-amber-100">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-xs sm:text-sm font-semibold" style={{ color: "#fef3c7" }}>
             <span><span className="text-[#f5ad42] font-black mr-1">✓</span>10 Languages</span>
             <span><span className="text-[#f5ad42] font-black mr-1">✓</span>Chords &amp; Transposer</span>
             <span><span className="text-[#f5ad42] font-black mr-1">✓</span>Daily Manna</span>
@@ -124,7 +124,7 @@ export default async function HomePage() {
           <form
             action="/songs"
             method="GET"
-            className="mt-7 max-w-2xl mx-auto bg-white rounded-full p-1.5 pl-5 flex items-center gap-2 shadow-2xl"
+            className="mt-7 max-w-2xl mx-auto rounded-full p-1.5 pl-5 flex items-center gap-2 shadow-2xl" style={{ backgroundColor: "#ffffff" }}
           >
             <svg
               aria-hidden="true"
@@ -143,11 +143,11 @@ export default async function HomePage() {
               type="text"
               name="q"
               placeholder="Search songs, lyrics, artist or chords..."
-              className="flex-1 bg-transparent text-sm sm:text-base text-slate-900 placeholder:text-slate-400 focus:outline-none py-2 min-w-0"
+              className="flex-1 bg-transparent text-sm sm:text-base placeholder:text-slate-400 focus:outline-none py-2 min-w-0" style={{ color: "#0f172a" }}
             />
             <button
               type="submit"
-              className="bg-gradient-to-r from-[#fbbf24] to-[#f5ad42] hover:brightness-105 text-[#071930] font-extrabold text-sm px-6 sm:px-8 py-2.5 rounded-full transition shrink-0"
+              className="hover:brightness-105 font-extrabold text-sm px-6 sm:px-8 py-2.5 rounded-full transition shrink-0" style={{ background: "linear-gradient(90deg, #fbbf24 0%, #f5ad42 100%)", color: "#071930" }}
             >
               Search
             </button>
