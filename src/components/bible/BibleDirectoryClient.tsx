@@ -446,11 +446,13 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search any Bible book..."
             className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+            style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
           />
           <select
             value={testament}
             onChange={(e) => setTestament(e.target.value as any)}
-            className="px-3.5 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+            className="px-3.5 py-2 rounded-xl border border-slate-300 text-sm"
+            style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
           >
             <option value="ALL">All 66 Books</option>
             <option value="OT">Old Testament (39)</option>
@@ -553,7 +555,8 @@ export default function BibleDirectoryClient({ initialLang = 'Tamil' }: { initia
               <select
                 value={chapter}
                 onChange={(e) => setChapter(Number(e.target.value))}
-                className="px-3 py-1.5 rounded-xl border border-slate-300 text-sm bg-white"
+                className="px-3 py-1.5 rounded-xl border border-slate-300 text-sm"
+              style={{ backgroundColor: '#ffffff', color: '#0f172a' }}
               >
                 {Array.from({ length: selectedBook.chapters }, (_, i) => i + 1).map((c) => (
                   <option key={c} value={c}>
