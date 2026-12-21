@@ -38,6 +38,7 @@ const THUMB_GRADIENTS = [
 
 export default async function HomePage() {
   let totalSongs = 233;
+  let topListSongs: any[] = [];
   let popularSongs: any[] = [];
   let trendingSongs: any[] = [];
   let dailyVerse = {
@@ -79,6 +80,8 @@ export default async function HomePage() {
         .map((t) => t.trim().toLowerCase())
         .includes(target);
 
+    const chosenTopList = songsRes.filter((s) => hasTag(s.tags, 'home_top_list'));
+    topListSongs = chosenTopList;
     const chosenPopular = songsRes.filter((s) => hasTag(s.tags, 'home_popular'));
     const chosenTrending = songsRes.filter((s) => hasTag(s.tags, 'home_trending'));
 
@@ -293,7 +296,67 @@ export default async function HomePage() {
         </section>
 
         {/* POPULAR & TRENDING SIDE-BY-SIDE (ZERO DUPLICATES) */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                {/* ADMIN-SELECTED TOP LIST */}
+        {topListSongs.length > 0 && (
+          <section className="mb-8">
+            <div className="cr-card border rounded-2xl p-5 sm:p-6 shadow-sm">
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="cr-heading text-xl font-extrabold flex items-center gap-2">
+                    <span>🏆</span> Top List
+                  </h2>
+                  <p className="cr-subtext text-xs sm:text-sm mt-0.5">
+                    Handpicked top worship songs
+                  </p>
+                </div>
+                <Link
+                  href="/songs"
+                  className="cr-heading text-sm font-bold hover:text-amber-500 whitespace-nowrap"
+                >
+                  View All →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {topListSongs.map((song, idx) => {
+                  const langKey = (song.language || 'Tamil').trim().toLowerCase();
+                  const badgeCls = LANG_BADGE_COLORS[langKey] || 'bg-slate-100 text-slate-700';
+                  return (
+                    <Link
+                      key={song.id}
+                      href={`/song/${song.slug}`}
+                      className="cr-song-row group flex items-center gap-3 p-2.5 rounded-xl border transition"
+                    >
+                      <div
+                        style={{ background: THUMB_GRADIENTS[idx % THUMB_GRADIENTS.length] }}
+                        className="w-12 h-11 rounded-lg flex items-center justify-center text-white text-sm font-black shrink-0 shadow-sm"
+                      >
+                        #{idx + 1}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="cr-heading text-sm font-extrabold group-hover:text-amber-500 truncate leading-snug">
+                          {song.title}
+                        </h3>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="cr-subtext text-xs truncate">
+                            {song.artist?.name || 'Christ Rhythm'}
+                          </span>
+                          <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}`}>
+                            {song.language || 'Tamil'}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="cr-open-btn px-2.5 py-1 rounded-lg text-xs font-bold transition shrink-0">
+                        Open
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
+
+<section className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           {/* Popular Songs */}
           <div className="cr-card border rounded-2xl p-5 sm:p-6 shadow-sm">
             <div className="flex items-start justify-between gap-3 mb-4">

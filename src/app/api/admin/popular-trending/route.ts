@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
-const POPULAR_TAG = 'home_popular';
-const TRENDING_TAG = 'home_trending';
+const TAG_MAP = {
+  top: 'home_top_list',
+  popular: 'home_popular',
+  trending: 'home_trending',
+} as const;
+
+type ListType = keyof typeof TAG_MAP;
 
 function parseTags(raw?: string | null): string[] {
   if (!raw) return [];
@@ -42,8 +47,9 @@ export async function GET() {
         slug: s.slug,
         language: s.language || 'Tamil',
         artistName: s.artist?.name || 'Christ Rhythm',
-        isPopular: hasTag(tags, POPULAR_TAG),
-        isTrending: hasTag(tags, TRENDING_TAG),
+        isTop: hasTag(tags, TAG_MAP.top),
+        isPopular: hasTag(tags, TAG_MAP.popular),
+        isTrending: hasTag(tags, TAG_MAP.trending),
       };
     });
 
@@ -58,7 +64,10 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const id = Number(body?.id);
-    const type = body?.type === 'popular' ? 'popular' : body?.type === 'trending' ? 'trending' : null;
+    const type: ListType | null =
+      body?.type === 'top' || body?.type === 'popular' || body?.type === 'trending'
+        ? body.type
+        : null;
     const enabled = Boolean(body?.enabled);
 
     if (!Number.isInteger(id) || id <= 0 || !type) {
@@ -74,7 +83,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Song not found' }, { status: 404 });
     }
 
-    const targetTag = type === 'popular' ? POPULAR_TAG : TRENDING_TAG;
+    const targetTag = TAG_MAP[type];
     const tags = parseTags(existing.tags).filter(
       (t) => t.toLowerCase() !== targetTag.toLowerCase()
     );
@@ -93,8 +102,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       id: updated.id,
-      isPopular: hasTag(updatedTags, POPULAR_TAG),
-      isTrending: hasTag(updatedTags, TRENDING_TAG),
+      isTop: hasTag(updatedTags, TAG_MAP.top),
+      isPopular: hasTag(updatedTags, TAG_MAP.popular),
+      isTrending: hasTag(updatedTags, TAG_MAP.trending),
     });
   } catch (err) {
     console.error('POST /api/admin/popular-trending error:', err);
