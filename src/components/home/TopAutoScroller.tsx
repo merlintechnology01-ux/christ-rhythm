@@ -42,7 +42,50 @@ export default function TopAutoScroller({
         setQuoteItems(mapped);
       })
       .catch(() => {});
-    return (
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const items = useMemo(() => {
+    const merged: ScrollerItem[] = [];
+    const seen = new Set<string>();
+
+    // Admin-selected home_marquee songs first
+    for (const s of serverSongs) {
+      const key = (s.title || '').trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push({
+        id: `s-${s.id}`,
+        label: s.title,
+        href: `/song/${s.slug}`,
+      });
+    }
+
+    // Also include songs saved earlier via Promotion -> Quotes
+    for (const q of quoteItems) {
+      const key = q.label.trim().toLowerCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push(q);
+    }
+
+    return merged;
+  }, [serverSongs, quoteItems]);
+
+  if (items.length === 0) return null;
+
+  // Repeat enough times so the seamless track always exceeds viewport width (even for 1 song)
+  const repeatFactor = Math.max(2, Math.ceil(10 / items.length));
+  const halfTrack: ScrollerItem[] = [];
+  for (let r = 0; r < repeatFactor; r++) {
+    items.forEach((it, idx) => halfTrack.push({ ...it, id: `${it.id}-r${r}-${idx}` }));
+  }
+  const fullTrack = [...halfTrack, ...halfTrack];
+
+  return (
     <div
       className="cr-scroller-wrap overflow-hidden rounded-2xl border-2 my-6 py-4 shadow-md"
       style={{
