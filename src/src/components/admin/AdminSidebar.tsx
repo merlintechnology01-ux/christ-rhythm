@@ -9,7 +9,6 @@ const NAV_ITEMS = [
   { label: 'Dashboard', href: '/admin' },
   { label: 'Songs', href: '/admin/songs' },
   { label: 'Upload Song', href: '/admin/songs/upload' },
-  { label: '★ Popular / Trending / Recent', href: '/admin/popular-trending' },
   { label: 'PPT Builder', href: '/admin/ppt-builder' },
   { label: 'Artists', href: '/admin/artists' },
   { label: 'Categories', href: '/admin/categories' },

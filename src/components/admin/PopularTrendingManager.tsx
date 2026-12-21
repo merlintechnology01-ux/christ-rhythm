@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
 
 interface SongRow {
   id: number;
@@ -128,12 +127,9 @@ export default function PopularTrendingManager() {
   }, [songs, query, filter]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+    <div className="w-full py-2">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
         <div>
-          <Link href="/admin" className="text-xs font-bold text-amber-600 hover:underline">
-            ← Back to Admin Dashboard
-          </Link>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
             Homepage Lists &amp; Top Bar Selector
           </h1>
