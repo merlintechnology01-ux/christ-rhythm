@@ -105,6 +105,29 @@ export default function SongUploadForm({
   const [section, setSection] = useState<string>(initialSong?.section || 'Recent');
   const [tags, setTags] = useState(initialSong?.tags || 'worship, praise');
 
+  const hasHomeTag = (token: string) =>
+    tags
+      .split(',')
+      .map((t) => t.trim().toLowerCase())
+      .includes(token.toLowerCase());
+
+  const toggleHomeTag = (token: string) => {
+    setTags((prev) => {
+      const list = prev.split(',').map((t) => t.trim()).filter(Boolean);
+      const exists = list.some((t) => t.toLowerCase() === token.toLowerCase());
+      const next = exists
+        ? list.filter((t) => t.toLowerCase() !== token.toLowerCase())
+        : [...list, token];
+      return next.join(', ');
+    });
+    if (token === 'home_marquee') {
+      setPromoteQuotes((prev) => !prev);
+    }
+    if (token === 'home_recent') {
+      setPromoteRecent((prev) => !prev);
+    }
+  };
+
   const [selectedLangs, setSelectedLangs] = useState<string[]>(
     initialSong?.languageTypes ? initialSong.languageTypes.split(',') : ['Tamil']
   );
@@ -720,7 +743,9 @@ export default function SongUploadForm({
           category,
           status: effectiveStatus,
           section,
-          tags,
+          tags: promoteQuotes && !hasHomeTag('home_marquee')
+            ? [tags.trim(), 'home_marquee'].filter(Boolean).join(', ')
+            : tags,
           language: primaryLang,
           languageTypes: selectedLangs.join(','),
           lyrics: lyrics1 || lyrics5 || lyrics2 || lyrics3 || lyrics4,
@@ -1091,7 +1116,7 @@ export default function SongUploadForm({
             <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-extrabold uppercase tracking-wider text-[#06295c]">
-                  Promotion (Auto-Publish Options)
+                  Homepage Display (Choose Where This Song Appears)
                 </label>
                 {promoteQuotes && (
                   <select
@@ -1106,6 +1131,52 @@ export default function SongUploadForm({
                     <option value="from-amber-200 via-white to-yellow-200">Gold Sun</option>
                   </select>
                 )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => toggleHomeTag('home_popular')}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold border transition ${
+                    hasHomeTag('home_popular')
+                      ? 'bg-[#f5ad42] border-[#d98c1f] text-[#071930] shadow-sm'
+                      : 'bg-white border-slate-300 text-slate-700 hover:border-[#f5ad42]'
+                  }`}
+                >
+                  {hasHomeTag('home_popular') ? '★ Popular ✓' : '☆ Popular'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleHomeTag('home_trending')}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold border transition ${
+                    hasHomeTag('home_trending')
+                      ? 'bg-orange-500 border-orange-600 text-white shadow-sm'
+                      : 'bg-white border-slate-300 text-slate-700 hover:border-orange-400'
+                  }`}
+                >
+                  {hasHomeTag('home_trending') ? '🔥 Trending ✓' : 'Trending'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleHomeTag('home_recent')}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold border transition ${
+                    hasHomeTag('home_recent')
+                      ? 'bg-emerald-600 border-emerald-700 text-white shadow-sm'
+                      : 'bg-white border-slate-300 text-slate-700 hover:border-emerald-400'
+                  }`}
+                >
+                  {hasHomeTag('home_recent') ? '🆕 Recent ✓' : 'Recent'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => toggleHomeTag('home_marquee')}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold border transition ${
+                    hasHomeTag('home_marquee') || promoteQuotes
+                      ? 'bg-[#0c2748] border-[#0c2748] text-white shadow-sm'
+                      : 'bg-white border-slate-300 text-slate-700 hover:border-[#0c2748]'
+                  }`}
+                >
+                  {hasHomeTag('home_marquee') || promoteQuotes ? '📢 Auto Scroller ✓' : 'Auto Scroller'}
+                </button>
               </div>
               <div className="flex flex-wrap items-center gap-5 text-sm font-semibold text-slate-800">
                 <label className="flex items-center gap-2 cursor-pointer">
