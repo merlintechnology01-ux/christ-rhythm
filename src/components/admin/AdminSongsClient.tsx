@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import BulkThumbnailReapplyButton from '@/components/admin/BulkThumbnailReapplyButton';
+import PopularTrendingManager from '@/components/admin/PopularTrendingManager';
 
 const LANGS = [
   'Tamil',
@@ -67,6 +68,7 @@ export default function AdminSongsClient({
   const [query, setQuery] = useState('');
   const [selectedLang, setSelectedLang] = useState<string>('All');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [showListsSheet, setShowListsSheet] = useState<boolean>(false);
 
   const langCounts = useMemo(() => {
     const map: Record<string, number> = {};
@@ -126,12 +128,13 @@ export default function AdminSongsClient({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link
-            href="/admin/popular-trending"
-            className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 transition whitespace-nowrap"
+          <button
+            type="button"
+            onClick={() => setShowListsSheet(true)}
+            className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border border-[#d98c1f] bg-[#f5ad42] text-[#071930] hover:brightness-105 transition whitespace-nowrap shadow-sm"
           >
-            ★ Popular / Trending / Recent
-          </Link>
+            ⚙ Auto / Lists
+          </button>
           <BulkThumbnailReapplyButton songs={rawSongs} />
           <Link
             href="/admin/songs/upload"
@@ -205,6 +208,14 @@ export default function AdminSongsClient({
             <option value="PUBLISHED">Published</option>
             <option value="DRAFT">Draft</option>
           </select>
+          <button
+            type="button"
+            onClick={() => setShowListsSheet(true)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-extrabold border border-[#0c2748] bg-[#0c2748] text-white hover:bg-[#163a66] transition whitespace-nowrap"
+          >
+            <span>📢</span>
+            <span>Auto / Lists</span>
+          </button>
           {(query || selectedLang !== 'All' || statusFilter !== 'ALL') && (
             <button
               type="button"
@@ -353,6 +364,33 @@ export default function AdminSongsClient({
           </table>
         </div>
       </div>
+
+      {/* INLINE SHEET / MODAL FOR AUTO SCROLLER, POPULAR, TRENDING & RECENT */}
+      {showListsSheet && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6"
+          onClick={() => setShowListsSheet(false)}
+        >
+          <div
+            className="w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white border border-slate-200 shadow-2xl p-4 sm:p-6 relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-3 pb-3 mb-3 border-b border-slate-200">
+              <h2 className="text-lg font-black text-[#06295c]">
+                ⚙ Manage Auto Scroller, Popular, Trending &amp; Recent
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowListsSheet(false)}
+                className="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold"
+              >
+                ✕ Close
+              </button>
+            </div>
+            <PopularTrendingManager />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
