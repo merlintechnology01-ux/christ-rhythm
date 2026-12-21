@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import TopAutoScroller from '@/components/home/TopAutoScroller';
+import RomanizedBibleNote from '@/components/home/RomanizedBibleNote';
 
 export const dynamic = 'force-dynamic';
 
@@ -101,12 +102,18 @@ export default async function HomePage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-[#071930]/65 via-[#0c2748]/45 to-[#071930]/80"
+          className="absolute inset-0 bg-gradient-to-b from-[#071930]/25 via-[#0b2444]/10 to-[#071930]/35"
         />
 
-        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-14 pb-20 sm:pt-18 sm:pb-24 text-center">
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-24 sm:pt-16 sm:pb-28">
+          {/* Floating Romanized Bible sticky-note (Desktop left) */}
+          <div className="hidden lg:block absolute left-6 xl:left-10 top-8 z-20">
+            <RomanizedBibleNote />
+          </div>
+
+          <div className="max-w-3xl mx-auto lg:pl-52 xl:pl-44 text-center">
           <h1
-            className="text-4xl sm:text-6xl font-black tracking-tight drop-shadow-md"
+            className="text-5xl sm:text-6xl lg:text-[70px] font-black tracking-tight leading-none drop-shadow-md"
             style={{ fontFamily: 'Georgia, "Times New Roman", serif' }}
           >
             <span className="cr-keep-white" style={{ color: "#ffffff" }}>Christ</span> <span style={{ color: "#f5ad42" }}>Rhythm</span>
@@ -153,6 +160,12 @@ export default async function HomePage() {
               Search
             </button>
           </form>
+
+            {/* Romanized Bible sticky-note (Mobile/Tablet) */}
+            <div className="mt-6 flex justify-center lg:hidden">
+              <RomanizedBibleNote />
+            </div>
+          </div>
         </div>
       </section>
 
@@ -176,7 +189,7 @@ export default async function HomePage() {
             {
               href: '/bible',
               title: 'Bible',
-              sub: 'Read & Audio',
+              sub: 'Read • Audio • Romanized',
               svg: (
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
                   <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
