@@ -10,12 +10,13 @@ interface SongRow {
   slug: string;
   language: string;
   artistName: string;
-  isTop: boolean;
   isPopular: boolean;
   isTrending: boolean;
+  isRecent: boolean;
+  isMarquee: boolean;
 }
 
-type ListType = 'top' | 'popular' | 'trending';
+type ListType = 'popular' | 'trending' | 'recent' | 'marquee';
 
 export default function PopularTrendingManager() {
   const [songs, setSongs] = useState<SongRow[]>([]);
@@ -52,7 +53,14 @@ export default function PopularTrendingManager() {
 
   const toggleFlag = async (song: SongRow, type: ListType) => {
     const nextVal =
-      type === 'top' ? !song.isTop : type === 'popular' ? !song.isPopular : !song.isTrending;
+      type === 'popular'
+        ? !song.isPopular
+        : type === 'trending'
+        ? !song.isTrending
+        : type === 'recent'
+        ? !song.isRecent
+        : !song.isMarquee;
+
     const key = `${song.id}-${type}`;
     setSavingKey(key);
 
@@ -73,14 +81,22 @@ export default function PopularTrendingManager() {
           s.id === song.id
             ? {
                 ...s,
-                isTop: json.isTop,
                 isPopular: json.isPopular,
                 isTrending: json.isTrending,
+                isRecent: json.isRecent,
+                isMarquee: json.isMarquee,
               }
             : s
         )
       );
-      const label = type === 'top' ? 'Top List' : type === 'popular' ? 'Popular' : 'Trending';
+      const label =
+        type === 'popular'
+          ? 'Popular'
+          : type === 'trending'
+          ? 'Trending'
+          : type === 'recent'
+          ? 'Recent'
+          : 'Top Bar';
       showToast(nextVal ? `Added to ${label}!` : `Removed from ${label}`);
     } catch {
       showToast('Network error while saving.');
@@ -89,16 +105,18 @@ export default function PopularTrendingManager() {
     }
   };
 
-  const topCount = useMemo(() => songs.filter((s) => s.isTop).length, [songs]);
   const popularCount = useMemo(() => songs.filter((s) => s.isPopular).length, [songs]);
   const trendingCount = useMemo(() => songs.filter((s) => s.isTrending).length, [songs]);
+  const recentCount = useMemo(() => songs.filter((s) => s.isRecent).length, [songs]);
+  const marqueeCount = useMemo(() => songs.filter((s) => s.isMarquee).length, [songs]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return songs.filter((s) => {
-      if (filter === 'top' && !s.isTop) return false;
       if (filter === 'popular' && !s.isPopular) return false;
       if (filter === 'trending' && !s.isTrending) return false;
+      if (filter === 'recent' && !s.isRecent) return false;
+      if (filter === 'marquee' && !s.isMarquee) return false;
       if (!q) return true;
       return (
         s.title.toLowerCase().includes(q) ||
@@ -117,25 +135,29 @@ export default function PopularTrendingManager() {
             ← Back to Admin Dashboard
           </Link>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-            Top List, Popular &amp; Trending Selector
+            Homepage Lists &amp; Top Bar Selector
           </h1>
           <p className="text-sm text-slate-600 mt-1">
-            இங்கே தேர்வு செய்யும் பாடல்கள் மட்டுமே Homepage-இன் Top List, Popular மற்றும் Trending பிரிவுகளில் தோன்றும்.
+            இங்கே நீங்கள் தேர்வு செய்யும் பாடல்கள் <strong>மட்டுமே</strong> Homepage-இன் Popular, Trending, Recent மற்றும் மேலே ஓடும் Top Bar-இல் தோன்றும்.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="rounded-xl px-4 py-2 border border-indigo-300 bg-indigo-50 text-indigo-900 text-center">
-            <div className="text-xl font-black">{topCount}</div>
-            <div className="text-[11px] font-bold uppercase">Top List</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="rounded-xl px-3.5 py-2 border border-amber-300 bg-amber-50 text-amber-900 text-center">
+            <div className="text-lg font-black">{popularCount}</div>
+            <div className="text-[10px] font-bold uppercase">Popular</div>
           </div>
-          <div className="rounded-xl px-4 py-2 border border-amber-300 bg-amber-50 text-amber-900 text-center">
-            <div className="text-xl font-black">{popularCount}</div>
-            <div className="text-[11px] font-bold uppercase">Popular</div>
+          <div className="rounded-xl px-3.5 py-2 border border-orange-300 bg-orange-50 text-orange-900 text-center">
+            <div className="text-lg font-black">{trendingCount}</div>
+            <div className="text-[10px] font-bold uppercase">Trending</div>
           </div>
-          <div className="rounded-xl px-4 py-2 border border-orange-300 bg-orange-50 text-orange-900 text-center">
-            <div className="text-xl font-black">{trendingCount}</div>
-            <div className="text-[11px] font-bold uppercase">Trending</div>
+          <div className="rounded-xl px-3.5 py-2 border border-emerald-300 bg-emerald-50 text-emerald-900 text-center">
+            <div className="text-lg font-black">{recentCount}</div>
+            <div className="text-[10px] font-bold uppercase">Recent</div>
+          </div>
+          <div className="rounded-xl px-3.5 py-2 border border-indigo-300 bg-indigo-50 text-indigo-900 text-center">
+            <div className="text-lg font-black">{marqueeCount}</div>
+            <div className="text-[10px] font-bold uppercase">Top Bar</div>
           </div>
         </div>
       </div>
@@ -155,12 +177,12 @@ export default function PopularTrendingManager() {
           className="flex-1 min-w-[240px] px-4 py-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:border-amber-500"
         />
         <div className="flex flex-wrap items-center gap-2">
-          {(['all', 'top', 'popular', 'trending'] as const).map((tab) => (
+          {(['all', 'popular', 'trending', 'recent', 'marquee'] as const).map((tab) => (
             <button
               key={tab}
               type="button"
               onClick={() => setFilter(tab)}
-              className={`px-3.5 py-2 rounded-xl text-xs font-extrabold border transition ${
+              className={`px-3 py-2 rounded-xl text-xs font-extrabold border transition ${
                 filter === tab
                   ? 'bg-[#0c2748] text-white border-[#0c2748]'
                   : 'bg-white text-slate-700 border-slate-300 hover:border-amber-400'
@@ -168,11 +190,13 @@ export default function PopularTrendingManager() {
             >
               {tab === 'all'
                 ? `All (${songs.length})`
-                : tab === 'top'
-                ? `Top List (${topCount})`
                 : tab === 'popular'
                 ? `Popular (${popularCount})`
-                : `Trending (${trendingCount})`}
+                : tab === 'trending'
+                ? `Trending (${trendingCount})`
+                : tab === 'recent'
+                ? `Recent (${recentCount})`
+                : `Top Bar (${marqueeCount})`}
             </button>
           ))}
         </div>
@@ -192,7 +216,7 @@ export default function PopularTrendingManager() {
             {filtered.map((song) => (
               <div
                 key={song.id}
-                className="flex flex-wrap md:flex-nowrap items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 transition"
+                className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 transition"
               >
                 <div className="min-w-0 flex-1">
                   <div className="font-bold text-slate-900 text-sm sm:text-base truncate">
@@ -210,24 +234,7 @@ export default function PopularTrendingManager() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    disabled={savingKey === `${song.id}-top`}
-                    onClick={() => toggleFlag(song, 'top')}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold border transition ${
-                      song.isTop
-                        ? 'bg-[#0c2748] border-[#0c2748] text-white shadow-sm'
-                        : 'bg-white border-slate-300 text-slate-700 hover:border-[#0c2748]'
-                    }`}
-                  >
-                    {savingKey === `${song.id}-top`
-                      ? 'Saving...'
-                      : song.isTop
-                      ? '🏆 Top List'
-                      : 'Top'}
-                  </button>
-
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     disabled={savingKey === `${song.id}-popular`}
@@ -238,11 +245,7 @@ export default function PopularTrendingManager() {
                         : 'bg-white border-slate-300 text-slate-700 hover:border-[#f5ad42]'
                     }`}
                   >
-                    {savingKey === `${song.id}-popular`
-                      ? 'Saving...'
-                      : song.isPopular
-                      ? '★ Popular'
-                      : '☆ Popular'}
+                    {savingKey === `${song.id}-popular` ? '...' : song.isPopular ? '★ Popular' : 'Popular'}
                   </button>
 
                   <button
@@ -255,11 +258,33 @@ export default function PopularTrendingManager() {
                         : 'bg-white border-slate-300 text-slate-700 hover:border-orange-400'
                     }`}
                   >
-                    {savingKey === `${song.id}-trending`
-                      ? 'Saving...'
-                      : song.isTrending
-                      ? '🔥 Trending'
-                      : 'Trend'}
+                    {savingKey === `${song.id}-trending` ? '...' : song.isTrending ? '🔥 Trending' : 'Trending'}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={savingKey === `${song.id}-recent`}
+                    onClick={() => toggleFlag(song, 'recent')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold border transition ${
+                      song.isRecent
+                        ? 'bg-emerald-600 border-emerald-700 text-white shadow-sm'
+                        : 'bg-white border-slate-300 text-slate-700 hover:border-emerald-400'
+                    }`}
+                  >
+                    {savingKey === `${song.id}-recent` ? '...' : song.isRecent ? '🆕 Recent' : 'Recent'}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={savingKey === `${song.id}-marquee`}
+                    onClick={() => toggleFlag(song, 'marquee')}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-extrabold border transition ${
+                      song.isMarquee
+                        ? 'bg-[#0c2748] border-[#0c2748] text-white shadow-sm'
+                        : 'bg-white border-slate-300 text-slate-700 hover:border-[#0c2748]'
+                    }`}
+                  >
+                    {savingKey === `${song.id}-marquee` ? '...' : song.isMarquee ? '📢 Top Bar' : 'Top Bar'}
                   </button>
                 </div>
               </div>

@@ -38,9 +38,10 @@ const THUMB_GRADIENTS = [
 
 export default async function HomePage() {
   let totalSongs = 233;
-  let topListSongs: any[] = [];
+  let marqueeSongs: any[] = [];
   let popularSongs: any[] = [];
   let trendingSongs: any[] = [];
+  let recentSongs: any[] = [];
   let dailyVerse = {
     verse: 'The Lord is my strength and my song; He has become my salvation.',
     reference: 'Psalm 118:14',
@@ -73,37 +74,63 @@ export default async function HomePage() {
       };
     }
 
-    // Respect admin-selected Popular & Trending tags first (stored safely in Song.tags)
+    // STRICT: Only display songs explicitly chosen by Admin (no auto-fallback)
     const hasTag = (raw: string | null | undefined, target: string) =>
       (raw || '')
         .split(',')
         .map((t) => t.trim().toLowerCase())
         .includes(target);
 
-    const chosenTopList = songsRes.filter((s) => hasTag(s.tags, 'home_top_list'));
-    topListSongs = chosenTopList;
-    const chosenPopular = songsRes.filter((s) => hasTag(s.tags, 'home_popular'));
-    const chosenTrending = songsRes.filter((s) => hasTag(s.tags, 'home_trending'));
-
-    // Graceful fallback only when admin has not picked songs yet
-    const seenTitles = new Set<string>();
-    const uniqueSongs: any[] = [];
-    for (const s of songsRes) {
-      const key = (s.title || '').trim().toLowerCase();
-      if (!key || seenTitles.has(key)) continue;
-      seenTitles.add(key);
-      uniqueSongs.push(s);
-      if (uniqueSongs.length === 8) break;
-    }
-
-    popularSongs = chosenPopular.length > 0 ? chosenPopular : uniqueSongs.slice(0, 4);
-    trendingSongs = chosenTrending.length > 0 ? chosenTrending : uniqueSongs.slice(4, 8);
+    marqueeSongs = songsRes.filter((s) => hasTag(s.tags, 'home_marquee'));
+    popularSongs = songsRes.filter((s) => hasTag(s.tags, 'home_popular'));
+    trendingSongs = songsRes.filter((s) => hasTag(s.tags, 'home_trending'));
+    recentSongs = songsRes.filter((s) => hasTag(s.tags, 'home_recent'));
   } catch (err) {
     console.error('HomePage DB warning:', err);
   }
 
   return (
     <div className="cr-page min-h-screen">
+      {/* ADMIN-SELECTED TOP SCROLLING BAR */}
+      {marqueeSongs.length > 0 && (
+        <div
+          className="overflow-hidden border-b border-amber-400/30 py-2"
+          style={{ backgroundColor: '#071930', color: '#fef3c7' }}
+        >
+          <style>{`
+            @keyframes crMarqueeScroll {
+              0% { transform: translateX(0); }
+              100% { transform: translateX(-50%); }
+            }
+            .cr-marquee-track {
+              display: flex;
+              width: max-content;
+              animation: crMarqueeScroll 28s linear infinite;
+            }
+            .cr-marquee-track:hover {
+              animation-play-state: paused;
+            }
+          `}</style>
+          <div className="cr-marquee-track gap-4 px-4">
+            {[...marqueeSongs, ...marqueeSongs].map((song, idx) => (
+              <Link
+                key={`${song.id}-${idx}`}
+                href={`/song/${song.slug}`}
+                className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition hover:brightness-110"
+                style={{
+                  backgroundColor: 'rgba(245, 173, 66, 0.16)',
+                  border: '1px solid rgba(245, 173, 66, 0.45)',
+                  color: '#fef3c7',
+                }}
+              >
+                <span style={{ color: '#f5ad42' }}>★</span>
+                <span>{song.title}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* FULL-BLEED WORSHIP HERO */}
       <section className="cr-hero relative overflow-hidden" style={{ backgroundColor: "#0b2444", color: "#ffffff" }}>
         <div
@@ -296,9 +323,7 @@ export default async function HomePage() {
         </section>
 
         {/* POPULAR & TRENDING SIDE-BY-SIDE (ZERO DUPLICATES) */}
-                {/* ADMIN-SELECTED TOP LIST */}
-        {topListSongs.length > 0 && (
-          <section className="mb-8">
+                <section className="mb-8">
             <div className="cr-card border rounded-2xl p-5 sm:p-6 shadow-sm">
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
@@ -378,7 +403,7 @@ export default async function HomePage() {
 
             <div className="space-y-3">
               {popularSongs.length === 0 ? (
-                <p className="text-sm text-slate-500 py-6 text-center">No published songs yet.</p>
+                <p className="text-sm text-slate-500 py-6 text-center">No Popular songs selected yet in Admin.</p>
               ) : (
                 popularSongs.map((song, idx) => {
                   const langKey = (song.language || 'Tamil').trim().toLowerCase();
@@ -439,7 +464,7 @@ export default async function HomePage() {
 
             <div className="space-y-3">
               {trendingSongs.length === 0 ? (
-                <p className="text-sm text-slate-500 py-6 text-center">No additional songs yet.</p>
+                <p className="text-sm text-slate-500 py-6 text-center">No Trending songs selected yet in Admin.</p>
               ) : (
                 trendingSongs.map((song, idx) => {
                   const langKey = (song.language || 'Tamil').trim().toLowerCase();
@@ -479,6 +504,66 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* ADMIN-SELECTED RECENT SONGS */}
+        {recentSongs.length > 0 && (
+          <section className="mb-8">
+            <div className="cr-card border rounded-2xl p-5 sm:p-6 shadow-sm">
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div>
+                  <h2 className="cr-heading text-xl font-extrabold flex items-center gap-2">
+                    <span>🆕</span> Recent Songs
+                  </h2>
+                  <p className="cr-subtext text-xs sm:text-sm mt-0.5">
+                    Selected recent songs from Admin
+                  </p>
+                </div>
+                <Link
+                  href="/songs"
+                  className="cr-heading text-sm font-bold hover:text-amber-500 whitespace-nowrap"
+                >
+                  View All →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {recentSongs.map((song, idx) => {
+                  const langKey = (song.language || 'Tamil').trim().toLowerCase();
+                  const badgeCls = LANG_BADGE_COLORS[langKey] || 'bg-slate-100 text-slate-700';
+                  return (
+                    <Link
+                      key={song.id}
+                      href={`/song/${song.slug}`}
+                      className="cr-song-row group flex items-center gap-3 p-2.5 rounded-xl border transition"
+                    >
+                      <div
+                        style={{ background: THUMB_GRADIENTS[(idx + 2) % THUMB_GRADIENTS.length] }}
+                        className="w-12 h-11 rounded-lg flex items-center justify-center text-white text-sm font-black shrink-0 shadow-sm"
+                      >
+                        🎵
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <h3 className="cr-heading text-sm font-extrabold group-hover:text-amber-500 truncate leading-snug">
+                          {song.title}
+                        </h3>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="cr-subtext text-xs truncate">
+                            {song.artist?.name || 'Christ Rhythm'}
+                          </span>
+                          <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full shrink-0 ${badgeCls}`}>
+                            {song.language || 'Tamil'}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="cr-open-btn px-2.5 py-1 rounded-lg text-xs font-bold transition shrink-0">
+                        Open
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* DAILY MANNA & WORSHIP TOOLS */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 pb-12">

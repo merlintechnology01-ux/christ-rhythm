@@ -2,9 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 
 const TAG_MAP = {
-  top: 'home_top_list',
   popular: 'home_popular',
   trending: 'home_trending',
+  recent: 'home_recent',
+  marquee: 'home_marquee',
 } as const;
 
 type ListType = keyof typeof TAG_MAP;
@@ -47,9 +48,10 @@ export async function GET() {
         slug: s.slug,
         language: s.language || 'Tamil',
         artistName: s.artist?.name || 'Christ Rhythm',
-        isTop: hasTag(tags, TAG_MAP.top),
         isPopular: hasTag(tags, TAG_MAP.popular),
         isTrending: hasTag(tags, TAG_MAP.trending),
+        isRecent: hasTag(tags, TAG_MAP.recent),
+        isMarquee: hasTag(tags, TAG_MAP.marquee),
       };
     });
 
@@ -65,7 +67,10 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const id = Number(body?.id);
     const type: ListType | null =
-      body?.type === 'top' || body?.type === 'popular' || body?.type === 'trending'
+      body?.type === 'popular' ||
+      body?.type === 'trending' ||
+      body?.type === 'recent' ||
+      body?.type === 'marquee'
         ? body.type
         : null;
     const enabled = Boolean(body?.enabled);
@@ -87,10 +92,7 @@ export async function POST(req: NextRequest) {
     const tags = parseTags(existing.tags).filter(
       (t) => t.toLowerCase() !== targetTag.toLowerCase()
     );
-
-    if (enabled) {
-      tags.push(targetTag);
-    }
+    if (enabled) tags.push(targetTag);
 
     const updated = await prisma.song.update({
       where: { id },
@@ -102,9 +104,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       ok: true,
       id: updated.id,
-      isTop: hasTag(updatedTags, TAG_MAP.top),
       isPopular: hasTag(updatedTags, TAG_MAP.popular),
       isTrending: hasTag(updatedTags, TAG_MAP.trending),
+      isRecent: hasTag(updatedTags, TAG_MAP.recent),
+      isMarquee: hasTag(updatedTags, TAG_MAP.marquee),
     });
   } catch (err) {
     console.error('POST /api/admin/popular-trending error:', err);
