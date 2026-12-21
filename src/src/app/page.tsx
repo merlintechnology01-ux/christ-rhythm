@@ -92,9 +92,6 @@ export default async function HomePage() {
 
   return (
     <div className="cr-page min-h-screen">
-      {/* ADMIN-SELECTED TOP AUTO SCROLLER */}
-      <TopAutoScroller serverSongs={marqueeSongs} />
-
       {/* FULL-BLEED WORSHIP HERO */}
       <section className="cr-hero relative overflow-hidden" style={{ backgroundColor: "#0b2444", color: "#ffffff" }}>
         <div
@@ -285,6 +282,9 @@ export default async function HomePage() {
             ))}
           </div>
         </section>
+
+        {/* ADMIN-SELECTED AUTO SCROLLER (BELOW LANGUAGE PILLS) */}
+        <TopAutoScroller serverSongs={marqueeSongs} />
 
         {/* POPULAR & TRENDING SIDE-BY-SIDE (ZERO DUPLICATES) */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">

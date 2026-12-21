@@ -222,7 +222,7 @@ html.cr-dark footer .cr-keep-white {
   align-items: center;
   width: max-content;
   will-change: transform;
-  animation: crMarqueeScroll 26s linear infinite;
+  animation: crMarqueeScroll 85s linear infinite;
 }
 
 .cr-scroller-wrap:hover .cr-marquee-track {

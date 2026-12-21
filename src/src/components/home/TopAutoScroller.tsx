@@ -42,66 +42,27 @@ export default function TopAutoScroller({
         setQuoteItems(mapped);
       })
       .catch(() => {});
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const items = useMemo(() => {
-    const merged: ScrollerItem[] = [];
-    const seen = new Set<string>();
-
-    // Admin-selected home_marquee songs first
-    for (const s of serverSongs) {
-      const key = (s.title || '').trim().toLowerCase();
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
-      merged.push({
-        id: `s-${s.id}`,
-        label: s.title,
-        href: `/song/${s.slug}`,
-      });
-    }
-
-    // Also include songs saved earlier via Promotion -> Quotes
-    for (const q of quoteItems) {
-      const key = q.label.trim().toLowerCase();
-      if (!key || seen.has(key)) continue;
-      seen.add(key);
-      merged.push(q);
-    }
-
-    return merged;
-  }, [serverSongs, quoteItems]);
-
-  if (items.length === 0) return null;
-
-  // Repeat enough times so the seamless track always exceeds viewport width (even for 1 song)
-  const repeatFactor = Math.max(2, Math.ceil(10 / items.length));
-  const halfTrack: ScrollerItem[] = [];
-  for (let r = 0; r < repeatFactor; r++) {
-    items.forEach((it, idx) => halfTrack.push({ ...it, id: `${it.id}-r${r}-${idx}` }));
-  }
-  const fullTrack = [...halfTrack, ...halfTrack];
-
-  return (
+    return (
     <div
-      className="cr-scroller-wrap overflow-hidden border-b border-amber-400/35 py-2"
-      style={{ backgroundColor: '#071930', color: '#fef3c7' }}
+      className="cr-scroller-wrap overflow-hidden rounded-2xl border-2 my-6 py-4 shadow-md"
+      style={{
+        background: 'linear-gradient(90deg, #0b2444 0%, #10325c 50%, #0b2444 100%)',
+        borderColor: 'rgba(245, 173, 66, 0.55)',
+      }}
     >
       <div className="cr-marquee-track">
         {fullTrack.map((item, idx) => (
           <Link
             key={`${item.id}-${idx}`}
             href={item.href}
-            className="inline-flex items-center gap-2 px-3.5 py-1 mx-2 rounded-full text-xs font-bold whitespace-nowrap transition hover:brightness-110 shrink-0"
+            className="inline-flex items-center gap-3 px-7 py-3 mx-3 rounded-xl text-base sm:text-lg font-extrabold tracking-wide whitespace-nowrap transition hover:scale-[1.03] shrink-0 shadow-sm"
             style={{
               backgroundColor: 'rgba(245, 173, 66, 0.16)',
-              border: '1px solid rgba(245, 173, 66, 0.5)',
-              color: '#fef3c7',
+              border: '1.5px solid rgba(245, 173, 66, 0.65)',
+              color: '#ffffff',
             }}
           >
-            <span style={{ color: '#f5ad42' }}>★</span>
+            <span style={{ color: '#f5ad42', fontSize: '1.15rem' }}>★</span>
             <span>{item.label}</span>
           </Link>
         ))}
