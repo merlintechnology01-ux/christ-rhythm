@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import TopAutoScroller from '@/components/home/TopAutoScroller';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
 
 const LANGUAGES = [
   'Tamil',
@@ -91,45 +92,8 @@ export default async function HomePage() {
 
   return (
     <div className="cr-page min-h-screen">
-      {/* ADMIN-SELECTED TOP SCROLLING BAR */}
-      {marqueeSongs.length > 0 && (
-        <div
-          className="overflow-hidden border-b border-amber-400/30 py-2"
-          style={{ backgroundColor: '#071930', color: '#fef3c7' }}
-        >
-          <style>{`
-            @keyframes crMarqueeScroll {
-              0% { transform: translateX(0); }
-              100% { transform: translateX(-50%); }
-            }
-            .cr-marquee-track {
-              display: flex;
-              width: max-content;
-              animation: crMarqueeScroll 28s linear infinite;
-            }
-            .cr-marquee-track:hover {
-              animation-play-state: paused;
-            }
-          `}</style>
-          <div className="cr-marquee-track gap-4 px-4">
-            {[...marqueeSongs, ...marqueeSongs].map((song, idx) => (
-              <Link
-                key={`${song.id}-${idx}`}
-                href={`/song/${song.slug}`}
-                className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-bold whitespace-nowrap transition hover:brightness-110"
-                style={{
-                  backgroundColor: 'rgba(245, 173, 66, 0.16)',
-                  border: '1px solid rgba(245, 173, 66, 0.45)',
-                  color: '#fef3c7',
-                }}
-              >
-                <span style={{ color: '#f5ad42' }}>★</span>
-                <span>{song.title}</span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* ADMIN-SELECTED TOP AUTO SCROLLER */}
+      <TopAutoScroller serverSongs={marqueeSongs} />
 
       {/* FULL-BLEED WORSHIP HERO */}
       <section className="cr-hero relative overflow-hidden" style={{ backgroundColor: "#0b2444", color: "#ffffff" }}>

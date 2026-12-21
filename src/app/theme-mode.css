@@ -206,3 +206,25 @@ html.cr-dark header .cr-keep-white,
 html.cr-dark footer .cr-keep-white {
   color: #ffffff !important;
 }
+
+/* ===== TOP AUTO SCROLLER MARQUEE ===== */
+@keyframes crMarqueeScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.cr-marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+  animation: crMarqueeScroll 26s linear infinite;
+}
+
+.cr-scroller-wrap:hover .cr-marquee-track {
+  animation-play-state: paused;
+}
