@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import AdminSubNav from './AdminSubNav';
 
 export interface PrayerRequestItem {
   id: number;
@@ -85,6 +86,8 @@ export default function AdminPrayerRequestsClient({
             Open Public Form
           </Link>
         </div>
+
+        <AdminSubNav />
 
         {setupRequired && (
           <div className="mb-6 rounded-xl border border-amber-400/50 bg-amber-950/40 p-5 text-amber-100">
