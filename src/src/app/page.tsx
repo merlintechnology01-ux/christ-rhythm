@@ -122,7 +122,7 @@ export default async function HomePage() {
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-[1.03]"
-          style={{ backgroundImage: "url('/images/hero-christ-rhythm.png')" }}
+          style={{ backgroundImage: "url('/images/hero-christ-rhythm.webp')" }}
         />
         <div
           aria-hidden="true"
@@ -555,10 +555,10 @@ export default async function HomePage() {
             </div>
             <div className="mt-5 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               {[
-                { href: '/songs', label: 'Lyrics' },
+                { href: '/worship-mode', label: 'Worship Mode' },
+                { href: '/youtube-player', label: 'YT Player' },
                 { href: '/chords', label: 'Chords' },
                 { href: '/ppt-request', label: 'Bulk PPT' },
-                { href: '/bible', label: 'Bible' },
               ].map((tool) => (
                 <Link
                   key={tool.href}
@@ -591,8 +591,8 @@ export default async function HomePage() {
                   Interactive Bible stories, kids songs, memory verses, puzzles &amp; colouring pages
                 </p>
               </div>
-              <Link href="/kids" className="cr-heading text-sm font-bold hover:text-amber-500 whitespace-nowrap">
-                Open Christ Kids →
+              <Link href="/kids/activities" className="cr-heading text-sm font-bold hover:text-amber-500 whitespace-nowrap">
+                Open Activities →
               </Link>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -686,7 +686,7 @@ export default async function HomePage() {
             </div>
             <div className="flex flex-wrap gap-3 shrink-0">
               <Link
-                href="/contact"
+                href="/prayer-request"
                 className="px-6 py-3 rounded-full text-sm font-extrabold shadow-md hover:brightness-105 transition"
                 style={{ background: 'linear-gradient(90deg, #fbbf24 0%, #f5ad42 100%)', color: '#071930' }}
               >

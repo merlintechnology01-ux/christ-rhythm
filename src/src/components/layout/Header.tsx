@@ -234,6 +234,15 @@ export default function Header() {
                 </button>
                 {moreOpen && (
                   <div className="absolute left-0 top-full w-60 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-2 z-50">
+                    <Link href="/youtube-player" onClick={() => setMoreOpen(false)} className="block px-4 py-1.5 text-sm font-semibold text-amber-200 hover:bg-slate-800 transition">
+                      YouTube Player
+                    </Link>
+                    <Link href="/worship-mode" onClick={() => setMoreOpen(false)} className="block px-4 py-1.5 text-sm font-semibold text-amber-200 hover:bg-slate-800 transition">
+                      Worship Mode
+                    </Link>
+                    <Link href="/prayer-request" onClick={() => setMoreOpen(false)} className="block px-4 py-1.5 text-sm hover:bg-slate-800 transition">
+                      Prayer Request
+                    </Link>
                     {!hidden.praises && (
                       <Link
                         href="/praises"
