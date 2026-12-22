@@ -72,13 +72,15 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 backdrop-blur border-b border-slate-800/80 shadow-sm" style={{ backgroundColor: "rgba(11, 36, 68, 0.96)", color: "#ffffff" }}>
+      <header className="sticky top-0 z-50 backdrop-blur border-b border-slate-800/80 shadow-sm" style={{ background: "linear-gradient(90deg, rgba(7, 25, 48, 0.97) 0%, rgba(28, 22, 66, 0.97) 55%, rgba(11, 36, 68, 0.97) 100%)", color: "#ffffff" }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center font-extrabold text-lg shadow-sm shrink-0" style={{ backgroundColor: "#f5ad42", color: "#071930" }}>
-              ✝
-            </div>
+            <img
+              src="/images/christ-rhythm-logo.png"
+              alt="Christ Rhythm"
+              className="w-14 h-11 object-contain shrink-0 drop-shadow-md"
+            />
             <div>
               <span className="cr-brand-title cr-keep-white block text-lg xl:text-xl font-extrabold leading-none whitespace-nowrap" style={{ color: "#ffffff" }}>
                 Christ <span style={{ color: "#f5ad42" }}>Rhythm</span>
@@ -156,12 +158,18 @@ export default function Header() {
               >
                 <Link
                   href="/bible"
-                  className={`py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
+                  className={`relative py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
                     pathname?.startsWith('/bible')
                       ? 'border-[#f5ad42] text-[#f5ad42]'
                       : 'border-transparent hover:text-[#f5ad42]'
                   }`}
                 >
+                  <span
+                    className="absolute -top-2.5 left-1/2 -translate-x-1/2 px-1.5 py-[1px] rounded-full text-[9px] font-black tracking-wide leading-tight shadow-sm pointer-events-none"
+                    style={{ backgroundColor: '#f5ad42', color: '#071930' }}
+                  >
+                    NEW
+                  </span>
                   <span>Bible</span>
                   <span className="text-[10px]">▼</span>
                 </Link>

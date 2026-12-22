@@ -34,15 +34,17 @@ export default function Footer() {
   };
 
   return (
-    <footer className="border-t-2 pt-10 pb-6" style={{ background: "linear-gradient(180deg, #0b2444 0%, #071930 100%)", color: "#f1f5f9", borderTopColor: "#f5ad42" }}>
+    <footer className="border-t-2 pt-10 pb-6" style={{ background: "linear-gradient(160deg, #071930 0%, #1d1546 55%, #071930 100%)", color: "#f1f5f9", borderTopColor: "#f5ad42" }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8 pb-8 border-b border-white/10">
           {/* Brand + Newsletter */}
           <div className="sm:col-span-2 lg:col-span-2 space-y-3">
             <Link href="/" className="inline-flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center font-extrabold text-xl shadow-sm shrink-0" style={{ backgroundColor: "#f5ad42", color: "#071930" }}>
-                ✝
-              </div>
+              <img
+                src="/images/christ-rhythm-logo.png"
+                alt="Christ Rhythm"
+                className="w-14 h-12 object-contain shrink-0 drop-shadow-md"
+              />
               <div>
                 <span className="cr-keep-white block text-xl font-extrabold tracking-tight leading-none" style={{ color: "#ffffff" }}>
                   Christ <span style={{ color: "#f5ad42" }}>Rhythm</span>
