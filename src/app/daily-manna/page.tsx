@@ -1,30 +1,35 @@
 import { prisma } from '@/lib/prisma';
-import DailyMannaClient from './DailyMannaClient';
+import DailyMannaUpgradeClient, { type DailyVerseEntry } from '@/components/manna/DailyMannaUpgradeClient';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
-  title: 'Daily Manna — Verses & Verse Images | Christ Rhythm',
-  description: 'Read daily Bible verses and create downloadable verse images inside Daily Manna.',
-};
-
 export default async function DailyMannaPage() {
-  let verses: Array<{ id: number; verse: string; reference: string; devotional: string | null; verseDate: string | null }> = [];
+  let entries: DailyVerseEntry[] = [];
+
   try {
     const rows = await prisma.dailyVerse.findMany({
       orderBy: { verseDate: 'desc' },
-      take: 30,
+      take: 60,
     });
-    verses = rows.map((r) => ({
+
+    entries = rows.map((r) => ({
       id: r.id,
       verse: r.verse,
-      reference: r.reference,
-      devotional: r.devotional ?? null,
-      verseDate: r.verseDate ? String(r.verseDate).slice(0, 10) : null,
+      reference: r.reference || 'Daily Manna',
+      devotional: r.devotional || null,
+      verseDate: new Date(r.verseDate).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
     }));
   } catch (err) {
-    console.error('DailyManna DB warning:', err);
+    console.error('DailyMannaPage DB warning:', err);
   }
 
-  return <DailyMannaClient initialVerses={verses} />;
+  return (
+    <main className="cr-page min-h-screen">
+      <DailyMannaUpgradeClient entries={entries} />
+    </main>
+  );
 }
