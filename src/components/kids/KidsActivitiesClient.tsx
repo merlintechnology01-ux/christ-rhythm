@@ -85,31 +85,37 @@ const MATCH_PAIRS = [
 const WORKSHEETS = [
   {
     title: 'Memory Verse Tracing Sheet',
-    body: 'Trace & write slowly:
-
-"The Lord is my shepherd." — Psalm 23:1
-
-"Children, obey your parents in the Lord." — Ephesians 6:1
-
-Draw a happy heart around your favourite word!',
+    body: [
+      'Trace & write slowly:',
+      '',
+      '"The Lord is my shepherd." — Psalm 23:1',
+      '',
+      '"Children, obey your parents in the Lord." — Ephesians 6:1',
+      '',
+      'Draw a happy heart around your favourite word!',
+    ].join('\n'),
   },
   {
     title: 'Bible Word Scramble',
-    body: 'Unscramble these Bible words:
-
-1. HANO  ->  ________  (Built an ark)
-2. VDDIA ->  ________  (Shepherd king)
-3. LEINAD -> ________  (Lions’ den)
-4. OSEMS ->  ________  (Red Sea)',
+    body: [
+      'Unscramble these Bible words:',
+      '',
+      '1. HANO  ->  ________  (Built an ark)',
+      '2. VDDIA ->  ________  (Shepherd king)',
+      '3. LEINAD -> ________  (Lions’ den)',
+      '4. OSEMS ->  ________  (Red Sea)',
+    ].join('\n'),
   },
   {
     title: 'Kindness Rainbow Drawing',
-    body: 'Draw a big 7-colour rainbow on this page.
-Inside each stripe, write one kind thing you can do this week:
-• Share a smile
-• Help at home
-• Pray for a friend
-• Say thank you',
+    body: [
+      'Draw a big 7-colour rainbow on this page.',
+      'Inside each stripe, write one kind thing you can do this week:',
+      '• Share a smile',
+      '• Help at home',
+      '• Pray for a friend',
+      '• Say thank you',
+    ].join('\n'),
   },
 ];
 
