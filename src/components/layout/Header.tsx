@@ -72,7 +72,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 backdrop-blur border-b border-slate-800/80 shadow-sm" style={{ backgroundColor: "rgba(11, 36, 68, 0.96)", color: "#ffffff" }}>
+      <header className="sticky top-0 z-50 backdrop-blur border-b border-slate-800/80 shadow-sm" style={{ background: "linear-gradient(90deg, rgba(7, 25, 48, 0.97) 0%, rgba(28, 22, 66, 0.97) 55%, rgba(11, 36, 68, 0.97) 100%)", color: "#ffffff" }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
