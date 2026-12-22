@@ -154,7 +154,7 @@ export default async function HomePage() {
               <span><span className="font-black mr-1" style={{ color: '#f5ad42' }}>✓</span>Bible</span>
             </div>
             <p className="mt-2.5 text-[11px] sm:text-xs font-medium tracking-wide max-w-2xl mx-auto" style={{ color: '#e2e8f0' }}>
-              <span className="font-bold mr-1.5" style={{ color: '#f5ad42' }}>10 Languages:</span>
+              <span className="font-bold mr-1.5" style={{ color: '#f5ad42' }}>10 Languages (Songs &amp; Bible):</span>
               Tamil · English · Telugu · Malayalam · Hindi · Kannada · Bengali · Marathi · Odia · Assamese
             </p>
 
@@ -307,7 +307,7 @@ export default async function HomePage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-5">
             <div>
               <h2 className="cr-heading text-xl sm:text-2xl font-extrabold">
-                Browse Worship in 10 Languages
+                Browse in 10 Languages (Songs &amp; Bible)
               </h2>
               <p className="cr-subtext text-xs sm:text-sm mt-0.5">
                 Choose your heart language across India — powered by our live song library
@@ -330,12 +330,21 @@ export default async function HomePage() {
                     {lang.native}
                   </p>
                   <p className="cr-subtext text-xs font-semibold mt-0.5">{lang.name}</p>
-                  <span
-                    className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
-                    style={{ backgroundColor: 'rgba(245, 173, 66, 0.16)', color: '#b45309' }}
-                  >
-                    {cnt} {cnt === 1 ? 'song' : 'songs'}
-                  </span>
+                  {cnt > 0 ? (
+                    <span
+                      className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-bold"
+                      style={{ backgroundColor: 'rgba(245, 173, 66, 0.16)', color: '#b45309' }}
+                    >
+                      {cnt} {cnt === 1 ? 'song' : 'songs'}
+                    </span>
+                  ) : (
+                    <span
+                      className="inline-block mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                      style={{ backgroundColor: 'rgba(148, 163, 184, 0.16)', color: '#64748b' }}
+                    >
+                      Coming Soon
+                    </span>
+                  )}
                 </Link>
               );
             })}
