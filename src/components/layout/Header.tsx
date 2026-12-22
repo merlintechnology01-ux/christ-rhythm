@@ -233,38 +233,51 @@ export default function Header() {
                   <span className="text-[10px]">▼</span>
                 </button>
                 {moreOpen && (
-                  <div className="absolute left-0 top-full w-60 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-2 z-50">
+                  <div className="absolute left-0 top-full w-64 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-2 z-50">
+                    <div className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Worship
+                    </div>
                     <Link href="/youtube-player" onClick={() => setMoreOpen(false)} className="block px-4 py-1.5 text-sm font-semibold text-amber-200 hover:bg-slate-800 transition">
                       YouTube Player
                     </Link>
                     <Link href="/worship-mode" onClick={() => setMoreOpen(false)} className="block px-4 py-1.5 text-sm font-semibold text-amber-200 hover:bg-slate-800 transition">
                       Worship Mode
                     </Link>
-                    <Link href="/prayer-request" onClick={() => setMoreOpen(false)} className="block px-4 py-1.5 text-sm hover:bg-slate-800 transition">
-                      Prayer Request
-                    </Link>
-                    {!hidden.praises && (
-                      <Link
-                        href="/praises"
-                        onClick={() => setMoreOpen(false)}
-                        className="block px-4 py-2 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
-                      >
-                        1000 Praises
-                      </Link>
-                    )}
+
+                    <div className="my-1.5 border-t border-slate-700/80" />
+                    <div className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Daily &amp; Prayer
+                    </div>
                     {!hidden.daily_verses && (
                       <Link
                         href="/daily-manna"
                         onClick={() => setMoreOpen(false)}
-                        className="block px-4 py-2 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
+                        className="block px-4 py-1.5 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
                       >
                         Daily Manna
                       </Link>
                     )}
+                    {!hidden.praises && (
+                      <Link
+                        href="/praises"
+                        onClick={() => setMoreOpen(false)}
+                        className="block px-4 py-1.5 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
+                      >
+                        1000 Praises
+                      </Link>
+                    )}
+                    <Link href="/prayer-request" onClick={() => setMoreOpen(false)} className="block px-4 py-1.5 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition">
+                      Prayer Request
+                    </Link>
+
+                    <div className="my-1.5 border-t border-slate-700/80" />
+                    <div className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      Tools &amp; Fun
+                    </div>
                     <Link
                       href="/ppt-request"
                       onClick={() => setMoreOpen(false)}
-                      className="block px-4 py-2 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
+                      className="block px-4 py-1.5 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
                     >
                       Bulk PPT Request
                     </Link>

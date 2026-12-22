@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard' },
   { href: '/admin/homepage-manager', label: 'Homepage Manager' },
+  { href: '/admin/youtube-manager', label: 'YouTube Manager' },
   { href: '/admin/daily-manna', label: 'Daily Manna' },
   { href: '/admin/prayer-requests', label: 'Prayer Requests' },
   { href: '/admin/artist-submissions', label: 'Artist Submissions' },

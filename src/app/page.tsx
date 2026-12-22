@@ -617,7 +617,7 @@ export default async function HomePage() {
         </section>
 
         {/* 10. FEATURED ARTISTS (REAL DB DATA) */}
-        {featuredArtists.length > 0 && (
+        {featuredArtists.filter((a) => (a._count?.songs || 0) > 0).length > 0 && (
           <section className="mb-8">
             <div className="cr-card border rounded-3xl p-6 sm:p-7 shadow-sm">
               <div className="flex items-start justify-between gap-3 mb-5">
@@ -632,10 +632,12 @@ export default async function HomePage() {
                 </Link>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {featuredArtists.map((artist) => (
+                {featuredArtists
+                  .filter((artist) => (artist._count?.songs || 0) > 0)
+                  .map((artist) => (
                   <Link
                     key={artist.id}
-                    href={`/songs?q=${encodeURIComponent(artist.name)}`}
+                    href={artist.slug ? `/artists/${artist.slug}` : `/songs?q=${encodeURIComponent(artist.name)}`}
                     className="cr-song-row flex items-center gap-3 p-3 rounded-2xl border transition hover:-translate-y-0.5"
                   >
                     {artist.image ? (
