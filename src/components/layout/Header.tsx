@@ -216,135 +216,27 @@ export default function Header() {
               </Link>
             )}
 
-            {hasMoreItems && (
-              <div
-                className="relative"
-                onMouseEnter={() => setMoreOpen(true)}
-                onMouseLeave={() => setMoreOpen(false)}
-              >
-                <button
-                  type="button"
-                  onClick={() => setMoreOpen((v) => !v)}
-                  className={`py-2 border-b-2 transition inline-flex items-center gap-1 whitespace-nowrap shrink-0 ${
-                    isMoreActive ? 'border-[#f5ad42] text-[#f5ad42]' : 'border-transparent hover:text-[#f5ad42]'
-                  }`}
-                >
-                  <span>Explore</span>
-                  <span className="text-[10px]">▼</span>
-                </button>
-                {moreOpen && (
-                  <div className="absolute left-0 top-full w-64 bg-slate-900 text-white rounded-xl shadow-xl border border-slate-700 py-2 z-50">
-                    <div className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Worship
-                    </div>
-                    <Link href="/youtube-player" onClick={() => setMoreOpen(false)} className="block px-4 py-1.5 text-sm font-semibold text-amber-200 hover:bg-slate-800 transition">
-                      YouTube Player
-                    </Link>
-                    <Link href="/worship-mode" onClick={() => setMoreOpen(false)} className="block px-4 py-1.5 text-sm font-semibold text-amber-200 hover:bg-slate-800 transition">
-                      Worship Mode
-                    </Link>
+            <Link
+              href="/youtube-player"
+              className={`py-2 border-b-2 transition whitespace-nowrap ${
+                pathname?.startsWith('/youtube-player')
+                  ? 'border-[#f5ad42] text-[#f5ad42]'
+                  : 'border-transparent hover:text-[#f5ad42]'
+              }`}
+            >
+              YouTube
+            </Link>
 
-                    <div className="my-1.5 border-t border-slate-700/80" />
-                    <div className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Daily &amp; Prayer
-                    </div>
-                    {!hidden.daily_verses && (
-                      <Link
-                        href="/daily-manna"
-                        onClick={() => setMoreOpen(false)}
-                        className="block px-4 py-1.5 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
-                      >
-                        Daily Manna
-                      </Link>
-                    )}
-                    {!hidden.praises && (
-                      <Link
-                        href="/praises"
-                        onClick={() => setMoreOpen(false)}
-                        className="block px-4 py-1.5 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
-                      >
-                        1000 Praises
-                      </Link>
-                    )}
-                    <Link href="/prayer-request" onClick={() => setMoreOpen(false)} className="block px-4 py-1.5 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition">
-                      Prayer Request
-                    </Link>
-
-                    <div className="my-1.5 border-t border-slate-700/80" />
-                    <div className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                      Tools &amp; Fun
-                    </div>
-                    <Link
-                      href="/ppt-request"
-                      onClick={() => setMoreOpen(false)}
-                      className="block px-4 py-1.5 text-sm font-medium hover:bg-slate-800 hover:text-[#f5ad42] transition"
-                    >
-                      Bulk PPT Request
-                    </Link>
-
-                    {!hidden.quiz && (
-                      <>
-                        <div className="my-1.5 border-t border-slate-700/80" />
-                        <div className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                          Bible Quiz
-                        </div>
-                        <Link
-                          href="/quiz"
-                          onClick={() => setMoreOpen(false)}
-                          className="block px-4 py-1.5 text-sm font-semibold text-[#f8c146] hover:bg-slate-800 transition"
-                        >
-                          All Bible Quiz
-                        </Link>
-                        {!hidden.quiz_children && (
-                          <Link
-                            href="/quiz?type=children"
-                            onClick={() => setMoreOpen(false)}
-                            className="block px-4 py-1.5 text-sm hover:bg-slate-800 transition"
-                          >
-                            🧒 Children&apos;s Bible Quiz
-                          </Link>
-                        )}
-                        {!hidden.quiz_adult && (
-                          <Link
-                            href="/quiz?type=adult"
-                            onClick={() => setMoreOpen(false)}
-                            className="block px-4 py-1.5 text-sm hover:bg-slate-800 transition"
-                          >
-                            🧑 Adult Bible Quiz
-                          </Link>
-                        )}
-                      </>
-                    )}
-
-                    {!hidden.kids && (
-                      <>
-                        <div className="my-1.5 border-t border-slate-700/80" />
-                        <div className="px-4 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                          Christ Kids
-                        </div>
-                        <Link
-                          href="/kids"
-                          onClick={() => setMoreOpen(false)}
-                          className="block px-4 py-1.5 text-sm font-semibold text-[#f8c146] hover:bg-slate-800 transition"
-                        >
-                          Kids
-                        </Link>
-                        {KIDS_MENU.map((item) => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            onClick={() => setMoreOpen(false)}
-                            className="block px-4 py-1.5 text-sm hover:bg-slate-800 transition"
-                          >
-                            {item.label}
-                          </Link>
-                        ))}
-                      </>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
+            <Link
+              href="/worship-mode"
+              className={`py-2 border-b-2 transition whitespace-nowrap ${
+                pathname?.startsWith('/worship-mode')
+                  ? 'border-[#f5ad42] text-[#f5ad42]'
+                  : 'border-transparent hover:text-[#f5ad42]'
+              }`}
+            >
+              Worship Mode
+            </Link>
 
             <Link
               href="/contact"
