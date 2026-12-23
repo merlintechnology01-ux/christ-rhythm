@@ -7,6 +7,7 @@ const NAV_ITEMS = [
   { href: '/admin', label: 'Dashboard' },
   { href: '/admin/homepage-manager', label: 'Homepage Manager' },
   { href: '/admin/youtube-manager', label: 'YouTube Manager' },
+  { href: '/admin/worship-mode', label: 'Worship Mode' },
   { href: '/admin/daily-manna', label: 'Daily Manna' },
   { href: '/admin/prayer-requests', label: 'Prayer Requests' },
   { href: '/admin/artist-submissions', label: 'Artist Submissions' },
