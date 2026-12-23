@@ -20,6 +20,7 @@ const NAV_ITEMS = [
   { label: 'Bible Quiz', href: '/admin/quiz' },
   { label: 'Christ Kids', href: '/admin/kids' },
   { label: 'Users', href: '/admin/users' },
+  { label: 'Homepage Manager', href: '/admin/homepage-manager' },
   { label: 'YouTube Manager', href: '/admin/youtube-manager' },
   { label: 'Worship Mode', href: '/admin/worship-mode' },
   { label: 'Prayer Requests', href: '/admin/prayer-requests' },
