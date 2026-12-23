@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import AdminSubNav from './AdminSubNav';
 
 export interface DailyVerseRow {
   id: number;
@@ -84,7 +83,14 @@ export default function AdminDailyMannaClient({ initialVerses }: Props) {
           </Link>
         </div>
 
-        <AdminSubNav />
+        <div className="mb-6">
+          <Link
+            href="/admin"
+            className="text-sm font-semibold text-[#f5ad42] hover:underline"
+          >
+            ← Back to Admin Dashboard
+          </Link>
+        </div>
 
         <form
           onSubmit={handleSubmit}
