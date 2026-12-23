@@ -53,7 +53,7 @@ export default async function HomePage() {
 
   try {
     const [verseRes, countRes, songsRes, groupRes, artistsRes] = await Promise.all([
-      prisma.dailyVerse.findFirst({ orderBy: { verseDate: 'desc' } }),
+      prisma.dailyVerse.findFirst({ where: { verseDate: { lte: new Date() } }, orderBy: { verseDate: 'desc' } }),
       prisma.song.count({ where: { status: 'PUBLISHED' } }),
       prisma.song.findMany({
         where: { status: 'PUBLISHED' },
@@ -153,10 +153,10 @@ export default async function HomePage() {
               <span><span className="font-black mr-1" style={{ color: '#f5ad42' }}>✓</span>Kids</span>
               <span><span className="font-black mr-1" style={{ color: '#f5ad42' }}>✓</span>Bible</span>
             </div>
-            <p className="mt-2.5 text-[11px] sm:text-xs font-medium tracking-wide max-w-2xl mx-auto" style={{ color: '#e2e8f0' }}>
-              <span className="font-bold mr-1.5" style={{ color: '#f5ad42' }}>10 Languages (Songs &amp; Bible):</span>
-              Tamil · English · Telugu · Malayalam · Hindi · Kannada · Bengali · Marathi · Odia · Assamese
-            </p>
+            <div className="mt-2.5 text-[11px] sm:text-xs font-medium tracking-wide max-w-2xl mx-auto" style={{ color: '#e2e8f0' }}>
+              <p className="font-bold mb-0.5" style={{ color: '#f5ad42' }}>10 Languages (Songs &amp; Bible)</p>
+              <p>Tamil · English · Telugu · Malayalam · Hindi · Kannada · Bengali · Marathi · Odia · Assamese</p>
+            </div>
 
             {/* 2. SEARCH SONGS SECTION */}
             <form
@@ -181,7 +181,7 @@ export default async function HomePage() {
               <input
                 type="text"
                 name="q"
-                placeholder="Search songs, lyrics, artist or chords..."
+                placeholder="Search songs, lyrics or artist..."
                 className="flex-1 bg-transparent text-sm sm:text-base placeholder:text-slate-400 focus:outline-none py-2 min-w-0"
                 style={{ color: '#0f172a' }}
               />
@@ -540,6 +540,13 @@ export default async function HomePage() {
                 style={{ borderColor: '#b45309', color: '#92400e' }}
               >
                 1000 Praises
+              </Link>
+              <Link
+                href="/verse-image"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-sm font-extrabold shadow-sm hover:brightness-95 transition"
+                style={{ backgroundColor: '#f5ad42', color: '#071930' }}
+              >
+                Make a Verse Image
               </Link>
             </div>
           </div>
