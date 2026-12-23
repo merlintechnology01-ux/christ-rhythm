@@ -237,3 +237,26 @@ model KidsQuizAttempt {
 
   @@map("kids_quiz_attempts")
 }
+
+model PrayerRequest {
+  id        Int      @id @default(autoincrement())
+  name      String?
+  message   String
+  isPrivate Boolean  @default(true) @map("is_private")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("prayer_requests")
+}
+
+model ArtistSubmission {
+  id          Int      @id @default(autoincrement())
+  name        String
+  language    String
+  bio         String?
+  photoUrl    String?  @map("photo_url")
+  youtubeUrl  String?  @map("youtube_url")
+  socialLinks String?  @map("social_links")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("artist_submissions")
+}
