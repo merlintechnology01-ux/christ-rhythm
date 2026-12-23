@@ -19,6 +19,27 @@ const CATEGORIES = [
   { id: 'Peace', label: 'Peace சமாதானம்' },
 ];
 
+const LANG_OPTIONS = [
+  { id: 'Tamil', native: 'தமிழ்' },
+  { id: 'English', native: 'English' },
+  { id: 'Telugu', native: 'తెలుగు' },
+  { id: 'Malayalam', native: 'മലയാളം' },
+  { id: 'Hindi', native: 'हिन्दी' },
+  { id: 'Kannada', native: 'ಕನ್ನಡ' },
+  { id: 'Bengali', native: 'বাংলা' },
+  { id: 'Marathi', native: 'मराठी' },
+  { id: 'Odia', native: 'ଓଡ଼ିଆ' },
+  { id: 'Assamese', native: 'অসমীয়া' },
+];
+
+const WISH_PRESETS = [
+  'Happy Birthday',
+  'Happy Anniversary',
+  'பிறந்தநாள் வாழ்த்துக்கள்',
+  'திருமண நாள் வாழ்த்துக்கள்',
+  'God Bless You',
+];
+
 const VERSES: VerseItem[] = [
   {
     category: 'Popular',
@@ -86,6 +107,8 @@ export default function VerseImageMakerClient() {
   const [ratio, setRatio] = useState<'1:1' | '9:16'>('1:1');
   const [fontSize, setFontSize] = useState(44);
   const [showWatermark, setShowWatermark] = useState(true);
+  const [selectedLang, setSelectedLang] = useState('Tamil');
+  const [wishHeading, setWishHeading] = useState('');
   const [showEditor, setShowEditor] = useState(true);
 
   const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
@@ -134,6 +157,12 @@ export default function VerseImageMakerClient() {
     }
     if (current) lines.push(current);
 
+    if (wishHeading.trim()) {
+      ctx.fillStyle = theme.accent;
+      ctx.font = '800 38px system-ui, "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Devanagari", sans-serif';
+      ctx.fillText(wishHeading.trim(), width / 2, 130);
+    }
+
     const lineHeight = fontSize * 1.48;
     const startY = height / 2 - ((lines.length - 1) * lineHeight) / 2 - 30;
     lines.forEach((line, i) => {
@@ -151,7 +180,7 @@ export default function VerseImageMakerClient() {
       ctx.font = '600 26px system-ui, sans-serif';
       ctx.fillText('✝ Christ Rhythm', width / 2, height - 95);
     }
-  }, [verseText, verseRef, theme, ratio, fontSize, showWatermark]);
+  }, [verseText, verseRef, theme, ratio, fontSize, showWatermark, wishHeading]);
 
   const handleOpenCustom = (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,6 +222,41 @@ export default function VerseImageMakerClient() {
           >
             🖼️ Make an image of this verse
           </button>
+        </div>
+
+        {/* 10-Language Quick Selector */}
+        <div className="rounded-2xl bg-[#14161c] border border-slate-800 p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#f5ad42]">
+              10 Languages Supported
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Select a language &amp; paste or edit any verse below
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {LANG_OPTIONS.map((lang) => (
+              <button
+                key={lang.id}
+                type="button"
+                onClick={() => {
+                  setSelectedLang(lang.id);
+                  if (lang.id === 'English') {
+                    setVerseRef('John 3:16');
+                    setVerseText('For God so loved the world that he gave his one and only Son, that whoever believes in him shall not perish but have eternal life.');
+                  }
+                  setShowEditor(true);
+                }}
+                className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition ${
+                  selectedLang === lang.id
+                    ? 'bg-[#f5ad42] border-[#f5ad42] text-[#071930]'
+                    : 'bg-[#0f1115] border-slate-700 text-slate-200 hover:border-slate-500'
+                }`}
+              >
+                {lang.native}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Custom Verse Input */}
@@ -290,6 +354,31 @@ export default function VerseImageMakerClient() {
               </div>
 
               <div className="space-y-2">
+                <div className="space-y-2">
+                  <label className="text-xs font-bold text-slate-400 uppercase">
+                    Wish Heading (Birthday / Anniversary)
+                  </label>
+                  <input
+                    type="text"
+                    value={wishHeading}
+                    onChange={(e) => setWishHeading(e.target.value)}
+                    placeholder="e.g. Happy Anniversary, David & Sarah!"
+                    className="w-full rounded-lg bg-[#0f1115] border border-slate-700 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                  <div className="flex flex-wrap gap-1.5">
+                    {WISH_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setWishHeading(preset)}
+                        className="rounded-full bg-[#0f1115] border border-slate-700 px-2.5 py-1 text-[10px] font-semibold text-slate-200 hover:border-[#f5ad42]"
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <label className="text-xs font-bold text-slate-400 uppercase">Color Theme</label>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {THEMES.map((t) => (
