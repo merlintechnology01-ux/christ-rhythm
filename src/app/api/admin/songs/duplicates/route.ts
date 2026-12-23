@@ -144,7 +144,7 @@ function buildDuplicateGroups(
   const rawGroups: { keep: SongRow; duplicates: SongRow[]; matchReason: string }[] = [];
   let totalDuplicatesToRemove = 0;
 
-  for (const bucket of buckets.values()) {
+  for (const bucket of Array.from(buckets.values())) {
     if (bucket.length < 2) continue;
     const sorted = pickKeeper(bucket, keepStrategy);
     const keep = sorted[0];
@@ -246,8 +246,8 @@ async function mergeAndDeleteGroup(keep: SongRow, duplicates: SongRow[]) {
   });
 
   const ids = duplicates.map((d) => d.id);
-  await prisma.favorite.deleteMany({ where: { songId: { in: ids } } }).catch(() => null);
-  await prisma.view.deleteMany({ where: { songId: { in: ids } } }).catch(() => null);
+  try { await (prisma as unknown as { favorite?: { deleteMany: (a: unknown) => Promise<unknown> } }).favorite?.deleteMany({ where: { songId: { in: ids } } }); } catch {}
+  try { await (prisma as unknown as { view?: { deleteMany: (a: unknown) => Promise<unknown> } }).view?.deleteMany({ where: { songId: { in: ids } } }); } catch {}
   const deleted = await prisma.song.deleteMany({ where: { id: { in: ids } } });
   return deleted.count;
 }
@@ -329,12 +329,12 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const rawIds = Array.isArray(body?.ids) ? body.ids : [];
-    const idsToDelete = Array.from(
-      new Set(
+    const rawIds: unknown[] = Array.isArray(body?.ids) ? body.ids : [];
+    const idsToDelete: number[] = Array.from(
+      new Set<number>(
         rawIds
           .map((v: unknown) => Number(v))
-          .filter((n: number) => Number.isInteger(n) && n > 0)
+          .filter((n: number): n is number => Number.isInteger(n) && n > 0)
       )
     );
 
@@ -358,8 +358,8 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    await prisma.favorite.deleteMany({ where: { songId: { in: idsToDelete } } }).catch(() => null);
-    await prisma.view.deleteMany({ where: { songId: { in: idsToDelete } } }).catch(() => null);
+    try { await (prisma as unknown as { favorite?: { deleteMany: (a: unknown) => Promise<unknown> } }).favorite?.deleteMany({ where: { songId: { in: idsToDelete } } }); } catch {}
+    try { await (prisma as unknown as { view?: { deleteMany: (a: unknown) => Promise<unknown> } }).view?.deleteMany({ where: { songId: { in: idsToDelete } } }); } catch {}
     const deleted = await prisma.song.deleteMany({ where: { id: { in: idsToDelete } } });
 
     return NextResponse.json({ ok: true, deletedCount: deleted.count });
