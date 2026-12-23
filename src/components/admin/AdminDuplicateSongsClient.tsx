@@ -58,7 +58,8 @@ function formatDate(iso: string) {
 export default function AdminDuplicateSongsClient() {
   const [language, setLanguage] = useState('ALL');
   const [matchBy, setMatchBy] = useState<'both' | 'title' | 'lyrics'>('both');
-  const [keepStrategy, setKeepStrategy] = useState<'oldest' | 'highest_views'>('oldest');
+  // Default: Keep Most Viewed song, auto-delete lower-view duplicate!
+  const [keepStrategy, setKeepStrategy] = useState<'highest_views' | 'oldest'>('highest_views');
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [confirmAutoDelete, setConfirmAutoDelete] = useState(false);
@@ -99,20 +100,23 @@ export default function AdminDuplicateSongsClient() {
     scanDuplicates();
   }, [scanDuplicates]);
 
-  const handleDeleteSingle = async (songId: number) => {
+  const handleMergeDeleteSingle = async (keepId: number, dupId: number) => {
     setDeleting(true);
     setMessage(null);
     try {
       const res = await fetch('/api/admin/songs/duplicates', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode: 'delete_ids', ids: [songId] }),
+        body: JSON.stringify({ mode: 'delete_ids', keepId, ids: [dupId] }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setMessage({ type: 'err', text: json?.error || 'Delete failed.' });
+        setMessage({ type: 'err', text: json?.error || 'Merge & delete failed.' });
       } else {
-        setMessage({ type: 'ok', text: `Deleted duplicate song #${songId}.` });
+        setMessage({
+          type: 'ok',
+          text: `Merged views & missing fields into #${keepId} and deleted duplicate #${dupId}.`,
+        });
         await scanDuplicates();
       }
     } catch {
@@ -131,7 +135,7 @@ export default function AdminDuplicateSongsClient() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          mode: 'auto_clean_all',
+          mode: 'merge_and_clean_all',
           language,
           matchBy,
           keepStrategy,
@@ -143,7 +147,7 @@ export default function AdminDuplicateSongsClient() {
       } else {
         setMessage({
           type: 'ok',
-          text: `Auto-deleted ${json.deletedCount} duplicate song(s). Original copies kept safe!`,
+          text: `Merged ${json.mergedGroups} group(s) and deleted ${json.deletedCount} low-view duplicate song(s). Best copy kept safe!`,
         });
         await scanDuplicates();
       }
@@ -168,7 +172,7 @@ export default function AdminDuplicateSongsClient() {
             Duplicate Songs Cleaner
           </h1>
           <p className="text-sm text-slate-600 mt-0.5">
-            Automatically detects duplicate songs (same title or lyrics in the same language), keeps 1 safe copy, and deletes extras.
+            Keeps the 1 highest-view copy, merges views &amp; missing fields, and deletes lower-view duplicates automatically.
           </p>
         </div>
 
@@ -187,7 +191,7 @@ export default function AdminDuplicateSongsClient() {
               disabled={loading || deleting}
               className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold shadow-sm disabled:opacity-50"
             >
-              Auto-Delete All ({data.totalDuplicatesToRemove})
+              Merge &amp; Auto-Delete ({data.totalDuplicatesToRemove})
             </button>
           )}
         </div>
@@ -196,7 +200,7 @@ export default function AdminDuplicateSongsClient() {
       {confirmAutoDelete && (
         <div className="rounded-2xl border border-red-300 bg-red-50 p-4 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-red-900 font-medium">
-            This will permanently delete <strong>{data.totalDuplicatesToRemove}</strong> duplicate song(s) and keep 1 safe copy per group. Continue?
+            This will merge views &amp; missing fields into the top song in each group and permanently delete <strong>{data.totalDuplicatesToRemove}</strong> lower-view duplicate(s). Continue?
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -210,7 +214,7 @@ export default function AdminDuplicateSongsClient() {
               disabled={deleting}
               className="px-4 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-xs font-bold text-white disabled:opacity-50"
             >
-              {deleting ? 'Deleting...' : 'Yes, Delete Duplicates'}
+              {deleting ? 'Cleaning...' : 'Yes, Merge & Delete'}
             </button>
           </div>
         </div>
@@ -247,7 +251,7 @@ export default function AdminDuplicateSongsClient() {
         </div>
         <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
-            Extra Copies to Delete
+            Low-View Copies to Delete
           </p>
           <p className="text-2xl font-extrabold text-red-600 mt-1">
             {data.totalDuplicatesToRemove}
@@ -294,11 +298,11 @@ export default function AdminDuplicateSongsClient() {
           </label>
           <select
             value={keepStrategy}
-            onChange={(e) => setKeepStrategy(e.target.value as 'oldest' | 'highest_views')}
+            onChange={(e) => setKeepStrategy(e.target.value as 'highest_views' | 'oldest')}
             className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white text-slate-900"
           >
+            <option value="highest_views">Keep Most Viewed (Auto-Delete Low Views)</option>
             <option value="oldest">Keep Oldest (Original Song)</option>
-            <option value="highest_views">Keep Most Viewed Song</option>
           </select>
         </div>
       </div>
@@ -365,7 +369,7 @@ export default function AdminDuplicateSongsClient() {
                 >
                   <div>
                     <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-red-600 text-white mr-2">
-                      DUPLICATE
+                      LOW-VIEW DUPLICATE
                     </span>
                     <span className="font-semibold text-sm text-slate-900">
                       {dup.title}
@@ -383,11 +387,11 @@ export default function AdminDuplicateSongsClient() {
                       Preview
                     </Link>
                     <button
-                      onClick={() => handleDeleteSingle(dup.id)}
+                      onClick={() => handleMergeDeleteSingle(group.keep.id, dup.id)}
                       disabled={deleting}
                       className="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-bold disabled:opacity-50"
                     >
-                      Delete
+                      Merge &amp; Delete
                     </button>
                   </div>
                 </div>
