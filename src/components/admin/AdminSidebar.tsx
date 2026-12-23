@@ -8,6 +8,7 @@ import AdminRowVisibilityEnhancer from '@/components/admin/AdminRowVisibilityEnh
 const NAV_ITEMS = [
   { label: 'Dashboard', href: '/admin' },
   { label: 'Songs', href: '/admin/songs' },
+  { label: 'Duplicate Cleaner', href: '/admin/duplicates' },
   { label: 'Upload Song', href: '/admin/songs/upload' },
   { label: 'PPT Builder', href: '/admin/ppt-builder' },
   { label: 'Artists', href: '/admin/artists' },
