@@ -72,14 +72,14 @@ export default function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 backdrop-blur border-b border-slate-800/80 shadow-sm" style={{ background: "linear-gradient(90deg, rgba(7, 25, 48, 0.97) 0%, rgba(28, 22, 66, 0.97) 55%, rgba(11, 36, 68, 0.97) 100%)", color: "#ffffff" }}>
+      <header className="sticky top-0 z-50 backdrop-blur border-b border-slate-800/80 shadow-sm" style={{ background: "linear-gradient(90deg, rgba(20, 10, 41, 0.98) 0%, rgba(42, 24, 74, 0.98) 55%, rgba(20, 10, 41, 0.98) 100%)", color: "#ffffff" }}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 shrink-0">
             <img
-              src="/images/christ-rhythm-logo.png"
+              src="/brand/header-emblem.png"
               alt="Christ Rhythm"
-              className="w-14 h-11 object-contain shrink-0 drop-shadow-md"
+              className="w-10 h-10 rounded-xl border border-[#f5ad42]/50 object-cover shrink-0 shadow-md"
             />
             <div>
               <span className="cr-brand-title cr-keep-white block text-lg xl:text-xl font-extrabold leading-none whitespace-nowrap" style={{ color: "#ffffff" }}>
@@ -215,28 +215,6 @@ export default function Header() {
                 Kids
               </Link>
             )}
-
-            <Link
-              href="/youtube-player"
-              className={`py-2 border-b-2 transition whitespace-nowrap ${
-                pathname?.startsWith('/youtube-player')
-                  ? 'border-[#f5ad42] text-[#f5ad42]'
-                  : 'border-transparent hover:text-[#f5ad42]'
-              }`}
-            >
-              YouTube
-            </Link>
-
-            <Link
-              href="/worship-mode"
-              className={`py-2 border-b-2 transition whitespace-nowrap ${
-                pathname?.startsWith('/worship-mode')
-                  ? 'border-[#f5ad42] text-[#f5ad42]'
-                  : 'border-transparent hover:text-[#f5ad42]'
-              }`}
-            >
-              Worship Mode
-            </Link>
 
             <Link
               href="/contact"
