@@ -1,0 +1,11 @@
+/* Christ Rhythm — Unified Brand Design Tokens */
+:root {
+  --cr-purple-deep: #140a29;
+  --cr-royal-purple: #2a184a;
+  --cr-purple-mid: #432371;
+  --cr-gold: #f5ad42;
+  --cr-gold-metallic: #d4af37;
+  --cr-white: #ffffff;
+  --cr-surface-soft: #f6f3fb;
+  --cr-text-dark: #1f1730;
+}
